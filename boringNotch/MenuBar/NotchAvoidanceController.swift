@@ -3,7 +3,8 @@
 //  boringNotch
 //
 //  Keeps the notch, which is drawn wider than it is for live activities, off the menu bar items
-//  that macOS 27 folds away beside it, and off their « button. See `NotchAvoidance` for the rules.
+//  that macOS 27 folds away beside it, and uncovers what it's drawn over when the pointer comes in
+//  from there. See `NotchAvoidance` for the rules.
 //
 
 import AppKit
@@ -34,10 +35,15 @@ final class NotchAvoidanceController: ObservableObject {
     private var lastDecisions = [String: String]()
 
     private var surroundings = [String: NotchSurroundings]()
-    private var standIns = [String: OverflowStandInPanel]()
+    private var avoidances = [String: NotchAvoidance]()
+    private var pointers = [String: NotchPointer]()
 
-    /// The screens whose notch makes way for a click on the overflow button.
-    private var screensMakingWay = Set<String>()
+    /// The side each screen's notch uncovers.
+    @Published private var revealedSides = [String: NotchSide]()
+
+    /// Until when a side stays uncovered after the pointer has left it.
+    private var revealedUntil = [String: Date]()
+    private var pointerTask: Task<Void, Never>?
     private var pollTask: Task<Void, Never>?
     private var clickMonitor: Any?
     private var cancellables = Set<AnyCancellable>()
@@ -49,6 +55,22 @@ final class NotchAvoidanceController: ObservableObject {
 
     func isNarrow(screenUUID: String?) -> Bool {
         screenUUID.map(narrowScreens.contains) ?? false
+    }
+
+    /// The side on which the closed notch is drawn back to the hardware's.
+    func revealedSide(screenUUID: String?) -> NotchSide? {
+        screenUUID.flatMap { revealedSides[$0] }
+    }
+
+    func notchExtents(screenUUID: String?) -> NotchExtents {
+        guard let bar = screenUUID.flatMap({ surroundings[$0] }) else {
+            return NotchExtents()
+        }
+        return NotchExtents(left: bar.center - bar.notch.minX, right: bar.notch.maxX - bar.center)
+    }
+
+    func isPointerOnNotch(screenUUID: String?) -> Bool {
+        screenUUID.flatMap { pointers[$0]?.isOnNotch } ?? false
     }
 
     // MARK: Lifecycle
@@ -71,6 +93,10 @@ final class NotchAvoidanceController: ObservableObject {
         Publishers.MergeMany(
             MusicManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             BoringViewCoordinator.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
+            // Another application has other menus.
+            NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
+                .handleEvents(receiveOutput: { [weak self] _ in self?.lookMoreOften() })
+                .map { _ in () }.eraseToAnyPublisher(),
             NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
                 // Another resolution has the notch, and everything beside it, somewhere else.
                 .handleEvents(receiveOutput: { [weak self] _ in self?.lookMoreOften() })
@@ -94,11 +120,19 @@ final class NotchAvoidanceController: ObservableObject {
                 } while !Task.isCancelled && Date.now < deadline && Date.now >= self.busyUntil
             }
         }
+        pointerTask = Task { [weak self] in
+            while !Task.isCancelled, let self {
+                let isNear = self.followPointer()
+                try? await Task.sleep(for: .milliseconds(isNear ? 30 : 150))
+            }
+        }
     }
 
     func stop() {
         pollTask?.cancel()
         pollTask = nil
+        pointerTask?.cancel()
+        pointerTask = nil
         cancellables.removeAll()
         if let clickMonitor {
             NSEvent.removeMonitor(clickMonitor)
@@ -134,11 +168,12 @@ final class NotchAvoidanceController: ObservableObject {
         }
         var new = [String: NotchSurroundings]()
         if isAuthorized {
+            let menuOwner = NSWorkspace.shared.menuBarOwningApplication?.processIdentifier ?? 0
             for screen in NSScreen.screens {
                 guard
                     let uuid = screen.displayUUID,
                     let notch = screen.notchSpan,
-                    let bar = await XPCHelperClient.shared.readMenuBar(on: screen.displayBounds)
+                    let bar = await XPCHelperClient.shared.readMenuBar(on: screen.displayBounds, menuOwner: menuOwner)
                 else {
                     continue
                 }
@@ -146,7 +181,8 @@ final class NotchAvoidanceController: ObservableObject {
                     center: screen.frame.width / 2,
                     notch: notch,
                     overflow: bar.overflow,
-                    items: bar.items
+                    items: bar.items,
+                    menus: bar.menus
                 )
             }
         }
@@ -155,6 +191,50 @@ final class NotchAvoidanceController: ObservableObject {
         }
         surroundings = new
         apply()
+    }
+
+    // MARK: Pointer
+
+    /// Uncovers the side that the pointer comes in from.
+    ///
+    /// - Returns: Whether the pointer is close enough to a menu bar to be followed closely.
+    @discardableResult
+    func followPointer() -> Bool {
+        let location = NSEvent.mouseLocation
+        var isNear = false
+        for (uuid, avoidance) in avoidances {
+            guard let screen = NSScreen.screen(withUUID: uuid), let bar = surroundings[uuid] else {
+                continue
+            }
+            // The topmost position of the pointer is the edge itself.
+            let depth = screen.frame.maxY - location.y
+            let isOnScreen = location.x >= screen.frame.minX && location.x <= screen.frame.maxX && depth >= 0
+            isNear = isNear || (isOnScreen && depth < 150)
+            pointers[uuid, default: NotchPointer()].move(
+                toX: location.x - screen.frame.minX,
+                isInBar: isOnScreen && depth < screen.menuBarHeight,
+                notch: bar.notch,
+                wide: NotchAvoidance.wideSpan(bar, wideWidth: wideWidth(on: uuid)),
+                coveredSides: avoidance.coveredSides,
+                isNarrow: avoidance.isNarrow
+            )
+        }
+        var new = [String: NotchSide]()
+        for (uuid, pointer) in pointers where avoidances[uuid] != nil {
+            if let side = pointer.revealedSide {
+                new[uuid] = side
+                revealedUntil[uuid] = Date(timeIntervalSinceNow: 0.4)
+            } else if let side = revealedSides[uuid], !pointer.isOnNotch, let until = revealedUntil[uuid], until > .now {
+                // Not at once, for the pointer may only have slipped off.
+                new[uuid] = side
+            }
+        }
+        if revealedSides != new {
+            revealedSides = new
+            let sides = new.values.map { $0 == .left ? "left" : "right" }.joined(separator: ", ")
+            logger.notice("Uncovers for the pointer: \(sides.isEmpty ? "nothing" : sides, privacy: .public)")
+        }
+        return isNear
     }
 
     // MARK: Applying
@@ -184,75 +264,26 @@ final class NotchAvoidanceController: ObservableObject {
     }
 
     private func apply() {
-        var narrow = Set<String>()
-        var wanted = [String: (frame: CGRect, isDrawn: Bool)]()
+        var new = [String: NotchAvoidance]()
         for (uuid, bar) in surroundings where hasNotch(on: uuid) {
-            guard let screen = NSScreen.screen(withUUID: uuid) else {
-                continue
-            }
             let wideWidth = wideWidth(on: uuid)
-            let result = screensMakingWay.contains(uuid)
-                ? .narrow
-                : NotchAvoidance.resolve(bar, wideWidth: wideWidth)
-            let decision = "wants \(wideWidth) points, gets \(result.isNarrow ? "narrow" : "wide"), stand-in: "
-                + (result.standIn.map { "\($0.span.minX)-\($0.span.maxX)\($0.isDrawn ? " drawn" : "")" } ?? "none")
+            let result = NotchAvoidance.resolve(bar, wideWidth: wideWidth)
+            new[uuid] = result
+            let covered = [NotchSide.left, .right].filter(result.coveredSides.contains).map { $0 == .left ? "left" : "right" }
+            let decision = "wants \(wideWidth) points, gets \(result.isNarrow ? "narrow" : "wide"), covers: "
+                + (covered.isEmpty ? "nothing" : covered.joined(separator: ", "))
                 + ", notch \(bar.notch.minX)-\(bar.notch.maxX) of \(bar.center * 2)"
             if lastDecisions[uuid] != decision {
                 lastDecisions[uuid] = decision
                 logger.notice("The closed notch \(decision, privacy: .public)")
             }
-            if result.isNarrow {
-                narrow.insert(uuid)
-            }
-            if let standIn = result.standIn {
-                let frame = CGRect(
-                    x: screen.frame.minX + standIn.span.minX,
-                    y: screen.frame.maxY - screen.menuBarHeight,
-                    width: standIn.span.maxX - standIn.span.minX,
-                    height: screen.menuBarHeight
-                )
-                wanted[uuid] = (frame, standIn.isDrawn)
-            }
         }
+        avoidances = new
+        let narrow = Set(new.filter(\.value.isNarrow).keys)
         if narrowScreens != narrow {
             narrowScreens = narrow
         }
-        for (uuid, panel) in standIns where wanted[uuid] == nil {
-            panel.close()
-            standIns[uuid] = nil
-        }
-        for (uuid, standIn) in wanted {
-            let panel = standIns[uuid] ?? OverflowStandInPanel { [weak self] in
-                self?.clickOverflow(on: uuid)
-            }
-            standIns[uuid] = panel
-            panel.show(at: standIn.frame, isDrawn: standIn.isDrawn)
-        }
-    }
-
-    /// Clicks the system's overflow button, having the notch make way for that.
-    private func clickOverflow(on screenUUID: String) {
-        guard
-            !screensMakingWay.contains(screenUUID),
-            let screen = NSScreen.screen(withUUID: screenUUID),
-            let overflow = surroundings[screenUUID]?.overflow
-        else {
-            return
-        }
-        screensMakingWay.insert(screenUUID)
-        apply()
-        Task {
-            // Until the notch has been drawn narrow.
-            try? await Task.sleep(for: .milliseconds(400))
-            let x = (overflow.minX + overflow.maxX) / 2
-            let isClicked = await XPCHelperClient.shared.clickMenuBarOverflow(atX: x, on: screen.displayBounds)
-            logger.notice("Passed a click on to the overflow button at \(x, privacy: .public): \(isClicked, privacy: .public)")
-            lookMoreOften()
-            // From here on it stays narrow for as long as the items are shown.
-            try? await Task.sleep(for: .milliseconds(700))
-            screensMakingWay.remove(screenUUID)
-            apply()
-        }
+        followPointer()
     }
 }
 
@@ -279,58 +310,6 @@ private extension NSScreen {
 
     var menuBarHeight: CGFloat {
         max(safeAreaInsets.top, frame.maxY - visibleFrame.maxY)
-    }
-}
-
-// MARK: - OverflowStandInPanel
-
-/// Takes clicks for the system's overflow button, next to the notch that covers it.
-///
-/// The button itself can't be moved: its position and size are read-only to Accessibility, and
-/// setting them fails (measured on macOS 27.2).
-private final class OverflowStandInPanel: NSPanel {
-    private let button: NSButton
-    private let onPress: () -> Void
-
-    init(onPress: @escaping () -> Void) {
-        self.onPress = onPress
-        self.button = NSButton(title: "", target: nil, action: nil)
-        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        isOpaque = false
-        // A window that's entirely transparent lets clicks through.
-        backgroundColor = .black.withAlphaComponent(0.01)
-        hasShadow = false
-        isReleasedWhenClosed = false
-        hidesOnDeactivate = false
-        level = .mainMenu + 3
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
-        animationBehavior = .none
-
-        button.target = self
-        button.action = #selector(press)
-        button.isBordered = false
-        button.contentTintColor = .labelColor
-        button.toolTip = String(localized: "Show folded menu bar items")
-        button.setAccessibilityLabel(button.toolTip)
-        contentView = button
-    }
-
-    func show(at frame: CGRect, isDrawn: Bool) {
-        button.image = isDrawn
-            ? NSImage(systemSymbolName: "chevron.left.2", accessibilityDescription: nil)?
-                .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold))
-            : nil
-        button.imagePosition = isDrawn ? .imageOnly : .noImage
-        if self.frame != frame {
-            setFrame(frame, display: true)
-        }
-        if !isVisible {
-            orderFrontRegardless()
-        }
-    }
-
-    @objc private func press() {
-        onPress()
     }
 }
 

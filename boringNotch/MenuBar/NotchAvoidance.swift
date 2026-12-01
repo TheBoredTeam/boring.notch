@@ -13,6 +13,10 @@ struct NotchSurroundings: Equatable {
         var minX: Double
         var maxX: Double
 
+        func contains(_ x: Double) -> Bool {
+            x >= minX && x <= maxX
+        }
+
         func overlaps(_ other: Span) -> Bool {
             maxX > other.minX && minX < other.maxX
         }
@@ -30,74 +34,44 @@ struct NotchSurroundings: Equatable {
 
     /// The items' spans, without the overflow control.
     var items: [Span]
+
+    /// The spans of the active application's menus, as far as they are in this display's bar.
+    var menus: [Span] = []
+}
+
+enum NotchSide {
+    case left, right
 }
 
 struct NotchAvoidance: Equatable {
-    /// Something that can be clicked in place of the overflow control.
-    struct StandIn: Equatable {
-        var span: NotchSurroundings.Span
-
-        /// Whether there isn't enough to be seen of the control itself.
-        var isDrawn: Bool
-    }
-
     /// Whether the notch has to be drawn no wider than it is.
     var isNarrow: Bool
 
-    var standIn: StandIn?
-
-    /// Nothing is in the way.
-    static let none = NotchAvoidance(isNarrow: false, standIn: nil)
-    static let narrow = NotchAvoidance(isNarrow: true, standIn: nil)
-
-    /// The part of the overflow control that has to be left for it to be recognized.
-    private static let recognizablePart = 1.0 / 3
-
-    /// The distance between the notch and a stand-in that's drawn.
-    private static let gap = 2.0
+    /// The sides on which the wide notch covers something in the menu bar. It's drawn wide
+    /// nevertheless, and uncovers a side when the pointer comes in from there.
+    var coveredSides: Set<NotchSide>
 
     /// - Parameter wideWidth: How wide the notch would like to be.
     static func resolve(_ surroundings: NotchSurroundings, wideWidth: Double) -> NotchAvoidance {
-        // While the folded items are shown, they take whatever room there is on either side.
-        if showsFoldedItems(surroundings) {
-            return .narrow
-        }
         let wide = wideSpan(surroundings, wideWidth: wideWidth)
-        let items = drawnItems(in: surroundings)
-        guard !items.contains(where: { $0.overlaps(wide) }) else {
-            return .narrow
+        let notch = surroundings.notch
+        let drawn = drawnItems(in: surroundings) + surroundings.menus + (surroundings.overflow.map { [$0] } ?? [])
+        let covered = drawn.filter { $0.overlaps(wide) }.compactMap { span -> NotchSide? in
+            // What's behind the hardware's notch can't be uncovered.
+            if span.minX < notch.minX, span.minX < surroundings.center {
+                return .left
+            }
+            return span.maxX > notch.maxX ? .right : nil
         }
-        guard let overflow = surroundings.overflow, overflow.overlaps(wide) else {
-            return .none
-        }
-        let width = overflow.maxX - overflow.minX
-        let isOnRight = overflow.minX + overflow.maxX >= 2 * surroundings.center
-        let visible = isOnRight ? overflow.maxX - wide.maxX : wide.minX - overflow.minX
-        let isRecognizable = visible >= width * recognizablePart
-
-        // If it can be recognized, it's as if the control had been moved by what's covered of it.
-        // What's left of it takes clicks itself, so this starts where it ends. Otherwise, all of
-        // it is drawn next to the notch.
-        let start: Double
-        let length: Double
-        if isRecognizable {
-            start = isOnRight ? overflow.maxX : overflow.minX
-            length = width - visible
-        } else {
-            start = isOnRight ? wide.maxX + gap : wide.minX - gap
-            length = width
-        }
-        let span = isOnRight
-            ? NotchSurroundings.Span(minX: start, maxX: start + length)
-            : NotchSurroundings.Span(minX: start - length, maxX: start)
-        if items.contains(where: { $0.overlaps(span) }) {
-            return isRecognizable ? .none : .narrow
-        }
-        return NotchAvoidance(isNarrow: false, standIn: StandIn(span: span, isDrawn: !isRecognizable))
+        return NotchAvoidance(
+            // While the folded items are shown, they take whatever room there is on either side.
+            isNarrow: showsFoldedItems(surroundings),
+            coveredSides: Set(covered)
+        )
     }
 
     /// What the wide notch covers, which is no less than the hardware's does.
-    private static func wideSpan(_ surroundings: NotchSurroundings, wideWidth: Double) -> NotchSurroundings.Span {
+    static func wideSpan(_ surroundings: NotchSurroundings, wideWidth: Double) -> NotchSurroundings.Span {
         NotchSurroundings.Span(
             minX: min(surroundings.notch.minX, surroundings.center - wideWidth / 2),
             maxX: max(surroundings.notch.maxX, surroundings.center + wideWidth / 2)
@@ -139,6 +113,64 @@ struct NotchAvoidance: Equatable {
             // Folded away behind the control (measured on macOS 27.2, with the control at 1051 to
             // 1069 and the items around 1042 to 1071).
             return surroundings.overflow.map { !item.overlaps($0) } ?? true
+        }
+    }
+}
+
+/// Tells which side the pointer has come in from.
+struct NotchPointer: Equatable {
+    /// How far from the wide notch the pointer has it uncover that side already.
+    static let margin = 12.0
+
+    private enum Origin {
+        case left, right, notch, elsewhere
+    }
+
+    /// The side to uncover.
+    private(set) var revealedSide: NotchSide?
+
+    private var origin = Origin.elsewhere
+
+    /// Whether the pointer is on the hardware's notch.
+    private(set) var isOnNotch = false
+
+    /// - Parameters:
+    ///   - x: Where the pointer is, relative to the display's left edge.
+    ///   - isInBar: Whether it's at the height of the menu bar.
+    ///   - isNarrow: Whether the notch is narrow, so that there's nothing to slide onto beside it.
+    mutating func move(
+        toX x: Double,
+        isInBar: Bool,
+        notch: NotchSurroundings.Span,
+        wide: NotchSurroundings.Span,
+        coveredSides: Set<NotchSide>,
+        isNarrow: Bool
+    ) {
+        revealedSide = nil
+        isOnNotch = isInBar && notch.contains(x)
+        let side: NotchSide
+        if x < notch.minX {
+            side = .left
+        } else if x > notch.maxX {
+            side = .right
+        } else {
+            // On it, everything is as if there were nothing behind it. Below it, it isn't
+            // approached from either side.
+            origin = isInBar ? .notch : .elsewhere
+            return
+        }
+        let sideOrigin: Origin = side == .left ? .left : .right
+        let distance = side == .left ? wide.minX - x : x - wide.maxX
+        if distance > 0 {
+            origin = sideOrigin
+        } else if !isInBar {
+            origin = .elsewhere
+        } else if isNarrow {
+            // What's uncovered already stays so once the notch may be wide again.
+            origin = sideOrigin
+        }
+        if isInBar, origin == sideOrigin, distance <= Self.margin, isNarrow || coveredSides.contains(side) {
+            revealedSide = side
         }
     }
 }

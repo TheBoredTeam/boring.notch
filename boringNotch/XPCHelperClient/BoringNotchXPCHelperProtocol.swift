@@ -21,7 +21,6 @@ import Foundation
     func currentScreenBrightness(with reply: @escaping (NSNumber?) -> Void)
     func setScreenBrightness(_ value: Float, with reply: @escaping (Bool) -> Void)
     // Menu bar access. Positions are pairs of a left and a right edge, relative to the display.
-    func readMenuBar(on display: CGRect, with reply: @escaping (_ items: [NSNumber]?, _ overflow: [NSNumber]?) -> Void)
-    func clickMenuBarOverflow(atX x: Double, on display: CGRect, with reply: @escaping (Bool) -> Void)
+    func readMenuBar(on display: CGRect, menuOwner: Int32, with reply: @escaping (_ items: [NSNumber]?, _ overflow: [NSNumber]?, _ menus: [NSNumber]) -> Void)
 }
 

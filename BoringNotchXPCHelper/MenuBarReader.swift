@@ -9,7 +9,7 @@
 import AppKit
 import ApplicationServices
 
-/// Reads what macOS 27 draws in a display's menu bar, and clicks its overflow control.
+/// Reads what macOS 27 draws in a display's menu bar.
 ///
 /// MenuBarAgent has a window for each display's bar that lists what is drawn there, also while
 /// another display's bar is the active one. So unlike the items themselves, which take asking
@@ -65,27 +65,33 @@ enum MenuBarReader {
         return bar
     }
 
-    /// Clicks the overflow control, and only that.
-    ///
-    /// A click, as the control answers `AXPress` with success and does nothing (macOS 27.2).
-    static func clickOverflow(atX x: CGFloat, on display: CGRect) -> Bool {
-        guard let overflow = read(display)?.overflow else {
-            return false
+    /// The frames of an application's menus, as far as they are in the display's bar.
+    static func readMenus(of processIdentifier: pid_t, on display: CGRect) -> [CGRect] {
+        guard AXIsProcessTrusted(), processIdentifier > 0 else {
+            return []
         }
-        let point = CGPoint(x: display.minX + x, y: overflow.midY)
-        guard overflow.contains(point) else {
-            return false
+        // Unlike MenuBarAgent, an application may well be busy.
+        func impatient(_ element: AXUIElement) -> AXUIElement {
+            AXUIElementSetMessagingTimeout(element, 0.1)
+            return element
         }
-        let source = CGEventSource(stateID: .hidSystemState)
-        let original = CGEvent(source: nil)?.location
-        for type in [CGEventType.leftMouseDown, .leftMouseUp] {
-            CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?
-                .post(tap: .cghidEventTap)
+        let application = impatient(AXUIElementCreateApplication(processIdentifier))
+        guard
+            let value = attribute(application, kAXMenuBarAttribute), CFGetTypeID(value) == AXUIElementGetTypeID(),
+            let menus = attribute(impatient(value as! AXUIElement), kAXChildrenAttribute) as? [AXUIElement]
+        else {
+            return []
         }
-        if let original {
-            CGWarpMouseCursorPosition(original)
+        var frames = [CGRect]()
+        for menu in menus {
+            guard let frame = frame(of: impatient(menu)) else {
+                break
+            }
+            if frame.width > 1, display.contains(CGPoint(x: frame.midX, y: frame.minY + 1)), frame.minY < display.minY + 60 {
+                frames.append(frame)
+            }
         }
-        return true
+        return frames
     }
 
     private static func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {

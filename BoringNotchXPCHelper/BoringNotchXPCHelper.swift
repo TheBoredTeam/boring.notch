@@ -38,22 +38,17 @@ class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
     
     // MARK: - Menu bar
 
-    @objc func readMenuBar(on display: CGRect, with reply: @escaping ([NSNumber]?, [NSNumber]?) -> Void) {
+    @objc func readMenuBar(on display: CGRect, menuOwner: Int32, with reply: @escaping ([NSNumber]?, [NSNumber]?, [NSNumber]) -> Void) {
         MenuBarReader.queue.async {
             guard let bar = MenuBarReader.read(display) else {
-                reply(nil, nil)
+                reply(nil, nil, [])
                 return
             }
             func edges(_ frame: CGRect) -> [NSNumber] {
                 [NSNumber(value: frame.minX - display.minX), NSNumber(value: frame.maxX - display.minX)]
             }
-            reply(bar.items.flatMap(edges), bar.overflow.map(edges))
-        }
-    }
-
-    @objc func clickMenuBarOverflow(atX x: Double, on display: CGRect, with reply: @escaping (Bool) -> Void) {
-        MenuBarReader.queue.async {
-            reply(MenuBarReader.clickOverflow(atX: x, on: display))
+            let menus = MenuBarReader.readMenus(of: menuOwner, on: display)
+            reply(bar.items.flatMap(edges), bar.overflow.map(edges), menus.flatMap(edges))
         }
     }
 

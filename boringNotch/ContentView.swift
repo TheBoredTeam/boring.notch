@@ -60,6 +60,22 @@ struct ContentView: View {
         )
     }
 
+    /// The side that's drawn back to the hardware's notch, for the pointer comes in from there.
+    private var revealedSide: NotchSide? {
+        // What's only there for a moment isn't taken away.
+        guard
+            vm.notchState == .closed, !coordinator.helloAnimationRunning,
+            !coordinator.expandingView.show, !coordinator.sneakPeek.show
+        else {
+            return nil
+        }
+        return notchAvoidance.revealedSide(screenUUID: vm.screenUUID)
+    }
+
+    private func revealing<S: Shape>(_ shape: S) -> NotchRevealShape<S> {
+        NotchRevealShape(shape, extents: notchAvoidance.notchExtents(screenUUID: vm.screenUUID), revealed: revealedSide)
+    }
+
     /// Whether a live activity has to make way for menu bar items beside the notch.
     private var isNotchNarrow: Bool {
         notchAvoidance.isNarrow(screenUUID: vm.screenUUID)
@@ -120,12 +136,13 @@ struct ContentView: View {
                     )
                     .padding([.horizontal, .bottom], vm.notchState == .open ? 12 : 0)
                     .background(.black)
-                    .clipShape(currentNotchShape)
+                    .clipShape(revealing(currentNotchShape))
                     .overlay(alignment: .top) {
                         Rectangle()
                             .fill(.black)
                             .frame(height: 1)
                             .padding(.horizontal, topCornerRadius)
+                            .clipShape(revealing(Rectangle()))
                     }
                     .shadow(
                         color: ((vm.notchState == .open || isHovering) && Defaults[.enableShadow])
@@ -146,8 +163,9 @@ struct ContentView: View {
                             .animation(vm.notchState == .open ? openAnimation : closeAnimation, value: vm.notchState)
                             .animation(.smooth, value: gestureProgress)
                             .animation(.smooth, value: isNotchNarrow)
+                            .animation(.smooth(duration: 0.2), value: revealedSide)
                     }
-                    .contentShape(Rectangle())
+                    .contentShape(revealing(Rectangle()))
                     .onHover { hovering in
                         handleHover(hovering)
                     }
@@ -533,7 +551,22 @@ struct ContentView: View {
     private func handleHover(_ hovering: Bool) {
         if coordinator.firstLaunch { return }
         hoverTask?.cancel()
-        
+
+        if hovering, isRevealingForPointer() {
+            // It's for what's behind the notch that the pointer is here, unless it moves on to
+            // the hardware's.
+            hoverTask = Task {
+                while isRevealingForPointer() {
+                    try? await Task.sleep(for: .milliseconds(30))
+                    guard !Task.isCancelled else { return }
+                }
+                if notchAvoidance.isPointerOnNotch(screenUUID: vm.screenUUID) {
+                    handleHover(true)
+                }
+            }
+            return
+        }
+
         if hovering {
             withAnimation(animationSpring) {
                 isHovering = true
@@ -575,6 +608,11 @@ struct ContentView: View {
                 }
             }
         }
+    }
+
+    private func isRevealingForPointer() -> Bool {
+        notchAvoidance.followPointer()
+        return revealedSide != nil
     }
 
     // MARK: - Gesture Handling

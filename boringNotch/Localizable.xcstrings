@@ -1031,16 +1031,6 @@
         }
       }
     },
-    "Show folded menu bar items" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "展开折叠的菜单栏图标"
-          }
-        }
-      }
-    },
     "• Bug fixes" : {
       "localizations" : {
         "ar" : {
