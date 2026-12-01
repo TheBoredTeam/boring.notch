@@ -241,6 +241,46 @@ final class XPCHelperClient: NSObject {
             return false
         }
     }
+
+    // MARK: - Menu Bar
+
+    /// Reads what macOS draws in a display's menu bar, or `nil` if it can't be told.
+    nonisolated func readMenuBar(
+        on display: CGRect
+    ) async -> (items: [NotchSurroundings.Span], overflow: NotchSurroundings.Span?)? {
+        do {
+            let service = await MainActor.run {
+                ensureRemoteService()
+            }
+            return try await service.withContinuation { service, continuation in
+                service.readMenuBar(on: display) { items, overflow in
+                    func spans(_ edges: [NSNumber]) -> [NotchSurroundings.Span] {
+                        stride(from: 0, to: edges.count - 1, by: 2).map { index in
+                            .init(minX: edges[index].doubleValue, maxX: edges[index + 1].doubleValue)
+                        }
+                    }
+                    continuation.resume(returning: items.map { (spans($0), overflow.flatMap { spans($0).first }) })
+                }
+            }
+        } catch {
+            return nil
+        }
+    }
+
+    nonisolated func clickMenuBarOverflow(atX x: Double, on display: CGRect) async -> Bool {
+        do {
+            let service = await MainActor.run {
+                ensureRemoteService()
+            }
+            return try await service.withContinuation { service, continuation in
+                service.clickMenuBarOverflow(atX: x, on: display) { clicked in
+                    continuation.resume(returning: clicked)
+                }
+            }
+        } catch {
+            return false
+        }
+    }
 }
 
 extension Notification.Name {

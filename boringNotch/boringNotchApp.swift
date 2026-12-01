@@ -38,6 +38,10 @@ struct DynamicNotchApp: App {
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
             CheckForUpdatesView(updater: updaterController.updater)
             Divider()
+            if NotchAvoidanceController.isSupported {
+                MenuBarAccessMenu()
+                Divider()
+            }
             Button("Restart Boring Notch") {
                 ApplicationRelauncher.restart()
             }
@@ -83,6 +87,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             screenUnlockedObserver = nil
         }
         MusicManager.shared.destroy()
+        NotchAvoidanceController.shared.stop()
         cleanupDragDetectors()
         cleanupWindows()
         XPCHelperClient.shared.stopMonitoringAccessibilityAuthorization()
@@ -350,6 +355,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     self?.onScreenUnlocked(notification)
                 }
         }
+
+        NotchAvoidanceController.shared.start()
 
         KeyboardShortcuts.onKeyDown(for: .toggleSneakPeek) { [weak self] in
             guard let self = self else { return }

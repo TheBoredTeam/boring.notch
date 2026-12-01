@@ -491,21 +491,20 @@ struct HUD: View {
                     .disabled(!accessibilityAuthorized)
                 }
                 
-                if !accessibilityAuthorized {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Accessibility access is required to replace the system HUD.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Accessibility access is required to replace the system HUD.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
 
-                        HStack(spacing: 12) {
-                            Button("Request Accessibility") {
-                                XPCHelperClient.shared.requestAccessibilityAuthorization()
-                            }
-                            .buttonStyle(.borderedProminent)
+                    HStack(spacing: 12) {
+                        Button(accessibilityAuthorized ? "Granted" : "Request Accessibility") {
+                            XPCHelperClient.shared.requestAccessibilityAuthorization()
                         }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(accessibilityAuthorized)
                     }
-                    .padding(.top, 6)
                 }
+                .padding(.top, 6)
             }
             
             Section {

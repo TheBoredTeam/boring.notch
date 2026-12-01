@@ -36,6 +36,27 @@ class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
         }
     }
     
+    // MARK: - Menu bar
+
+    @objc func readMenuBar(on display: CGRect, with reply: @escaping ([NSNumber]?, [NSNumber]?) -> Void) {
+        MenuBarReader.queue.async {
+            guard let bar = MenuBarReader.read(display) else {
+                reply(nil, nil)
+                return
+            }
+            func edges(_ frame: CGRect) -> [NSNumber] {
+                [NSNumber(value: frame.minX - display.minX), NSNumber(value: frame.maxX - display.minX)]
+            }
+            reply(bar.items.flatMap(edges), bar.overflow.map(edges))
+        }
+    }
+
+    @objc func clickMenuBarOverflow(atX x: Double, on display: CGRect, with reply: @escaping (Bool) -> Void) {
+        MenuBarReader.queue.async {
+            reply(MenuBarReader.clickOverflow(atX: x, on: display))
+        }
+    }
+
     private class KeyboardBrightnessClient {
         private static let keyboardID: UInt64 = 1
         private var clientInstance: NSObject?
