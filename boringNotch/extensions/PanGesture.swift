@@ -162,3 +162,85 @@ private struct ScrollMonitor: NSViewRepresentable {
         }
     }
 }
+
+
+// MARK: - Tab swipe
+
+/// Two-finger horizontal trackpad swipe on the open notch switches tabs, one tab per swipe.
+/// Fingers moving left goes to the next tab (content moves left), like paging in Safari.
+/// When the Shelf has enough files to scroll sideways, swipes over the files scroll them;
+/// swiping over the header row still switches tabs.
+struct TabSwipeMonitor: NSViewRepresentable {
+    /// True while horizontal swipes should go to the media controls (skip track) instead.
+    var yieldsToMediaGestures: Bool = false
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        context.coordinator.install(on: view)
+        return view
+    }
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.yieldsToMediaGestures = yieldsToMediaGestures
+    }
+    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) { coordinator.remove() }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    @MainActor final class Coordinator {
+        private var monitor: Any?
+        var yieldsToMediaGestures = false
+        private var accumulated: CGFloat = 0
+        private var firedThisGesture = false
+        private let triggerDistance: CGFloat = 50
+        private let headerHeight: CGFloat = 40
+        private let shelfItemsThatFit = 3
+
+        func install(on view: NSView) {
+            remove()
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self, weak view] event in
+                guard let self, let window = view?.window, event.window === window else { return event }
+                self.handle(event, in: window)
+                return event
+            }
+        }
+
+        func remove() {
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+        }
+
+        private func handle(_ event: NSEvent, in window: NSWindow) {
+            // Trackpad gestures only; ignore momentum so one swipe = one tab.
+            guard event.hasPreciseScrollingDeltas, event.momentumPhase == [] else { return }
+
+            if event.phase == .began || event.phase == .mayBegin {
+                accumulated = 0
+                firedThisGesture = false
+            }
+            if event.phase == .ended || event.phase == .cancelled {
+                accumulated = 0
+                firedThisGesture = false
+                return
+            }
+            guard !firedThisGesture, !yieldsToMediaGestures else { return }
+
+            let dx = event.scrollingDeltaX, dy = event.scrollingDeltaY
+            guard abs(dx) >= 1.5 * abs(dy) else { return }
+
+            let coordinator = BoringViewCoordinator.shared
+            if coordinator.currentView == .shelf,
+               ShelfStateViewModel.shared.items.count > shelfItemsThatFit {
+                let inHeader = NSEvent.mouseLocation.y >= window.frame.maxY - headerHeight
+                guard inHeader else { return }
+            }
+
+            // Normalize to finger direction: with natural scrolling the delta already follows the fingers.
+            let fingerDX = event.isDirectionInvertedFromDevice ? dx : -dx
+            accumulated += fingerDX
+
+            if abs(accumulated) >= triggerDistance {
+                firedThisGesture = true
+                coordinator.selectAdjacentTab(accumulated < 0 ? 1 : -1)
+            }
+        }
+    }
+}
