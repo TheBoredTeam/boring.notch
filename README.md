@@ -73,6 +73,9 @@ After moving Boring Notch to your Applications folder, run:
 xattr -dr com.apple.quarantine "/Applications/Boring Notch.app"
 ```
 
+> [!NOTE]
+> Versions up to v2.7.3 install the app as `boringNotch.app`. If you are on one of those, run `xattr -dr com.apple.quarantine "/Applications/boringNotch.app"` instead.
+
 Then open the app normally.
 
 ---
