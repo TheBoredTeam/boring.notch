@@ -4,17 +4,17 @@
         <title>Boring Notch</title>
         <item>
             <title>2.8-beta.0</title>
-            <pubDate>Thu, 03 Dec 2026 03:23:16 +0000</pubDate>
+            <pubDate>Fri, 04 Dec 2026 03:18:55 +0000</pubDate>
             <link>https://github.com/TheBoredTeam/boring.notch/commits/dev</link>
             <sparkle:channel>dev</sparkle:channel>
-            <sparkle:version>352</sparkle:version>
+            <sparkle:version>353</sparkle:version>
             <sparkle:shortVersionString>2.8-beta.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <description><![CDATA[<h2>Nightly dev</h2>
-<p>Commit: <code>532631ea6e1812781ab2377b3e76223c517fec72</code></p>
-<p>Source: <a href="https://github.com/TheBoredTeam/boring.notch/commit/532631ea6e1812781ab2377b3e76223c517fec72">View commit</a></p>
+<p>Commit: <code>0f3dd192972020982c1a0eb82b977b1808e69d2f</code></p>
+<p>Source: <a href="https://github.com/TheBoredTeam/boring.notch/commit/0f3dd192972020982c1a0eb82b977b1808e69d2f">View commit</a></p>
 ]]></description>
-            <enclosure url="https://github.com/TheBoredTeam/boring.notch/releases/download/nightly/boringNotch-nightly.dmg" length="10671394" type="application/octet-stream" sparkle:edSignature="V+TWU+b5S5fEKz471NkvlQQ4aLg1bJBw3A+kBYlIb8RnLftjRzQQm99n1UIvhmIKEzaD+RXPvky9CWIPf9KyAA=="/>
+            <enclosure url="https://github.com/TheBoredTeam/boring.notch/releases/download/nightly/boringNotch-nightly.dmg" length="10671336" type="application/octet-stream" sparkle:edSignature="uknScgZMRMKCQu6PfJ74/wOwfbxaBAEFx8/Q48+L27DDJPxMrxBQxZxekKPOOGi2rd455gZXE2YpbHrLynn1Bg=="/>
         </item>
     </channel>
 </rss>
