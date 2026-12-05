@@ -146,6 +146,9 @@ final class NotchWindowManager {
             rootView: ContentView()
                 .environmentObject(viewModel)
         )
+        viewModel.onVisibleFrameChange = { [weak window] frame in
+            window?.visibleNotchFrame = frame
+        }
 
         window.orderFrontRegardless()
         NotchSpaceManager.shared.notchSpace.windows.insert(window)
