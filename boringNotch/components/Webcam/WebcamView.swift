@@ -195,6 +195,79 @@ final class CameraPreviewNSView: NSView {
     }
 }
 
+/// Full-size camera preview shown in the notch's Camera tab.
+/// The camera runs only while this tab is visible.
+struct CameraTabView: View {
+    @EnvironmentObject var vm: BoringViewModel
+    @Default(.isMirrored) private var isMirrored
+
+    private let size = CGSize(width: 200, height: 140)
+    private let cornerRadius: CGFloat = 14
+
+    var body: some View {
+        let camera = vm.camera
+        ZStack {
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .fill(Color(white: 0.08))
+
+            if let session = camera.activeSession {
+                CameraPreviewLayerView(session: session, isMirrored: isMirrored)
+                    .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+                    .opacity(camera.isSessionRunning ? 1 : 0)
+                    .animation(.easeOut(duration: 0.25), value: camera.isSessionRunning)
+            }
+
+            if !camera.isSessionRunning {
+                VStack(spacing: 6) {
+                    Image(systemName: statusIcon(camera))
+                        .font(.system(size: 22))
+                    Text(statusText(camera))
+                        .font(.system(size: 11))
+                        .multilineTextAlignment(.center)
+                }
+                .foregroundStyle(.gray)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if camera.state == .permissionDenied,
+               let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
+                NSWorkspace.shared.open(url)
+            } else if !camera.isSessionRunning {
+                camera.startSession()
+            }
+        }
+        .onAppear { camera.startSession() }
+        // Leaving the tab turns the camera (and its green light) off; closing the notch already does.
+        .onDisappear { camera.stopSession() }
+    }
+
+    private func statusIcon(_ camera: CameraModel) -> String {
+        switch camera.state {
+        case .permissionDenied: "exclamationmark.triangle"
+        case .unavailable: "video.slash"
+        default: "web.camera"
+        }
+    }
+
+    private func statusText(_ camera: CameraModel) -> String {
+        switch camera.state {
+        case .permissionDenied:
+            NSLocalizedString("Camera access is off.\nClick to open System Settings.", comment: "Camera tab permission denied")
+        case .unavailable:
+            NSLocalizedString("No camera found", comment: "Camera tab no camera")
+        case .interrupted:
+            NSLocalizedString("Paused", comment: "Camera interrupted placeholder title")
+        case .failed:
+            NSLocalizedString("Camera unavailable.\nClick to retry.", comment: "Camera tab failure")
+        default:
+            NSLocalizedString("Starting camera…", comment: "Camera tab starting")
+        }
+    }
+}
+
 #Preview {
     CameraPreviewView(camera: CameraModel())
 }
