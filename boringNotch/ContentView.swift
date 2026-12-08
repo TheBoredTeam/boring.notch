@@ -32,10 +32,6 @@ struct ContentView: View {
     @State private var horizontalMediaGestureTriggered = false
     @State private var horizontalMediaGestureFeedback: CGFloat = .zero
     @State private var isHoveringMusicArea = false
-    /// Compact mode has no tab bar, so the Shelf is only reachable when a
-    /// file drag opens the notch. Set for that drag-opened session and
-    /// cleared when the notch closes, so ordinary hovers still show the player.
-    @State private var compactShelfActive = false
 
     @State private var haptics: Bool = false
 
@@ -386,11 +382,6 @@ struct ContentView: View {
         .animation(.smooth, value: gestureProgress)
         .background(dragDetector)
         .preferredColorScheme(.dark)
-        .onChange(of: vm.notchState) { _, state in
-            if state == .closed {
-                compactShelfActive = false
-            }
-        }
         .environmentObject(vm)
         .onChange(of: dropInteraction.anyDropZoneTargeting) { _, isTargeted in
             anyDropDebounceTask?.cancel()
@@ -399,7 +390,7 @@ struct ContentView: View {
                 if Defaults[.boringShelf] && vm.notchState == .closed {
                     if doOpen() {
                         coordinator.currentView = .shelf
-                        compactShelfActive = Defaults[.compactMode]
+                        vm.shelfOpenedByDrag = true
                     }
                 }
                 return
@@ -535,11 +526,11 @@ struct ContentView: View {
                     if let notification = notificationManager.activeNotification {
                         NotificationExpandedView(notification: notification)
                             .id(notification.id)
-                    } else if Defaults[.compactMode] && !compactShelfActive {
+                    } else if Defaults[.compactMode] && !vm.shelfOpenedByDrag {
                         // Player only — no tab switching, so currentView is
                         // ignored here rather than offering a shelf the
                         // compact layout has no room (or tab bar) for.
-                        // The exception is a file drag (compactShelfActive),
+                        // The exception is a file drag (vm.shelfOpenedByDrag),
                         // which falls through to the Shelf below so the
                         // drop has somewhere to land.
                         // 336 = Atoll's 420 base less 20%, which also lands
