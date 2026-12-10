@@ -556,6 +556,8 @@ struct ContentView: View {
                                 dropInteraction: vm.dropInteraction,
                                 animation: vm.animation
                             )
+                        case .usage:
+                            AIUsageView(openSettings: { SettingsWindowController.shared.showWindow() })
                         }
                     }
                 }

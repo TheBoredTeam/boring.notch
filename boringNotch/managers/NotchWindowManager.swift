@@ -54,6 +54,10 @@ final class NotchWindowManager {
 
     func screenLocked() {
         isScreenLocked = true
+        AIUsageStore.shared.setLocked(true)
+        if BoringViewCoordinator.shared.currentView == .usage {
+            BoringViewCoordinator.shared.currentView = .home
+        }
         if !Defaults[.showOnLockScreen] {
             cleanupWindows()
         } else {
@@ -63,6 +67,7 @@ final class NotchWindowManager {
 
     func screenUnlocked() {
         isScreenLocked = false
+        AIUsageStore.shared.setLocked(false)
         if !Defaults[.showOnLockScreen] {
             adjustWindowPosition(changeAlpha: true)
             setupDragDetectors()
