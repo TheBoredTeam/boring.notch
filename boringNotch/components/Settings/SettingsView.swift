@@ -119,15 +119,7 @@ struct SettingsView: View {
                 case .usage:
                     AIUsageSettingsView()
                 case .about:
-                    if let controller = updaterController {
-                        AboutView(updaterController: controller)
-                    } else {
-                        // Fallback with a default controller
-                        AboutView(
-                            updaterController: SPUStandardUpdaterController(
-                                startingUpdater: false, updaterDelegate: nil,
-                                userDriverDelegate: nil))
-                    }
+                    AboutView(updaterController: updaterController)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

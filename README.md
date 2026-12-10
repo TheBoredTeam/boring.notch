@@ -159,6 +159,32 @@ brew install --cask TheBoredTeam/boring-notch/boring-notch
 3. **Build and Run**:
     - Click the "Run" button or press `Cmd + R`. Watch the magic unfold!
 
+### AI Usage
+
+Build and run the app from this branch. For an install that shares neither settings nor update feeds with the official app, build using the Cosmaxis bundle IDs:
+
+```sh
+xcodebuild -project boringNotch.xcodeproj -scheme boringNotch -configuration Debug \
+  -xcconfig AIUsage/Cosmaxis.xcconfig -derivedDataPath .build/cosmaxis build
+```
+
+Copy `.build/cosmaxis/Build/Products/Debug/Boring Notch.app` to Applications as `Boring Notch AI Usage.app`. This build does not check the official update feed.
+
+In Terminal, install the pinned Copilot SDK and start the local reader:
+
+```sh
+npm ci --ignore-scripts --omit=optional --prefix AIUsage/Tools
+swift run --package-path AIUsage boringnotch-usage
+```
+
+Use Node.js 22+, Codex CLI, and GitHub Copilot CLI. Sign into the official tools with `codex login` and `/login` inside `copilot`, if needed. The reader uses your existing sessions and does not start agent conversations.
+
+For Devin, sign into the official CLI with `devin auth login`. Start the reader with `--devin-credentials "/absolute/path/to/credentials.toml"` to opt into reading that file. The [default location](https://docs.devin.ai/cli/enterprise/devin-auth#credentials-file-location) is `~/.local/share/devin/credentials.toml`. Devin uses an undocumented quota endpoint; it may not return quota for every plan. Never paste or upload this file.
+
+Open **Settings → AI Usage → Pair Reader** and choose the `Exchange` directory printed by the reader. Open the **Usage** notch tab for all three providers; select one for its remaining limits and reset times. Compact mode keeps the player-only layout. Keep the reader running to refresh. Boring Notch reads quota snapshots, not credentials, and requests checks at most once a minute while a usage view is open.
+
+Use `--once` before `--devin-credentials` for a one-off quota check without pairing.
+
 ## 🤝 Contributing
 
 We’re all about good vibes and awesome contributions! Read [CONTRIBUTING.md](CONTRIBUTING.md) to learn how you can join the fun!
