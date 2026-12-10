@@ -57,6 +57,16 @@ struct QuotaTests {
         #expect(try DevinQuota.decode(response.serializedData()).map(\.id) == ["flex"])
     }
 
+    @Test func testDevinShowsZeroFlexCreditsWhenOnlyTheMonthlyGrantIsPresent() throws {
+        let response = Data([
+            0x0a, 0x02, 0x6a, 0x00, // UserStatus with an empty PlanStatus.
+            0x12, 0x02, 0x70, 0x64, // PlanInfo field 14: 100 monthly Flex credits.
+        ])
+
+        let quotas = try DevinQuota.decode(response)
+        #expect(quotas == [UsageLimit(id: "flex", title: "Flex credits", unit: .credits, remaining: 0, limit: 100)])
+    }
+
     @Test func testCopilotPreservesUnlimitedAndNegativeReadingsAreNotQuota() throws {
         let result = Data(#"""
         {"quotas":{"premium_interactions":{"remainingPercentage":77.051,"entitlementRequests":100000,"resetDate":"2026-12-31"},"chat":{"entitlementRequests":-1},"completions":{"remainingPercentage":-4}}}

@@ -32,6 +32,7 @@ enum BillingStrategy {
 message PlanInfo {
   int32 monthly_prompt_credits = 12;
   int32 monthly_flow_credits = 13;
+  int32 monthly_flex_credit_purchase_amount = 14;
   BillingStrategy billing_strategy = 35;
   bool hide_daily_quota = 36;
   bool hide_weekly_quota = 37;

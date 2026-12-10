@@ -111,34 +111,35 @@ struct Notch_Devin_Metadata: Sendable {
   init() {}
 }
 
-struct Notch_Devin_StatusResponse: @unchecked Sendable {
+struct Notch_Devin_StatusResponse: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   var userStatus: Notch_Devin_UserStatus {
-    get {return _storage._userStatus ?? Notch_Devin_UserStatus()}
-    set {_uniqueStorage()._userStatus = newValue}
+    get {return _userStatus ?? Notch_Devin_UserStatus()}
+    set {_userStatus = newValue}
   }
   /// Returns true if `userStatus` has been explicitly set.
-  var hasUserStatus: Bool {return _storage._userStatus != nil}
+  var hasUserStatus: Bool {return self._userStatus != nil}
   /// Clears the value of `userStatus`. Subsequent reads from it will return its default value.
-  mutating func clearUserStatus() {_uniqueStorage()._userStatus = nil}
+  mutating func clearUserStatus() {self._userStatus = nil}
 
   var planInfo: Notch_Devin_PlanInfo {
-    get {return _storage._planInfo ?? Notch_Devin_PlanInfo()}
-    set {_uniqueStorage()._planInfo = newValue}
+    get {return _planInfo ?? Notch_Devin_PlanInfo()}
+    set {_planInfo = newValue}
   }
   /// Returns true if `planInfo` has been explicitly set.
-  var hasPlanInfo: Bool {return _storage._planInfo != nil}
+  var hasPlanInfo: Bool {return self._planInfo != nil}
   /// Clears the value of `planInfo`. Subsequent reads from it will return its default value.
-  mutating func clearPlanInfo() {_uniqueStorage()._planInfo = nil}
+  mutating func clearPlanInfo() {self._planInfo = nil}
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
-  fileprivate var _storage = _StorageClass.defaultInstance
+  fileprivate var _userStatus: Notch_Devin_UserStatus? = nil
+  fileprivate var _planInfo: Notch_Devin_PlanInfo? = nil
 }
 
 struct Notch_Devin_UserStatus: Sendable {
@@ -171,6 +172,8 @@ struct Notch_Devin_PlanInfo: Sendable {
 
   var monthlyFlowCredits: Int32 = 0
 
+  var monthlyFlexCreditPurchaseAmount: Int32 = 0
+
   var billingStrategy: Notch_Devin_BillingStrategy = .unspecified
 
   var hideDailyQuota: Bool = false
@@ -182,71 +185,92 @@ struct Notch_Devin_PlanInfo: Sendable {
   init() {}
 }
 
-struct Notch_Devin_PlanStatus: Sendable {
+struct Notch_Devin_PlanStatus: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   var planInfo: Notch_Devin_PlanInfo {
-    get {return _planInfo ?? Notch_Devin_PlanInfo()}
-    set {_planInfo = newValue}
+    get {return _storage._planInfo ?? Notch_Devin_PlanInfo()}
+    set {_uniqueStorage()._planInfo = newValue}
   }
   /// Returns true if `planInfo` has been explicitly set.
-  var hasPlanInfo: Bool {return self._planInfo != nil}
+  var hasPlanInfo: Bool {return _storage._planInfo != nil}
   /// Clears the value of `planInfo`. Subsequent reads from it will return its default value.
-  mutating func clearPlanInfo() {self._planInfo = nil}
+  mutating func clearPlanInfo() {_uniqueStorage()._planInfo = nil}
 
-  var availableFlexCredits: Int32 = 0
+  var availableFlexCredits: Int32 {
+    get {return _storage._availableFlexCredits}
+    set {_uniqueStorage()._availableFlexCredits = newValue}
+  }
 
-  var usedFlowCredits: Int32 = 0
+  var usedFlowCredits: Int32 {
+    get {return _storage._usedFlowCredits}
+    set {_uniqueStorage()._usedFlowCredits = newValue}
+  }
 
-  var usedPromptCredits: Int32 = 0
+  var usedPromptCredits: Int32 {
+    get {return _storage._usedPromptCredits}
+    set {_uniqueStorage()._usedPromptCredits = newValue}
+  }
 
-  var usedFlexCredits: Int32 = 0
+  var usedFlexCredits: Int32 {
+    get {return _storage._usedFlexCredits}
+    set {_uniqueStorage()._usedFlexCredits = newValue}
+  }
 
-  var availablePromptCredits: Int32 = 0
+  var availablePromptCredits: Int32 {
+    get {return _storage._availablePromptCredits}
+    set {_uniqueStorage()._availablePromptCredits = newValue}
+  }
 
-  var availableFlowCredits: Int32 = 0
+  var availableFlowCredits: Int32 {
+    get {return _storage._availableFlowCredits}
+    set {_uniqueStorage()._availableFlowCredits = newValue}
+  }
 
   var dailyRemainingPercent: Int32 {
-    get {return _dailyRemainingPercent ?? 0}
-    set {_dailyRemainingPercent = newValue}
+    get {return _storage._dailyRemainingPercent ?? 0}
+    set {_uniqueStorage()._dailyRemainingPercent = newValue}
   }
   /// Returns true if `dailyRemainingPercent` has been explicitly set.
-  var hasDailyRemainingPercent: Bool {return self._dailyRemainingPercent != nil}
+  var hasDailyRemainingPercent: Bool {return _storage._dailyRemainingPercent != nil}
   /// Clears the value of `dailyRemainingPercent`. Subsequent reads from it will return its default value.
-  mutating func clearDailyRemainingPercent() {self._dailyRemainingPercent = nil}
+  mutating func clearDailyRemainingPercent() {_uniqueStorage()._dailyRemainingPercent = nil}
 
   var weeklyRemainingPercent: Int32 {
-    get {return _weeklyRemainingPercent ?? 0}
-    set {_weeklyRemainingPercent = newValue}
+    get {return _storage._weeklyRemainingPercent ?? 0}
+    set {_uniqueStorage()._weeklyRemainingPercent = newValue}
   }
   /// Returns true if `weeklyRemainingPercent` has been explicitly set.
-  var hasWeeklyRemainingPercent: Bool {return self._weeklyRemainingPercent != nil}
+  var hasWeeklyRemainingPercent: Bool {return _storage._weeklyRemainingPercent != nil}
   /// Clears the value of `weeklyRemainingPercent`. Subsequent reads from it will return its default value.
-  mutating func clearWeeklyRemainingPercent() {self._weeklyRemainingPercent = nil}
+  mutating func clearWeeklyRemainingPercent() {_uniqueStorage()._weeklyRemainingPercent = nil}
 
   var overageBalanceMicros: Int64 {
-    get {return _overageBalanceMicros ?? 0}
-    set {_overageBalanceMicros = newValue}
+    get {return _storage._overageBalanceMicros ?? 0}
+    set {_uniqueStorage()._overageBalanceMicros = newValue}
   }
   /// Returns true if `overageBalanceMicros` has been explicitly set.
-  var hasOverageBalanceMicros: Bool {return self._overageBalanceMicros != nil}
+  var hasOverageBalanceMicros: Bool {return _storage._overageBalanceMicros != nil}
   /// Clears the value of `overageBalanceMicros`. Subsequent reads from it will return its default value.
-  mutating func clearOverageBalanceMicros() {self._overageBalanceMicros = nil}
+  mutating func clearOverageBalanceMicros() {_uniqueStorage()._overageBalanceMicros = nil}
 
-  var dailyResetAtUnix: Int64 = 0
+  var dailyResetAtUnix: Int64 {
+    get {return _storage._dailyResetAtUnix}
+    set {_uniqueStorage()._dailyResetAtUnix = newValue}
+  }
 
-  var weeklyResetAtUnix: Int64 = 0
+  var weeklyResetAtUnix: Int64 {
+    get {return _storage._weeklyResetAtUnix}
+    set {_uniqueStorage()._weeklyResetAtUnix = newValue}
+  }
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
 
-  fileprivate var _planInfo: Notch_Devin_PlanInfo? = nil
-  fileprivate var _dailyRemainingPercent: Int32? = nil
-  fileprivate var _weeklyRemainingPercent: Int32? = nil
-  fileprivate var _overageBalanceMicros: Int64? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -379,78 +403,36 @@ extension Notch_Devin_StatusResponse: SwiftProtobuf.Message, SwiftProtobuf._Mess
     2: .standard(proto: "plan_info"),
   ]
 
-  fileprivate class _StorageClass {
-    var _userStatus: Notch_Devin_UserStatus? = nil
-    var _planInfo: Notch_Devin_PlanInfo? = nil
-
-    #if swift(>=5.10)
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-    #else
-      static let defaultInstance = _StorageClass()
-    #endif
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _userStatus = source._userStatus
-      _planInfo = source._planInfo
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._userStatus) }()
-        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._planInfo) }()
-        default: break
-        }
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._userStatus) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._planInfo) }()
+      default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      try { if let v = _storage._userStatus {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-      } }()
-      try { if let v = _storage._planInfo {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-      } }()
-    }
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._userStatus {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try { if let v = self._planInfo {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Notch_Devin_StatusResponse, rhs: Notch_Devin_StatusResponse) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._userStatus != rhs_storage._userStatus {return false}
-        if _storage._planInfo != rhs_storage._planInfo {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs._userStatus != rhs._userStatus {return false}
+    if lhs._planInfo != rhs._planInfo {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -497,6 +479,7 @@ extension Notch_Devin_PlanInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
   static let _protobuf_nameMap: SwiftProtobuf._NameMap = [
     12: .standard(proto: "monthly_prompt_credits"),
     13: .standard(proto: "monthly_flow_credits"),
+    14: .standard(proto: "monthly_flex_credit_purchase_amount"),
     35: .standard(proto: "billing_strategy"),
     36: .standard(proto: "hide_daily_quota"),
     37: .standard(proto: "hide_weekly_quota"),
@@ -510,6 +493,7 @@ extension Notch_Devin_PlanInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       switch fieldNumber {
       case 12: try { try decoder.decodeSingularInt32Field(value: &self.monthlyPromptCredits) }()
       case 13: try { try decoder.decodeSingularInt32Field(value: &self.monthlyFlowCredits) }()
+      case 14: try { try decoder.decodeSingularInt32Field(value: &self.monthlyFlexCreditPurchaseAmount) }()
       case 35: try { try decoder.decodeSingularEnumField(value: &self.billingStrategy) }()
       case 36: try { try decoder.decodeSingularBoolField(value: &self.hideDailyQuota) }()
       case 37: try { try decoder.decodeSingularBoolField(value: &self.hideWeeklyQuota) }()
@@ -524,6 +508,9 @@ extension Notch_Devin_PlanInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     }
     if self.monthlyFlowCredits != 0 {
       try visitor.visitSingularInt32Field(value: self.monthlyFlowCredits, fieldNumber: 13)
+    }
+    if self.monthlyFlexCreditPurchaseAmount != 0 {
+      try visitor.visitSingularInt32Field(value: self.monthlyFlexCreditPurchaseAmount, fieldNumber: 14)
     }
     if self.billingStrategy != .unspecified {
       try visitor.visitSingularEnumField(value: self.billingStrategy, fieldNumber: 35)
@@ -540,6 +527,7 @@ extension Notch_Devin_PlanInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
   static func ==(lhs: Notch_Devin_PlanInfo, rhs: Notch_Devin_PlanInfo) -> Bool {
     if lhs.monthlyPromptCredits != rhs.monthlyPromptCredits {return false}
     if lhs.monthlyFlowCredits != rhs.monthlyFlowCredits {return false}
+    if lhs.monthlyFlexCreditPurchaseAmount != rhs.monthlyFlexCreditPurchaseAmount {return false}
     if lhs.billingStrategy != rhs.billingStrategy {return false}
     if lhs.hideDailyQuota != rhs.hideDailyQuota {return false}
     if lhs.hideWeeklyQuota != rhs.hideWeeklyQuota {return false}
@@ -565,86 +553,148 @@ extension Notch_Devin_PlanStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     18: .standard(proto: "weekly_reset_at_unix"),
   ]
 
+  fileprivate class _StorageClass {
+    var _planInfo: Notch_Devin_PlanInfo? = nil
+    var _availableFlexCredits: Int32 = 0
+    var _usedFlowCredits: Int32 = 0
+    var _usedPromptCredits: Int32 = 0
+    var _usedFlexCredits: Int32 = 0
+    var _availablePromptCredits: Int32 = 0
+    var _availableFlowCredits: Int32 = 0
+    var _dailyRemainingPercent: Int32? = nil
+    var _weeklyRemainingPercent: Int32? = nil
+    var _overageBalanceMicros: Int64? = nil
+    var _dailyResetAtUnix: Int64 = 0
+    var _weeklyResetAtUnix: Int64 = 0
+
+    #if swift(>=5.10)
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+    #else
+      static let defaultInstance = _StorageClass()
+    #endif
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _planInfo = source._planInfo
+      _availableFlexCredits = source._availableFlexCredits
+      _usedFlowCredits = source._usedFlowCredits
+      _usedPromptCredits = source._usedPromptCredits
+      _usedFlexCredits = source._usedFlexCredits
+      _availablePromptCredits = source._availablePromptCredits
+      _availableFlowCredits = source._availableFlowCredits
+      _dailyRemainingPercent = source._dailyRemainingPercent
+      _weeklyRemainingPercent = source._weeklyRemainingPercent
+      _overageBalanceMicros = source._overageBalanceMicros
+      _dailyResetAtUnix = source._dailyResetAtUnix
+      _weeklyResetAtUnix = source._weeklyResetAtUnix
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._planInfo) }()
-      case 4: try { try decoder.decodeSingularInt32Field(value: &self.availableFlexCredits) }()
-      case 5: try { try decoder.decodeSingularInt32Field(value: &self.usedFlowCredits) }()
-      case 6: try { try decoder.decodeSingularInt32Field(value: &self.usedPromptCredits) }()
-      case 7: try { try decoder.decodeSingularInt32Field(value: &self.usedFlexCredits) }()
-      case 8: try { try decoder.decodeSingularInt32Field(value: &self.availablePromptCredits) }()
-      case 9: try { try decoder.decodeSingularInt32Field(value: &self.availableFlowCredits) }()
-      case 14: try { try decoder.decodeSingularInt32Field(value: &self._dailyRemainingPercent) }()
-      case 15: try { try decoder.decodeSingularInt32Field(value: &self._weeklyRemainingPercent) }()
-      case 16: try { try decoder.decodeSingularInt64Field(value: &self._overageBalanceMicros) }()
-      case 17: try { try decoder.decodeSingularInt64Field(value: &self.dailyResetAtUnix) }()
-      case 18: try { try decoder.decodeSingularInt64Field(value: &self.weeklyResetAtUnix) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._planInfo) }()
+        case 4: try { try decoder.decodeSingularInt32Field(value: &_storage._availableFlexCredits) }()
+        case 5: try { try decoder.decodeSingularInt32Field(value: &_storage._usedFlowCredits) }()
+        case 6: try { try decoder.decodeSingularInt32Field(value: &_storage._usedPromptCredits) }()
+        case 7: try { try decoder.decodeSingularInt32Field(value: &_storage._usedFlexCredits) }()
+        case 8: try { try decoder.decodeSingularInt32Field(value: &_storage._availablePromptCredits) }()
+        case 9: try { try decoder.decodeSingularInt32Field(value: &_storage._availableFlowCredits) }()
+        case 14: try { try decoder.decodeSingularInt32Field(value: &_storage._dailyRemainingPercent) }()
+        case 15: try { try decoder.decodeSingularInt32Field(value: &_storage._weeklyRemainingPercent) }()
+        case 16: try { try decoder.decodeSingularInt64Field(value: &_storage._overageBalanceMicros) }()
+        case 17: try { try decoder.decodeSingularInt64Field(value: &_storage._dailyResetAtUnix) }()
+        case 18: try { try decoder.decodeSingularInt64Field(value: &_storage._weeklyResetAtUnix) }()
+        default: break
+        }
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._planInfo {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    if self.availableFlexCredits != 0 {
-      try visitor.visitSingularInt32Field(value: self.availableFlexCredits, fieldNumber: 4)
-    }
-    if self.usedFlowCredits != 0 {
-      try visitor.visitSingularInt32Field(value: self.usedFlowCredits, fieldNumber: 5)
-    }
-    if self.usedPromptCredits != 0 {
-      try visitor.visitSingularInt32Field(value: self.usedPromptCredits, fieldNumber: 6)
-    }
-    if self.usedFlexCredits != 0 {
-      try visitor.visitSingularInt32Field(value: self.usedFlexCredits, fieldNumber: 7)
-    }
-    if self.availablePromptCredits != 0 {
-      try visitor.visitSingularInt32Field(value: self.availablePromptCredits, fieldNumber: 8)
-    }
-    if self.availableFlowCredits != 0 {
-      try visitor.visitSingularInt32Field(value: self.availableFlowCredits, fieldNumber: 9)
-    }
-    try { if let v = self._dailyRemainingPercent {
-      try visitor.visitSingularInt32Field(value: v, fieldNumber: 14)
-    } }()
-    try { if let v = self._weeklyRemainingPercent {
-      try visitor.visitSingularInt32Field(value: v, fieldNumber: 15)
-    } }()
-    try { if let v = self._overageBalanceMicros {
-      try visitor.visitSingularInt64Field(value: v, fieldNumber: 16)
-    } }()
-    if self.dailyResetAtUnix != 0 {
-      try visitor.visitSingularInt64Field(value: self.dailyResetAtUnix, fieldNumber: 17)
-    }
-    if self.weeklyResetAtUnix != 0 {
-      try visitor.visitSingularInt64Field(value: self.weeklyResetAtUnix, fieldNumber: 18)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      try { if let v = _storage._planInfo {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      } }()
+      if _storage._availableFlexCredits != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._availableFlexCredits, fieldNumber: 4)
+      }
+      if _storage._usedFlowCredits != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._usedFlowCredits, fieldNumber: 5)
+      }
+      if _storage._usedPromptCredits != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._usedPromptCredits, fieldNumber: 6)
+      }
+      if _storage._usedFlexCredits != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._usedFlexCredits, fieldNumber: 7)
+      }
+      if _storage._availablePromptCredits != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._availablePromptCredits, fieldNumber: 8)
+      }
+      if _storage._availableFlowCredits != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._availableFlowCredits, fieldNumber: 9)
+      }
+      try { if let v = _storage._dailyRemainingPercent {
+        try visitor.visitSingularInt32Field(value: v, fieldNumber: 14)
+      } }()
+      try { if let v = _storage._weeklyRemainingPercent {
+        try visitor.visitSingularInt32Field(value: v, fieldNumber: 15)
+      } }()
+      try { if let v = _storage._overageBalanceMicros {
+        try visitor.visitSingularInt64Field(value: v, fieldNumber: 16)
+      } }()
+      if _storage._dailyResetAtUnix != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._dailyResetAtUnix, fieldNumber: 17)
+      }
+      if _storage._weeklyResetAtUnix != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._weeklyResetAtUnix, fieldNumber: 18)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   static func ==(lhs: Notch_Devin_PlanStatus, rhs: Notch_Devin_PlanStatus) -> Bool {
-    if lhs._planInfo != rhs._planInfo {return false}
-    if lhs.availableFlexCredits != rhs.availableFlexCredits {return false}
-    if lhs.usedFlowCredits != rhs.usedFlowCredits {return false}
-    if lhs.usedPromptCredits != rhs.usedPromptCredits {return false}
-    if lhs.usedFlexCredits != rhs.usedFlexCredits {return false}
-    if lhs.availablePromptCredits != rhs.availablePromptCredits {return false}
-    if lhs.availableFlowCredits != rhs.availableFlowCredits {return false}
-    if lhs._dailyRemainingPercent != rhs._dailyRemainingPercent {return false}
-    if lhs._weeklyRemainingPercent != rhs._weeklyRemainingPercent {return false}
-    if lhs._overageBalanceMicros != rhs._overageBalanceMicros {return false}
-    if lhs.dailyResetAtUnix != rhs.dailyResetAtUnix {return false}
-    if lhs.weeklyResetAtUnix != rhs.weeklyResetAtUnix {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._planInfo != rhs_storage._planInfo {return false}
+        if _storage._availableFlexCredits != rhs_storage._availableFlexCredits {return false}
+        if _storage._usedFlowCredits != rhs_storage._usedFlowCredits {return false}
+        if _storage._usedPromptCredits != rhs_storage._usedPromptCredits {return false}
+        if _storage._usedFlexCredits != rhs_storage._usedFlexCredits {return false}
+        if _storage._availablePromptCredits != rhs_storage._availablePromptCredits {return false}
+        if _storage._availableFlowCredits != rhs_storage._availableFlowCredits {return false}
+        if _storage._dailyRemainingPercent != rhs_storage._dailyRemainingPercent {return false}
+        if _storage._weeklyRemainingPercent != rhs_storage._weeklyRemainingPercent {return false}
+        if _storage._overageBalanceMicros != rhs_storage._overageBalanceMicros {return false}
+        if _storage._dailyResetAtUnix != rhs_storage._dailyResetAtUnix {return false}
+        if _storage._weeklyResetAtUnix != rhs_storage._weeklyResetAtUnix {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

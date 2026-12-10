@@ -219,7 +219,7 @@ enum DevinQuota {
         for (id, title, value, used, allowance) in [
             ("prompt", "Prompt credits", status.availablePromptCredits, status.usedPromptCredits, plan.monthlyPromptCredits),
             ("flow", "Flow credits", status.availableFlowCredits, status.usedFlowCredits, plan.monthlyFlowCredits),
-            ("flex", "Flex credits", status.availableFlexCredits, status.usedFlexCredits, 0),
+            ("flex", "Flex credits", status.availableFlexCredits, status.usedFlexCredits, plan.monthlyFlexCreditPurchaseAmount),
         ] where value >= 0 && (value > 0 || used > 0 || allowance > 0) {
             quotas.append(UsageLimit(id: id, title: title, unit: .credits, remaining: Double(value),
                                      limit: allowance > 0 ? Double(allowance) : nil))
