@@ -181,9 +181,17 @@ Use Node.js 22+, Codex CLI, and GitHub Copilot CLI. Sign into the official tools
 
 For Devin, sign into the official CLI with `devin auth login`. Start the reader with `--devin-credentials "/absolute/path/to/credentials.toml"` to opt into reading that file. The [default location](https://docs.devin.ai/cli/enterprise/devin-auth#credentials-file-location) is `~/.local/share/devin/credentials.toml`. Devin uses an undocumented quota endpoint; it may not return quota for every plan. Never paste or upload this file.
 
-Open **Settings → AI Usage → Pair Reader** and choose the `Exchange` directory printed by the reader. Open the **Usage** notch tab for all three providers; select one for its remaining limits and reset times. Compact mode keeps the player-only layout. Keep the reader running to refresh. Boring Notch reads quota snapshots, not credentials, and requests checks at most once a minute while a usage view is open.
+The reader detects supported CLIs on `PATH` and checks their existing sign-ins. It does not scan the home directory, browser storage, Keychain, or OMP.
+
+- **Claude Code:** The reader detects sign-in via `claude auth status`. For quota, opt in to the [Claude Code status line](https://code.claude.com/docs/en/statusline#rate-limit-usage). Build the reader with `swift build --package-path AIUsage`, get its directory with `swift build --package-path AIUsage --show-bin-path`, and run the reader executable from your status-line command with `--claude-statusline`. Keep your existing status-line script if you have one; send a copy of its input to the reader. Only Claude Code's reported quota fields are saved. Use an eligible Claude subscription or apps gateway; API-key sessions without a gateway cap do not report this data.
+- **OpenRouter:** Set `OPENROUTER_API_KEY` in the reader's environment. The [key API](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key) reports the configured key budget and free-request allowance, not the whole account balance.
+- **DeepSeek:** Set `DEEPSEEK_API_KEY` in the reader's environment. The [balance API](https://api-docs.deepseek.com/api/get-user-balance/) reports the available API balance in its original currency.
+
+Open **Settings → AI Usage → Pair Reader** and choose the `Exchange` directory printed by the reader. The **Usage** notch tab shows each detected provider's remaining percentage when available and a status when it is not. Select a provider for exact balances, limits, and reset times. To open there by default, enable **Settings → Notch → Open AI Usage by default**. Compact mode remains player-only. Keep the reader running to refresh. Boring Notch reads quota snapshots, not credentials, and requests checks at most once a minute while a usage view is open.
 
 Use `--once` before `--devin-credentials` for a one-off quota check without pairing.
+
+Provider artwork is from [Lobe Icons](https://github.com/lobehub/lobe-icons/tree/7b99c6da401e58a966f9f6f3373b000be01b14ba), under the [MIT notice](AIUsage/LobeIcons-LICENSE.txt). Provider marks identify their respective services.
 
 ## 🤝 Contributing
 

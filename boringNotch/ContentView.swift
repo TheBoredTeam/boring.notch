@@ -133,7 +133,8 @@ struct ContentView: View {
     /// lever anyway.
     private var openNotchHeight: CGFloat? {
         if notificationManager.activeNotification != nil { return 132 }
-        return Defaults[.compactMode] ? nil : vm.notchSize.height
+        if Defaults[.compactMode] { return nil }
+        return coordinator.currentView == .usage ? usageNotchHeight : vm.notchSize.height
     }
 
     /// Compact mode drops the tab bar along with the tabs it switches

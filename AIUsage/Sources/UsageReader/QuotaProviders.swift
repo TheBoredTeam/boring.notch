@@ -2,12 +2,12 @@ import Foundation
 import SwiftProtobuf
 import UsageSnapshot
 
-private func resetTime(_ seconds: Int64?) -> Date? {
+func resetTime(_ seconds: Int64?) -> Date? {
     guard let seconds, seconds > 0 else { return nil }
     return Date(timeIntervalSince1970: Double(seconds))
 }
 
-private func percent(_ value: Double?) -> Double? {
+func percent(_ value: Double?) -> Double? {
     guard let value, value.isFinite, (0...100).contains(value) else { return nil }
     return value
 }
@@ -125,7 +125,7 @@ enum CopilotQuota {
     }
 }
 
-enum DevinQuota {
+enum QuotaHTTP {
     private final class RefuseRedirects: NSObject, URLSessionTaskDelegate {
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                         newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
@@ -133,6 +133,37 @@ enum DevinQuota {
         }
     }
 
+    static func readBearer(_ endpoint: String, key name: String) async throws -> Data {
+        guard let key = ProcessInfo.processInfo.environment[name], !key.isEmpty else { throw UsageReading.Issue.notConfigured }
+        guard key.utf8.count <= 8192, key.utf8.allSatisfy({ (33...126).contains($0) }),
+              let url = URL(string: endpoint) else { throw UsageReading.Issue.rejected }
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        return try await fetch(request, limit: UsageFiles.maximumSize)
+    }
+
+    static func fetch(_ request: URLRequest, limit: Int) async throws -> Data {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForResource = 12
+        let session = URLSession(configuration: config, delegate: RefuseRedirects(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        let (bytes, response) = try await session.bytes(for: request)
+        switch (response as? HTTPURLResponse)?.statusCode {
+        case 200: break
+        case 401, 403: throw UsageReading.Issue.rejected
+        default: throw UsageReading.Issue.unavailable
+        }
+        var data = Data()
+        for try await byte in bytes {
+            guard data.count < limit else { throw UsageReading.Issue.unsupported }
+            data.append(byte)
+        }
+        return data
+    }
+}
+
+enum DevinQuota {
     static func credential(in data: Data) throws -> String {
         guard let text = String(data: data, encoding: .utf8) else { throw UsageReading.Issue.rejected }
         let values = text.split(whereSeparator: \.isNewline).compactMap { line -> Substring? in
@@ -179,22 +210,7 @@ enum DevinQuota {
         request.setValue("1", forHTTPHeaderField: "Connect-Protocol-Version")
         request.setValue("*/*", forHTTPHeaderField: "Accept")
         request.httpBody = try input.serializedData()
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForResource = 12
-        let session = URLSession(configuration: config, delegate: RefuseRedirects(), delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
-        let (bytes, response) = try await session.bytes(for: request)
-        switch (response as? HTTPURLResponse)?.statusCode {
-        case 200: break
-        case 401, 403: throw UsageReading.Issue.rejected
-        default: throw UsageReading.Issue.unavailable
-        }
-        var data = Data()
-        for try await byte in bytes {
-            guard data.count < Self.responseLimit else { throw UsageReading.Issue.unsupported }
-            data.append(byte)
-        }
-        return try decode(data)
+        return try decode(await QuotaHTTP.fetch(request, limit: Self.responseLimit))
     }
 
     // The vendor status message also carries model configuration; it is larger than a local quota snapshot.

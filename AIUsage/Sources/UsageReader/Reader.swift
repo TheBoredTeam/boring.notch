@@ -6,10 +6,24 @@ import UsageSnapshot
 struct Reader {
     static func main() async {
         let args = Array(CommandLine.arguments.dropFirst())
+        if args == ["--claude-statusline"] {
+            // This command is run only by an explicitly configured Claude status line.
+            do {
+                guard let directory = UsageFiles.directory,
+                      let data = try FileHandle.standardInput.read(upToCount: UsageFiles.maximumSize + 1),
+                      data.count <= UsageFiles.maximumSize,
+                      let reading = try ClaudeQuota.decode(data) else { return }
+                try UsageExchange(directory).writeClaudeStatus(reading)
+            } catch {
+                // Claude may invoke the status line before the reader creates the exchange.
+                return
+            }
+            return
+        }
         let once = args.first == "--once"
         let options = once ? Array(args.dropFirst()) : args
         guard options.isEmpty || (options.count == 2 && options[0] == "--devin-credentials" && options[1].hasPrefix("/")) else {
-            FileHandle.standardError.write(Data("Usage: boringnotch-usage [--once] [--devin-credentials <absolute-path>]\n".utf8))
+            FileHandle.standardError.write(Data("Usage: boringnotch-usage [--once] [--devin-credentials <absolute-path>], or boringnotch-usage --claude-statusline\n".utf8))
             exit(2)
         }
         signal(SIGPIPE, SIG_IGN)
@@ -30,7 +44,7 @@ struct Reader {
             let credential = options.last.map { URL(fileURLWithPath: $0) }
             if once {
                 var readings: [UsageReading] = []
-                try await readProviders(credential: credential, directory: neutral) { readings.append($0) }
+                try await readProviders(credential: credential, directory: neutral) { readings.append(folder.claudeStatus(for: $0)) }
                 let encoder = JSONEncoder()
                 encoder.dateEncodingStrategy = .millisecondsSince1970
                 let data = try encoder.encode(readings.sorted { $0.provider.rawValue < $1.provider.rawValue })
@@ -48,11 +62,17 @@ struct Reader {
     private static func readProviders(credential: URL?, directory: URL, receive: (UsageReading) throws -> Void) async throws {
         try await withThrowingTaskGroup(of: UsageReading.self) { group in
             group.addTask {
-                guard let credential else { return UsageReading(provider: .devin, issue: .signIn) }
+                guard let credential else {
+                    let issue: UsageReading.Issue = ProviderProcess.executable(named: "devin") == nil ? .toolMissing : .signIn
+                    return UsageReading(provider: .devin, issue: issue)
+                }
                 return await collect(.devin) { try await DevinQuota.read(credentialAt: credential, in: directory) }
             }
             group.addTask { await collect(.codex) { try CodexQuota.read(in: directory) } }
             group.addTask { await collect(.copilot) { try CopilotQuota.read(in: directory) } }
+            group.addTask { await collect(.claude) { try ClaudeQuota.checkSignIn(in: directory) } }
+            group.addTask { await collect(.openRouter) { try await OpenRouterQuota.read() } }
+            group.addTask { await collect(.deepSeek) { try await DeepSeekQuota.read() } }
             for try await reading in group { try receive(reading) }
         }
     }
@@ -105,6 +125,7 @@ struct Reader {
             lastStart = clock.now
             var completed = 0
             try await readProviders(credential: credential, directory: directory) { update in
+                if update.provider == .claude, update.issue == .signIn { folder.clearClaudeStatus() }
                 readings[update.provider] = update
                 completed += 1
                 sequence += 1

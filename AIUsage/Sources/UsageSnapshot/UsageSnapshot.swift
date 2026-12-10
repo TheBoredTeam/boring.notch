@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 public enum UsageProvider: String, CaseIterable, Codable, Identifiable, Sendable {
-    case devin, codex, copilot
+    case devin, codex, copilot, claude, openRouter, deepSeek
     public var id: Self { self }
 
     public var title: String {
@@ -10,12 +10,19 @@ public enum UsageProvider: String, CaseIterable, Codable, Identifiable, Sendable
         case .devin: "Devin"
         case .codex: "Codex"
         case .copilot: "GitHub Copilot"
+        case .claude: "Claude Code"
+        case .openRouter: "OpenRouter"
+        case .deepSeek: "DeepSeek"
         }
+    }
+
+    fileprivate var isOriginal: Bool {
+        self == .devin || self == .codex || self == .copilot
     }
 }
 
 public struct UsageLimit: Codable, Identifiable, Equatable, Sendable {
-    public enum Unit: String, Codable, Sendable { case percent, credits, dollars, unlimited }
+    public enum Unit: String, Codable, Sendable { case percent, credits, dollars, currency, requests, unlimited }
 
     public let id: String
     public let title: String
@@ -23,14 +30,19 @@ public struct UsageLimit: Codable, Identifiable, Equatable, Sendable {
     public let remaining: Double?
     public let limit: Double?
     public let resetsAt: Date?
+    public let currencyCode: String?
 
-    public init(id: String, title: String, unit: Unit, remaining: Double? = nil, limit: Double? = nil, resetsAt: Date? = nil) {
+    public init(
+        id: String, title: String, unit: Unit, remaining: Double? = nil, limit: Double? = nil,
+        resetsAt: Date? = nil, currencyCode: String? = nil
+    ) {
         self.id = id
         self.title = title
         self.unit = unit
         self.remaining = remaining
         self.limit = limit
         self.resetsAt = resetsAt
+        self.currencyCode = currencyCode
     }
 
     public var meter: Double? {
@@ -42,7 +54,9 @@ public struct UsageLimit: Codable, Identifiable, Equatable, Sendable {
 }
 
 public struct UsageReading: Codable, Identifiable, Equatable, Sendable {
-    public enum Issue: String, Codable, Sendable, Error { case signIn, toolMissing, rejected, unavailable, unsupported }
+    public enum Issue: String, Codable, Sendable, Error {
+        case signIn, toolMissing, rejected, unavailable, unsupported, notConfigured, awaitingData, awaitingGatewayData
+    }
 
     public let provider: UsageProvider
     public let checkedAt: Date
@@ -55,6 +69,15 @@ public struct UsageReading: Codable, Identifiable, Equatable, Sendable {
         self.checkedAt = checkedAt
         self.limits = limits
         self.issue = issue
+    }
+
+    public var isDetected: Bool { issue != .toolMissing && issue != .notConfigured }
+
+    var overview: (limit: UsageLimit?, fraction: Double?) {
+        for limit in limits {
+            if let fraction = limit.meter { return (limit, fraction) }
+        }
+        return (limits.first, nil)
     }
 
     public func isStale(at now: Date) -> Bool {
@@ -71,13 +94,30 @@ public struct UsageSnapshot: Codable, Equatable, Sendable {
     public let sequence: UInt64
     public let acknowledgedRequest: UUID?
     public let readings: [UsageReading]
+    private var additionalReadings: [UsageReading]?
+
+    public var providerReadings: [UsageReading] {
+        guard let additionalReadings else { return readings }
+        return readings + additionalReadings
+    }
 
     public init(connection: UUID, sequence: UInt64 = 0, acknowledgedRequest: UUID? = nil, readings: [UsageReading] = []) {
         version = Self.version
         self.connection = connection
         self.sequence = sequence
         self.acknowledgedRequest = acknowledgedRequest
-        self.readings = readings
+        // Older app builds decode only `readings`, whose provider IDs must remain unchanged.
+        self.readings = readings.filter { $0.provider.isOriginal }
+        let additional = readings.filter { !$0.provider.isOriginal }
+        additionalReadings = additional.isEmpty ? nil : additional
+    }
+
+    fileprivate mutating func resolveClaudeStatus(_ resolve: (UsageReading) -> UsageReading) {
+        guard version == Self.version,
+              let index = additionalReadings?.firstIndex(where: { $0.provider == .claude }),
+              let reading = additionalReadings?[index] else { return }
+        let updated = resolve(reading)
+        if updated != reading { additionalReadings?[index] = updated }
     }
 }
 
@@ -150,6 +190,7 @@ public enum UsageFiles {
 }
 
 public final class UsageExchange: @unchecked Sendable {
+    private static let claudeStatusFile = "claude-status.json"
     private let descriptor: Int32
 
     public convenience init(_ url: URL) throws {
@@ -179,7 +220,31 @@ public final class UsageExchange: @unchecked Sendable {
         return source
     }
 
-    public func readSnapshot() throws -> UsageSnapshot { try read(UsageSnapshot.self, name: "snapshot.json") }
+    public func readSnapshot() throws -> UsageSnapshot {
+        var snapshot = try read(UsageSnapshot.self, name: "snapshot.json")
+        snapshot.resolveClaudeStatus(claudeStatus(for:))
+        return snapshot
+    }
+
+    public func claudeStatus(for reading: UsageReading) -> UsageReading {
+        guard reading.provider == .claude, reading.issue == .awaitingData || reading.issue == .awaitingGatewayData,
+              let update = try? read(UsageReading.self, name: Self.claudeStatusFile),
+              update.provider == .claude, update.issue == nil, !update.limits.isEmpty else { return reading }
+        if reading.issue == .awaitingGatewayData {
+            let spend = update.limits.filter { $0.id == "spend" }
+            return spend.isEmpty ? reading : UsageReading(provider: .claude, checkedAt: update.checkedAt, limits: spend)
+        }
+        return update
+    }
+
+    public func writeClaudeStatus(_ reading: UsageReading) throws {
+        try write(reading, name: Self.claudeStatusFile)
+    }
+
+    public func clearClaudeStatus() {
+        unlinkat(descriptor, Self.claudeStatusFile, 0)
+    }
+
     public func readRequest() throws -> UsageRequest { try read(UsageRequest.self, name: "refresh.json") }
     public func write(_ snapshot: UsageSnapshot) throws { try write(snapshot, name: "snapshot.json") }
     public func write(_ request: UsageRequest) throws { try write(request, name: "refresh.json") }

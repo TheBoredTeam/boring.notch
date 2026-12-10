@@ -72,6 +72,8 @@ final class BoringViewCoordinator: ObservableObject {
         }
     }
 
+    @AppStorage("openUsageByDefault") var openUsageByDefault = false
+
     // Legacy storage for migration
     @AppStorage("preferred_screen_name") private var legacyPreferredScreenName: String?
 
