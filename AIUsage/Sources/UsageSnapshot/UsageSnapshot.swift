@@ -94,6 +94,7 @@ public struct UsageSnapshot: Codable, Equatable, Sendable {
     public let sequence: UInt64
     public let acknowledgedRequest: UUID?
     public let readings: [UsageReading]
+    public let codexTokenDays: [CodexTokenDay]?
     private var additionalReadings: [UsageReading]?
 
     public var providerReadings: [UsageReading] {
@@ -101,11 +102,15 @@ public struct UsageSnapshot: Codable, Equatable, Sendable {
         return readings + additionalReadings
     }
 
-    public init(connection: UUID, sequence: UInt64 = 0, acknowledgedRequest: UUID? = nil, readings: [UsageReading] = []) {
+    public init(
+        connection: UUID, sequence: UInt64 = 0, acknowledgedRequest: UUID? = nil,
+        readings: [UsageReading] = [], codexTokenDays: [CodexTokenDay]? = nil
+    ) {
         version = Self.version
         self.connection = connection
         self.sequence = sequence
         self.acknowledgedRequest = acknowledgedRequest
+        self.codexTokenDays = codexTokenDays
         // Older app builds decode only `readings`, whose provider IDs must remain unchanged.
         self.readings = readings.filter { $0.provider.isOriginal }
         let additional = readings.filter { !$0.provider.isOriginal }
@@ -126,12 +131,14 @@ public struct UsageRequest: Codable, Sendable {
     public let connection: UUID
     public let nonce: UUID
     public let expiresAt: Date
+    public let includeCodexTokens: Bool?
 
-    public init(connection: UUID, expiresAt: Date = .now.addingTimeInterval(15)) {
+    public init(connection: UUID, expiresAt: Date = .now.addingTimeInterval(15), includeCodexTokens: Bool = false) {
         version = UsageSnapshot.version
         self.connection = connection
         nonce = UUID()
         self.expiresAt = expiresAt
+        self.includeCodexTokens = includeCodexTokens ? true : nil
     }
 
     public func isCurrent(for connection: UUID, now: Date = .now) -> Bool {

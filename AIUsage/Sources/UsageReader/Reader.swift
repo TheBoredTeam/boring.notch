@@ -44,7 +44,9 @@ struct Reader {
             let credential = options.last.map { URL(fileURLWithPath: $0) }
             if once {
                 var readings: [UsageReading] = []
-                try await readProviders(credential: credential, directory: neutral) { readings.append(folder.claudeStatus(for: $0)) }
+                try await readProviders(credential: credential, directory: neutral) { reading, _ in
+                    readings.append(folder.claudeStatus(for: reading))
+                }
                 let encoder = JSONEncoder()
                 encoder.dateEncodingStrategy = .millisecondsSince1970
                 let data = try encoder.encode(readings.sorted { $0.provider.rawValue < $1.provider.rawValue })
@@ -59,28 +61,38 @@ struct Reader {
         }
     }
 
-    private static func readProviders(credential: URL?, directory: URL, receive: (UsageReading) throws -> Void) async throws {
-        try await withThrowingTaskGroup(of: UsageReading.self) { group in
+    private typealias ProviderReport = (reading: UsageReading, codexTokenDays: [CodexTokenDay]?)
+
+    private static func readProviders(
+        credential: URL?, directory: URL, includeCodexTokens: Bool = false,
+        receive: (UsageReading, [CodexTokenDay]?) throws -> Void
+    ) async throws {
+        try await withThrowingTaskGroup(of: ProviderReport.self) { group in
             group.addTask {
                 guard let credential else {
                     let issue: UsageReading.Issue = ProviderProcess.executable(named: "devin") == nil ? .toolMissing : .signIn
-                    return UsageReading(provider: .devin, issue: issue)
+                    return (UsageReading(provider: .devin, issue: issue), nil)
                 }
                 return await collect(.devin) { try await DevinQuota.read(credentialAt: credential, in: directory) }
             }
-            group.addTask { await collect(.codex) { try CodexQuota.read(in: directory) } }
+            group.addTask {
+                await collectReport(.codex) { try CodexQuota.read(in: directory, includeTokens: includeCodexTokens) }
+            }
             group.addTask { await collect(.copilot) { try CopilotQuota.read(in: directory) } }
             group.addTask { await collect(.claude) { try ClaudeQuota.checkSignIn(in: directory) } }
             group.addTask { await collect(.openRouter) { try await OpenRouterQuota.read() } }
             group.addTask { await collect(.deepSeek) { try await DeepSeekQuota.read() } }
-            for try await reading in group { try receive(reading) }
+            for try await report in group { try receive(report.reading, report.codexTokenDays) }
         }
     }
 
-    private static func collect(_ provider: UsageProvider, _ run: () async throws -> [UsageLimit]) async -> UsageReading {
-        do { return UsageReading(provider: provider, limits: try await run()) }
-        catch let issue as UsageReading.Issue { return UsageReading(provider: provider, issue: issue) }
-        catch { return UsageReading(provider: provider, issue: .unavailable) }
+    private static func collect(_ provider: UsageProvider, _ run: () async throws -> [UsageLimit]) async -> ProviderReport {
+        await collectReport(provider) { (UsageReading(provider: provider, limits: try await run()), nil) }
+    }
+
+    private static func collectReport(_ provider: UsageProvider, _ run: () async throws -> ProviderReport) async -> ProviderReport {
+        do { return try await run() }
+        catch { return (UsageReading(provider: provider, issue: error as? UsageReading.Issue ?? .unavailable), nil) }
     }
 
     private static func serve(folder: UsageExchange, credential: URL?, directory: URL, path: String) async throws {
@@ -105,6 +117,7 @@ struct Reader {
         print("AI Usage reader ready: \(path)")
         var sequence: UInt64 = 0
         var readings: [UsageProvider: UsageReading] = [:]
+        var codexTokenDays: [CodexTokenDay]?
         var acknowledged: UUID?
         var lastStart: ContinuousClock.Instant?
         let clock = ContinuousClock()
@@ -124,14 +137,18 @@ struct Reader {
             guard (try? folder.readRequest())?.nonce == request.nonce else { continue }
             lastStart = clock.now
             var completed = 0
-            try await readProviders(credential: credential, directory: directory) { update in
+            let includeTokens = request.includeCodexTokens == true
+            if !includeTokens { codexTokenDays = nil }
+            try await readProviders(credential: credential, directory: directory, includeCodexTokens: includeTokens) { update, days in
+                if update.provider == .codex { codexTokenDays = days }
                 if update.provider == .claude, update.issue == .signIn { folder.clearClaudeStatus() }
                 readings[update.provider] = update
                 completed += 1
                 sequence += 1
                 try folder.write(UsageSnapshot(connection: connection, sequence: sequence,
                                                acknowledgedRequest: completed == UsageProvider.allCases.count ? request.nonce : nil,
-                                               readings: UsageProvider.allCases.compactMap { readings[$0] }))
+                                               readings: UsageProvider.allCases.compactMap { readings[$0] },
+                                               codexTokenDays: codexTokenDays))
             }
         }
     }

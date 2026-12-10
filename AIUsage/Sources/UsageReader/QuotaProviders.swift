@@ -37,7 +37,7 @@ enum CodexQuota {
         let resetsAt: Int64?
     }
 
-    static func read(in directory: URL) throws -> [UsageLimit] {
+    static func read(in directory: URL, includeTokens: Bool) throws -> (UsageReading, [CodexTokenDay]?) {
         let client = try ProviderProcess("codex", ["app-server", "--listen", "stdio://"], directory: directory)
         defer { client.finish() }
         try client.send(["id": 1, "method": "initialize", "params": ["clientInfo": ["name": "boring_notch_usage", "version": "1.0.0"]]])
@@ -46,8 +46,46 @@ enum CodexQuota {
         try client.send(["id": 2, "method": "account/read", "params": ["refreshToken": false]])
         let account = try client.result(for: 2)["account"] as? [String: Any]
         guard account?["type"] as? String == "chatgpt" else { throw UsageReading.Issue.signIn }
-        try client.send(["id": 3, "method": "account/rateLimits/read"])
-        return try decode(JSONSerialization.data(withJSONObject: client.result(for: 3)))
+        let reading: UsageReading
+        do {
+            try client.send(["id": 3, "method": "account/rateLimits/read"])
+            let data = try JSONSerialization.data(withJSONObject: client.result(for: 3))
+            reading = UsageReading(provider: .codex, limits: try decode(data))
+        } catch {
+            reading = UsageReading(provider: .codex, issue: error as? UsageReading.Issue ?? .unavailable)
+        }
+        guard includeTokens else { return (reading, nil) }
+        do {
+            try client.send(["id": 4, "method": "account/usage/read"])
+            let data = try JSONSerialization.data(withJSONObject: client.result(for: 4))
+            return (reading, try decodeTokenDays(data))
+        } catch {
+            return (reading, [])
+        }
+    }
+
+    static func decodeTokenDays(_ data: Data, now: Date = .now) throws -> [CodexTokenDay] {
+        struct Response: Decodable {
+            struct Bucket: Decodable {
+                let startDate: String
+                let tokens: Int
+            }
+
+            let dailyUsageBuckets: [Bucket]?
+        }
+        guard let buckets = try JSONDecoder().decode(Response.self, from: data).dailyUsageBuckets else { return [] }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = .gmt
+        formatter.dateFormat = "yyyy-MM-dd"
+        var byDay: [Date: Int] = [:]
+        for bucket in buckets {
+            guard bucket.tokens >= 0, let day = formatter.date(from: bucket.startDate),
+                  day <= now, formatter.string(from: day) == bucket.startDate else { continue }
+            byDay[day] = bucket.tokens
+        }
+        return byDay.sorted { $0.key < $1.key }.suffix(90).map { CodexTokenDay(day: $0.key, tokens: $0.value) }
     }
 
     static func decode(_ data: Data) throws -> [UsageLimit] {
