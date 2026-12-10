@@ -99,13 +99,8 @@ private struct UsageProviderTile: View {
             }
             .frame(minHeight: 23, alignment: .leading)
             if let fraction {
-                Capsule().fill(.white.opacity(0.14))
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(fraction < 0.15 ? Color.orange : Color.cyan.opacity(0.73))
-                            .scaleEffect(x: fraction, anchor: .leading)
-                    }
+                UsageQuotaMeter(fraction: fraction)
                     .frame(height: 2)
-                    .accessibilityHidden(true)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -136,5 +131,18 @@ private struct UsageTileStyle: ButtonStyle {
             .background(.white.opacity(configuration.isPressed ? 0.12 : hovered ? 0.065 : 0))
             .onHover { hovered = $0 }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovered)
+    }
+}
+
+struct UsageQuotaMeter: View {
+    let fraction: Double
+
+    var body: some View {
+        Capsule().fill(.white.opacity(0.14))
+            .overlay(alignment: .leading) {
+                Capsule().fill(fraction < 0.15 ? Color.orange : Color.cyan.opacity(0.73))
+                    .scaleEffect(x: fraction, anchor: .leading)
+            }
+            .accessibilityHidden(true)
     }
 }

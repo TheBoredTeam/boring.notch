@@ -9,7 +9,7 @@ import Sparkle
 import SwiftUI
 import SwiftUIIntrospect
 
-private enum SettingsTab: String, CaseIterable, Identifiable {
+enum SettingsTab: String, CaseIterable, Identifiable {
     case general
     case notch
     case appearance
@@ -68,21 +68,27 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     }
 }
 
+@Observable
+final class SettingsNavigation {
+    var tab: SettingsTab = .general
+}
+
 struct SettingsView: View {
-    @State private var selectedTab: SettingsTab = .general
+    @Bindable var navigation: SettingsNavigation
     @State private var accentColorUpdateTrigger = UUID()
 
     let updaterController: SPUStandardUpdaterController?
     let camera: CameraModel
 
-    init(updaterController: SPUStandardUpdaterController? = nil, camera: CameraModel) {
+    init(updaterController: SPUStandardUpdaterController? = nil, camera: CameraModel, navigation: SettingsNavigation) {
         self.updaterController = updaterController
         self.camera = camera
+        self.navigation = navigation
     }
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $selectedTab) {
+            List(selection: $navigation.tab) {
                 ForEach(SettingsTab.allCases) { tab in
                     tabItem(tab)
                 }
@@ -93,7 +99,7 @@ struct SettingsView: View {
             .navigationSplitViewColumnWidth(200)
         } detail: {
             Group {
-                switch selectedTab {
+                switch navigation.tab {
                 case .general:
                     GeneralSettings()
                 case .notch:

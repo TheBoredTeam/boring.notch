@@ -558,7 +558,7 @@ struct ContentView: View {
                                 animation: vm.animation
                             )
                         case .usage:
-                            AIUsageView(openSettings: { SettingsWindowController.shared.showWindow() })
+                            AIUsageView(openSettings: { SettingsWindowController.shared.showWindow(tab: .usage) })
                         }
                     }
                 }

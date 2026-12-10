@@ -21,8 +21,8 @@ private final class PendingUsageCheck: @unchecked Sendable {
     private let lock = NSLock()
     private var cancelled = false
 
-    init(connection: UUID, folder: ScopedUsageFolder) {
-        request = UsageRequest(connection: connection)
+    init(connection: UUID, folder: ScopedUsageFolder, includeCodexTokens: Bool) {
+        request = UsageRequest(connection: connection, includeCodexTokens: includeCodexTokens)
         self.folder = folder
     }
 
@@ -48,9 +48,16 @@ final class AIUsageStore: ObservableObject {
     @Published private(set) var isLocked = false
     @Published private(set) var isChecking = false
     @Published private(set) var message: String?
+    @Published private(set) var isRecordingQuotaHistory = UserDefaults.standard.bool(forKey: "recordAIQuotaHistory")
+    @Published private(set) var quotaHistoryRevision = 0
+    @Published private(set) var quotaHistoryMessage: String?
+
+    let quotaHistory = QuotaHistoryStore()
 
     private var sleeping = false
     private var consumers = Set<UUID>()
+    private var codexTokenConsumers = Set<UUID>()
+    private var lastRecordedCheck: UUID?
     private var folder: ScopedUsageFolder?
     private var observer: DispatchSourceFileSystemObject?
     private var timer: Task<Void, Never>?
@@ -79,6 +86,36 @@ final class AIUsageStore: ObservableObject {
     func disappear(_ id: UUID) {
         consumers.remove(id)
         if consumers.isEmpty { suspend() }
+    }
+
+    func codexTokensAppear(_ id: UUID) {
+        let wasEmpty = codexTokenConsumers.isEmpty
+        codexTokenConsumers.insert(id)
+        if wasEmpty { request() }
+    }
+
+    func codexTokensDisappear(_ id: UUID) {
+        codexTokenConsumers.remove(id)
+    }
+
+    func setQuotaHistoryRecording(_ enabled: Bool) {
+        guard enabled != isRecordingQuotaHistory else { return }
+        isRecordingQuotaHistory = enabled
+        UserDefaults.standard.set(enabled, forKey: "recordAIQuotaHistory")
+        if enabled { request() }
+    }
+
+    func clearQuotaHistory() {
+        let now = Date.now
+        Task {
+            do {
+                try await quotaHistory.clear(now: now)
+                quotaHistoryMessage = nil
+                quotaHistoryRevision += 1
+            } catch {
+                quotaHistoryMessage = "Couldn’t clear recorded quota history."
+            }
+        }
     }
 
     func setLocked(_ locked: Bool) {
@@ -218,6 +255,7 @@ final class AIUsageStore: ObservableObject {
                 pending = nil
             } else if let snapshot, updated.sequence < snapshot.sequence { return }
             if updated != snapshot { snapshot = updated }
+            recordQuotaHistory(from: updated)
             if let pending, updated.acknowledgedRequest == pending.request.nonce {
                 isChecking = false
                 self.pending = nil
@@ -228,11 +266,25 @@ final class AIUsageStore: ObservableObject {
         }
     }
 
+    private func recordQuotaHistory(from snapshot: UsageSnapshot) {
+        guard isRecordingQuotaHistory, let check = snapshot.acknowledgedRequest, check != lastRecordedCheck else { return }
+        lastRecordedCheck = check
+        let readings = snapshot.providerReadings
+        Task {
+            do {
+                if try await quotaHistory.record(readings) { quotaHistoryRevision += 1 }
+                quotaHistoryMessage = nil
+            } catch {
+                quotaHistoryMessage = "Couldn’t save recorded quota history."
+            }
+        }
+    }
+
     func request() {
         guard !isLocked, !sleeping, !isChecking, let folder, let connection = snapshot?.connection else { return }
         if let lastStart, clock.now - lastStart < .seconds(UsageFiles.refreshInterval) { return }
         lastStart = clock.now
-        let check = PendingUsageCheck(connection: connection, folder: folder)
+        let check = PendingUsageCheck(connection: connection, folder: folder, includeCodexTokens: !codexTokenConsumers.isEmpty)
         pending = check
         isChecking = true
         message = nil

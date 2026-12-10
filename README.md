@@ -189,6 +189,10 @@ The reader detects supported CLIs on `PATH` and checks their existing sign-ins. 
 
 Open **Settings → AI Usage → Pair Reader** and choose the `Exchange` directory printed by the reader. The **Usage** notch tab shows each detected provider's remaining percentage when available and a status when it is not. Select a provider for exact balances, limits, and reset times. To open there by default, enable **Settings → Notch → Open AI Usage by default**. Compact mode remains player-only. Keep the reader running to refresh. Boring Notch reads quota snapshots, not credentials, and requests checks at most once a minute while a usage view is open.
 
+In a provider’s details, open **History** for quota trends. Enable **Record quota history** there or in **Settings → AI Usage** to keep up to seven days of readings on this Mac. **Clear Quota History** removes those local samples. The chart does not fill gaps or infer token counts from quota changes.
+
+**Codex → History → Tokens** uses the signed-in Codex CLI’s [daily usage report](https://learn.chatgpt.com/docs/app-server). Daily totals load on an existing quota check while Tokens is open. No transcript scanning or background polling is added.
+
 Use `--once` before `--devin-credentials` for a one-off quota check without pairing.
 
 Provider artwork is from [Lobe Icons](https://github.com/lobehub/lobe-icons/tree/7b99c6da401e58a966f9f6f3373b000be01b14ba), under the [MIT notice](AIUsage/LobeIcons-LICENSE.txt). Provider marks identify their respective services.
