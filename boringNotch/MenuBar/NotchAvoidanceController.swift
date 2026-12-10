@@ -92,6 +92,7 @@ final class NotchAvoidanceController: ObservableObject {
         // The wide notch comes and goes with these.
         Publishers.MergeMany(
             MusicManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
+            SystemNotificationManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             BoringViewCoordinator.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             // Another application has other menus.
             NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
@@ -249,7 +250,7 @@ final class NotchAvoidanceController: ObservableObject {
         let padding = 2 * cornerRadiusInsets.closed.bottom
         let side = max(0, closed.height - 12)
         // Two gaps of 8 points, the default spacing, between what's on the sides and the middle.
-        if showsMusic {
+        if showsMusic || SystemNotificationManager.shared.activeNotification != nil {
             return side + 8 + (closed.width - cornerRadiusInsets.closed.top) + 8 + side + padding
         }
         if showsFace {

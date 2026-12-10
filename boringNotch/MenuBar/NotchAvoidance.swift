@@ -82,21 +82,20 @@ struct NotchAvoidance: Equatable {
     ///
     /// The control has an identifier for either state, but on macOS 27.2 it sticks with the one
     /// it had when the bar was first drawn, whichever that was. Where the items are doesn't lie:
-    /// folded away, they are stacked behind the control, and otherwise they are on the other side
-    /// of the notch (measured with eight of them).
+    /// folded away, they are stacked behind the control. An item on the opposite side of the
+    /// notch is evidence they are shown even if another item still overlaps the control.
     private static func showsFoldedItems(_ surroundings: NotchSurroundings) -> Bool {
         guard let overflow = surroundings.overflow else {
             return false
         }
         let items = surroundings.items.filter { $0.maxX - $0.minX > 4 }
         let middle = (overflow.minX + overflow.maxX) / 2
-        let isStacked = items.contains { $0.minX <= middle && $0.maxX >= middle }
         let isOnOtherSide = items.contains { item in
             middle >= surroundings.center
                 ? item.maxX <= surroundings.notch.minX + 1
                 : item.minX >= surroundings.notch.maxX - 1
         }
-        return !isStacked && isOnOtherSide
+        return isOnOtherSide
     }
 
     /// The items there is something to see of.
