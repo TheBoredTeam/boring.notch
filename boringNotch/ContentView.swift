@@ -110,6 +110,13 @@ struct ContentView: View {
         return notchAvoidance.revealedSide(screenUUID: vm.screenUUID)
     }
 
+    private func recordClosedWidth(_ width: CGFloat) {
+        guard vm.notchState == .closed, !isNotchNarrow else { return }
+        Task { @MainActor in
+            notchAvoidance.updateClosedWidth(width, screenUUID: vm.screenUUID)
+        }
+    }
+
     private func revealing<S: Shape>(_ shape: S) -> NotchRevealShape<S> {
         NotchRevealShape(shape, extents: notchAvoidance.notchExtents(screenUUID: vm.screenUUID), revealed: revealedSide)
     }
@@ -300,6 +307,14 @@ struct ContentView: View {
                         vm.notchState == .open ? openedInsets.top : closedHorizontalPadding
                     )
                     .padding([.horizontal, .bottom], vm.notchState == .open ? 12 : 0)
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear
+                                .onAppear { recordClosedWidth(proxy.size.width) }
+                                .onChange(of: proxy.size.width) { _, width in recordClosedWidth(width) }
+                                .onChange(of: vm.notchState) { _, _ in recordClosedWidth(proxy.size.width) }
+                        }
+                    }
                     .background(.black)
                     .clipShape(revealing(currentNotchShape))
                           .overlay(alignment: .top) {

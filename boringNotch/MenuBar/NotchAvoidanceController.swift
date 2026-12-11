@@ -33,9 +33,11 @@ final class NotchAvoidanceController: ObservableObject {
 
     private let logger = os.Logger(subsystem: Bundle.main.bundleIdentifier ?? "", category: "NotchAvoidance")
     private var lastDecisions = [String: String]()
+    private var lastReadStatus = ""
 
     private var surroundings = [String: NotchSurroundings]()
     private var avoidances = [String: NotchAvoidance]()
+    private var measuredWidths = [String: CGFloat]()
     private var pointers = [String: NotchPointer]()
 
     /// The side each screen's notch uncovers.
@@ -71,6 +73,15 @@ final class NotchAvoidanceController: ObservableObject {
 
     func isPointerOnNotch(screenUUID: String?) -> Bool {
         screenUUID.flatMap { pointers[$0]?.isOnNotch } ?? false
+    }
+
+    /// Keep the actual closed layout width, including its padding. A narrow layout must not
+    /// replace it, because we still need the original width to decide when it can return.
+    func updateClosedWidth(_ width: CGFloat, screenUUID: String?) {
+        guard let uuid = screenUUID, width.isFinite, width > 0, !isNarrow(screenUUID: uuid),
+              abs((measuredWidths[uuid] ?? 0) - width) > 0.5 else { return }
+        measuredWidths[uuid] = width
+        apply()
     }
 
     // MARK: Lifecycle
@@ -160,6 +171,7 @@ final class NotchAvoidanceController: ObservableObject {
     private func refresh() async {
         let isAuthorized = await XPCHelperClient.shared.isAccessibilityAuthorized()
         if self.isAuthorized != isAuthorized {
+            logger.notice("Menu bar accessibility authorization: \(isAuthorized, privacy: .public)")
             self.isAuthorized = isAuthorized
         }
         // Asked for once by itself. After that, there's an item in the app's menu for it.
@@ -168,16 +180,17 @@ final class NotchAvoidanceController: ObservableObject {
             XPCHelperClient.shared.requestAccessibilityAuthorization()
         }
         var new = [String: NotchSurroundings]()
+        var status = isAuthorized ? "authorized" : "not authorized"
         if isAuthorized {
             let menuOwner = NSWorkspace.shared.menuBarOwningApplication?.processIdentifier ?? 0
             for screen in NSScreen.screens {
-                guard
-                    let uuid = screen.displayUUID,
-                    let notch = screen.notchSpan,
-                    let bar = await XPCHelperClient.shared.readMenuBar(on: screen.displayBounds, menuOwner: menuOwner)
-                else {
+                guard let uuid = screen.displayUUID else { status += "; missing screen UUID"; continue }
+                guard let notch = screen.notchSpan else { status += "; no hardware notch"; continue }
+                guard let bar = await XPCHelperClient.shared.readMenuBar(on: screen.displayBounds, menuOwner: menuOwner) else {
+                    status += "; menu bar read failed"
                     continue
                 }
+                status += "; read \(bar.items.count) items, \(bar.menus.count) menus, overflow \(bar.overflow != nil)"
                 new[uuid] = NotchSurroundings(
                     center: screen.frame.width / 2,
                     notch: notch,
@@ -186,6 +199,10 @@ final class NotchAvoidanceController: ObservableObject {
                     menus: bar.menus
                 )
             }
+        }
+        if status != lastReadStatus {
+            lastReadStatus = status
+            logger.notice("Menu bar status: \(status, privacy: .public)")
         }
         guard !Task.isCancelled, new != surroundings else {
             return
@@ -243,6 +260,7 @@ final class NotchAvoidanceController: ObservableObject {
     /// How wide the closed notch would like to be: as wide as `ContentView` draws it for music
     /// and the face, or without either.
     private func wideWidth(on screenUUID: String) -> CGFloat {
+        if let measured = measuredWidths[screenUUID] { return measured }
         let closed = getClosedNotchSize(screenUUID: screenUUID)
         let music = MusicManager.shared
         let showsMusic = (music.isPlaying || !music.isPlayerIdle) && BoringViewCoordinator.shared.musicLiveActivityEnabled
@@ -261,7 +279,7 @@ final class NotchAvoidanceController: ObservableObject {
 
     /// Whether the notch is drawn on the screen at all.
     private func hasNotch(on screenUUID: String) -> Bool {
-        Defaults[.showOnAllDisplays] || BoringViewCoordinator.shared.selectedScreenUUID == screenUUID
+        Defaults[.displayMode] == .allDisplays || BoringViewCoordinator.shared.selectedScreenUUID == screenUUID
     }
 
     private func apply() {

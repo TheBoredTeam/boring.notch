@@ -40,4 +40,21 @@ final class NotchAvoidanceTests: XCTestCase {
         XCTAssertFalse(NotchAvoidance.resolve(bar, wideWidth: 200).isNarrow)
     }
 
+    func testRightSideRevealsWhenApproachedFromBelow() {
+        let notch = NotchSurroundings.Span(minX: 450, maxX: 550)
+        let wide = NotchSurroundings.Span(minX: 400, maxX: 600)
+        var direct = NotchPointer()
+        direct.move(toX: 570, isInBar: true, notch: notch, wide: wide, coveredSides: [.right], isNarrow: false)
+        XCTAssertEqual(direct.revealedSide, .right)
+        var pointer = NotchPointer()
+        pointer.move(toX: 570, isInBar: false, notch: notch, wide: wide, coveredSides: [.right], isNarrow: false)
+        XCTAssertNil(pointer.revealedSide)
+        pointer.move(toX: 570, isInBar: true, notch: notch, wide: wide, coveredSides: [.right], isNarrow: false)
+        XCTAssertEqual(pointer.revealedSide, .right)
+        pointer.move(toX: 570, isInBar: false, notch: notch, wide: wide, coveredSides: [.right], isNarrow: false)
+        XCTAssertNil(pointer.revealedSide)
+        pointer.move(toX: 570, isInBar: true, notch: notch, wide: wide, coveredSides: [], isNarrow: false)
+        XCTAssertNil(pointer.revealedSide)
+    }
+
 }

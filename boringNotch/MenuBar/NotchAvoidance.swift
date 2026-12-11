@@ -163,10 +163,17 @@ struct NotchPointer: Equatable {
         if distance > 0 {
             origin = sideOrigin
         } else if !isInBar {
-            origin = .elsewhere
+            // Entering the covered right-hand activity from below should reveal it too.
+            // Keep the left-hand behavior unchanged.
+            origin = side == .right ? .right : .elsewhere
         } else if isNarrow {
             // What's uncovered already stays so once the notch may be wide again.
             origin = sideOrigin
+        }
+        // The right activity may be entered between pointer samples (including from below).
+        // Its current position is enough to reveal a covered right side.
+        if side == .right && isInBar && coveredSides.contains(.right) {
+            origin = .right
         }
         if isInBar, origin == sideOrigin, distance <= Self.margin, isNarrow || coveredSides.contains(side) {
             revealedSide = side
