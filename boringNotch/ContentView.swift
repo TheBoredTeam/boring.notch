@@ -111,7 +111,7 @@ struct ContentView: View {
     }
 
     private func recordClosedWidth(_ width: CGFloat) {
-        guard vm.notchState == .closed, !isNotchNarrow else { return }
+        guard NotchAvoidanceController.isSupported, vm.notchState == .closed, !isNotchNarrow else { return }
         Task { @MainActor in
             notchAvoidance.updateClosedWidth(width, screenUUID: vm.screenUUID)
         }
@@ -308,11 +308,13 @@ struct ContentView: View {
                     )
                     .padding([.horizontal, .bottom], vm.notchState == .open ? 12 : 0)
                     .background {
-                        GeometryReader { proxy in
-                            Color.clear
-                                .onAppear { recordClosedWidth(proxy.size.width) }
-                                .onChange(of: proxy.size.width) { _, width in recordClosedWidth(width) }
-                                .onChange(of: vm.notchState) { _, _ in recordClosedWidth(proxy.size.width) }
+                        if NotchAvoidanceController.isSupported {
+                            GeometryReader { proxy in
+                                Color.clear
+                                    .onAppear { recordClosedWidth(proxy.size.width) }
+                                    .onChange(of: proxy.size.width) { _, width in recordClosedWidth(width) }
+                                    .onChange(of: vm.notchState) { _, _ in recordClosedWidth(proxy.size.width) }
+                            }
                         }
                     }
                     .background(.black)

@@ -78,7 +78,7 @@ final class NotchAvoidanceController: ObservableObject {
     /// Keep the actual closed layout width, including its padding. A narrow layout must not
     /// replace it, because we still need the original width to decide when it can return.
     func updateClosedWidth(_ width: CGFloat, screenUUID: String?) {
-        guard let uuid = screenUUID, width.isFinite, width > 0, !isNarrow(screenUUID: uuid),
+        guard Self.isSupported, let uuid = screenUUID, width.isFinite, width > 0, !isNarrow(screenUUID: uuid),
               abs((measuredWidths[uuid] ?? 0) - width) > 0.5 else { return }
         measuredWidths[uuid] = width
         apply()
@@ -159,6 +159,7 @@ final class NotchAvoidanceController: ObservableObject {
     // MARK: Permission
 
     func requestAuthorization() {
+        guard Self.isSupported else { return }
         XPCHelperClient.shared.requestAccessibilityAuthorization()
         // If it's in the list already, but for an earlier build, there's no prompt to see.
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
@@ -218,6 +219,7 @@ final class NotchAvoidanceController: ObservableObject {
     /// - Returns: Whether the pointer is close enough to a menu bar to be followed closely.
     @discardableResult
     func followPointer() -> Bool {
+        guard Self.isSupported else { return false }
         let location = NSEvent.mouseLocation
         var isNear = false
         for (uuid, avoidance) in avoidances {
