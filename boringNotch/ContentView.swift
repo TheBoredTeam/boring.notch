@@ -35,6 +35,8 @@ struct ContentView: View {
 
     @State private var haptics: Bool = false
 
+    @ObservedObject var notchAvoidance = NotchAvoidanceController.shared
+
     @Namespace var albumArtNamespace
 
     @Default(.showNotHumanFace) var showNotHumanFace
@@ -94,6 +96,46 @@ struct ContentView: View {
             topCornerRadius: topCornerRadius,
             bottomCornerRadius: bottomCorner
         )
+    }
+
+    /// The side that's drawn back to the hardware's notch, for the pointer comes in from there.
+    private var revealedSide: NotchSide? {
+        // What's only there for a moment isn't taken away.
+        guard
+            vm.notchState == .closed, !coordinator.helloAnimationRunning,
+            !coordinator.expandingView.show, !coordinator.shouldShowSneakPeek(on: vm.screenUUID)
+        else {
+            return nil
+        }
+        return notchAvoidance.revealedSide(screenUUID: vm.screenUUID)
+    }
+
+    private func recordClosedWidth(_ width: CGFloat) {
+        guard NotchAvoidanceController.isSupported, vm.notchState == .closed, !isNotchNarrow else { return }
+        Task { @MainActor in
+            notchAvoidance.updateClosedWidth(width, screenUUID: vm.screenUUID)
+        }
+    }
+
+    private func revealing<S: Shape>(_ shape: S) -> NotchRevealShape<S> {
+        NotchRevealShape(shape, extents: notchAvoidance.notchExtents(screenUUID: vm.screenUUID), revealed: revealedSide)
+    }
+
+    /// Whether a live activity has to make way for menu bar items beside the notch.
+    private var isNotchNarrow: Bool {
+        notchAvoidance.isNarrow(screenUUID: vm.screenUUID)
+    }
+
+    private var closedHorizontalPadding: CGFloat {
+        isNotchNarrow ? cornerRadiusInsets.closed.top : cornerRadiusInsets.closed.bottom
+    }
+
+    /// How wide the closed notch is without a live activity. `closedNotchSize` is 4 points wider
+    /// than the hardware's notch, which a narrow one isn't to exceed.
+    private var emptyNotchWidth: CGFloat {
+        isNotchNarrow
+            ? vm.closedNotchSize.width - 4 - 2 * closedHorizontalPadding
+            : vm.closedNotchSize.width - 20
     }
 
     /// Closed-notch activities, newest first. A notification sits in front of
@@ -196,7 +238,7 @@ struct ContentView: View {
         } else if coordinator.expandingView.type == .battery && coordinator.expandingView.show
             && vm.notchState == .closed && Defaults[.showPowerStatusNotifications] {
             chinWidth = 640
-        } else if vm.notchState == .closed, !vm.hideOnClosed, let activity = selectedActivity {
+        } else if vm.notchState == .closed, !vm.hideOnClosed, !isNotchNarrow, let activity = selectedActivity {
             // Sized for whichever activity is actually on top, not for
             // whichever happens to exist — otherwise swiping to music while a
             // notification is still in the stack leaves the chin at the
@@ -215,7 +257,7 @@ struct ContentView: View {
             }
         } else if !coordinator.expandingView.show && vm.notchState == .closed
             && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace]
-            && !vm.hideOnClosed {
+            && !vm.hideOnClosed && !isNotchNarrow {
             chinWidth += (2 * max(0, displayClosedNotchHeight - 12) + 20)
         }
 
@@ -262,17 +304,28 @@ struct ContentView: View {
                     .frame(alignment: .top)
                     .padding(
                         .horizontal,
-                        vm.notchState == .open ? openedInsets.top : cornerRadiusInsets.closed.bottom
+                        vm.notchState == .open ? openedInsets.top : closedHorizontalPadding
                     )
                     .padding([.horizontal, .bottom], vm.notchState == .open ? 12 : 0)
+                    .background {
+                        if NotchAvoidanceController.isSupported {
+                            GeometryReader { proxy in
+                                Color.clear
+                                    .onAppear { recordClosedWidth(proxy.size.width) }
+                                    .onChange(of: proxy.size.width) { _, width in recordClosedWidth(width) }
+                                    .onChange(of: vm.notchState) { _, _ in recordClosedWidth(proxy.size.width) }
+                            }
+                        }
+                    }
                     .background(.black)
-                    .clipShape(currentNotchShape)
+                    .clipShape(revealing(currentNotchShape))
                           .overlay(alignment: .top) {
                               displayClosedNotchHeight.isZero && vm.notchState == .closed ? nil
                         : Rectangle()
                             .fill(.black)
                             .frame(height: 1)
                             .padding(.horizontal, topCornerRadius)
+                            .clipShape(revealing(Rectangle()))
                     }
                     .shadow(
                         color: ((vm.notchState == .open || isHovering) && Defaults[.enableShadow])
@@ -294,6 +347,8 @@ struct ContentView: View {
                         return view
                             .animation(vm.notchState == .open ? StandardAnimations.open : StandardAnimations.close, value: vm.notchState)
                             .animation(.smooth, value: gestureProgress)
+                            .animation(.smooth, value: isNotchNarrow)
+                            .animation(.smooth(duration: 0.2), value: revealedSide)
                             // Outermost on purpose: it only fires when the
                             // closed-state content changes (the key is stable
                             // across open/close), and when several keys change
@@ -301,7 +356,7 @@ struct ContentView: View {
                             // open/close springs below keep precedence.
                             .animation(.smooth(duration: 0.3), value: closedNotchContent)
                     }
-                    .contentShape(Rectangle())
+                    .contentShape(revealing(Rectangle()))
                     .onHover { hovering in
                         handleHover(hovering)
                     }
@@ -446,7 +501,7 @@ struct ContentView: View {
                               gestureProgress: $gestureProgress
                           )
                               .transition(.opacity)
-                      } else if !liveActivities.isEmpty && vm.notchState == .closed && !vm.hideOnClosed {
+                      } else if !liveActivities.isEmpty && vm.notchState == .closed && !vm.hideOnClosed && !isNotchNarrow {
                           LiveActivityStack(items: liveActivities, index: $activityIndex) { item in
                               switch item {
                               case .notification(let notification):
@@ -456,7 +511,7 @@ struct ContentView: View {
                                       .frame(alignment: .center)
                               }
                           }
-                      } else if !coordinator.expandingView.show && vm.notchState == .closed && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace] && !vm.hideOnClosed {
+                      } else if !coordinator.expandingView.show && vm.notchState == .closed && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace] && !vm.hideOnClosed && !isNotchNarrow {
                           BoringFaceAnimation()
                        } else if showsHeader {
                            // No tab bar over a notification: it's a glance,
@@ -472,7 +527,7 @@ struct ContentView: View {
                         else if !vm.hasNotch {
                            Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: 11) // idle notch height is halved on non notch display
                        } else {
-                           Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: displayClosedNotchHeight)
+                           Rectangle().fill(.clear).frame(width: emptyNotchWidth, height: displayClosedNotchHeight)
                        }
 
                         if coordinator.shouldShowSneakPeek(on: vm.screenUUID) {
@@ -823,6 +878,21 @@ extension ContentView {
         if coordinator.firstLaunch { return }
         hoverTask?.cancel()
 
+        if hovering, isRevealingForPointer() {
+            // It's for what's behind the notch that the pointer is here, unless it moves on to
+            // the hardware's.
+            hoverTask = Task {
+                while isRevealingForPointer() {
+                    try? await Task.sleep(for: .milliseconds(30))
+                    guard !Task.isCancelled else { return }
+                }
+                if notchAvoidance.isPointerOnNotch(screenUUID: vm.screenUUID) {
+                    handleHover(true)
+                }
+            }
+            return
+        }
+
         if hovering {
             withAnimation(animationSpring) {
                 isHovering = true
@@ -880,6 +950,11 @@ extension ContentView {
                 }
             }
         }
+    }
+
+    private func isRevealingForPointer() -> Bool {
+        notchAvoidance.followPointer()
+        return revealedSide != nil
     }
 
     // MARK: - Gesture Handling

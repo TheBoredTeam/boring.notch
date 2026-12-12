@@ -369,6 +369,32 @@ final class XPCHelperClient: NSObject, ObservableObject {
             return false
         }
     }
+
+    // MARK: - Menu Bar
+
+    /// Reads what macOS draws in a display's menu bar, or `nil` if it can't be told.
+    nonisolated func readMenuBar(
+        on display: CGRect,
+        menuOwner: Int32
+    ) async -> (items: [NotchSurroundings.Span], overflow: NotchSurroundings.Span?, menus: [NotchSurroundings.Span])? {
+        do {
+            let service = await MainActor.run {
+                ensureRemoteService()
+            }
+            return try await service.withContinuation { service, continuation in
+                service.readMenuBar(on: display, menuOwner: menuOwner) { items, overflow, menus in
+                    func spans(_ edges: [NSNumber]) -> [NotchSurroundings.Span] {
+                        stride(from: 0, to: edges.count - 1, by: 2).map { index in
+                            .init(minX: edges[index].doubleValue, maxX: edges[index + 1].doubleValue)
+                        }
+                    }
+                    continuation.resume(returning: items.map { (spans($0), overflow.flatMap { spans($0).first }, spans(menus)) })
+                }
+            }
+        } catch {
+            return nil
+        }
+    }
 }
 
 // MARK: - Notification Center banners
