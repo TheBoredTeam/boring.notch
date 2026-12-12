@@ -61,12 +61,11 @@ private struct UsageProviderTile: View {
     let now: Date
 
     var body: some View {
-        let (limit, fraction) = reading.overview
+        let (limit, fraction, stale) = reading.liveOverview(at: now)
         let format = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(0...1))
         let percentage = fraction.map { $0 > 0 && $0 < 0.001 ? "<\(0.001.formatted(format))" : $0.formatted(format) }
-        let stale = reading.isStale(at: now)
         let fromClaudeSession = reading.provider == .claude && limit != nil
-        let subtitle = Self.subtitle(for: limit, issue: reading.issue, hasPercentage: fraction != nil)
+        let subtitle = stale && limit == nil ? "No fresh reading" : Self.subtitle(for: limit, issue: reading.issue, hasPercentage: fraction != nil)
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
                 UsageProviderMark(provider: reading.provider)

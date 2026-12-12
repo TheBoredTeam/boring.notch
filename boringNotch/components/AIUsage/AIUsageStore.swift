@@ -33,9 +33,9 @@ private final class PendingUsageCheck: @unchecked Sendable {
         }
     }
 
-    func cancel() {
+    func cancel(revoke: Bool = true) {
         lock.withLock { cancelled = true }
-        Task.detached { [folder, request] in folder.exchange.revoke(request.nonce) }
+        if revoke { Task.detached { [folder, request] in folder.exchange.revoke(request.nonce) } }
     }
 }
 
@@ -211,8 +211,11 @@ final class AIUsageStore: ObservableObject {
             observer.resume()
             reload(requestWhenReady: true)
             timer = Task { [weak self] in
+                let interval = Duration.seconds(UsageFiles.refreshInterval)
                 while !Task.isCancelled {
-                    do { try await Task.sleep(for: .seconds(UsageFiles.refreshInterval)) } catch { return }
+                    guard let now = self?.clock.now else { return }
+                    let due = self?.lastStart?.advanced(by: interval) ?? now
+                    do { try await Task.sleep(until: due > now ? due : now.advanced(by: interval)) } catch { return }
                     self?.request()
                 }
             }
@@ -251,8 +254,10 @@ final class AIUsageStore: ObservableObject {
             let bindingChanged = snapshot?.connection != updated.connection
             if bindingChanged {
                 isChecking = false
-                pending?.cancel()
+                // The new reader ignores the old connection's request. Revoking it could race the new check.
+                pending?.cancel(revoke: false)
                 pending = nil
+                lastStart = nil
             } else if let snapshot, updated.sequence < snapshot.sequence { return }
             if updated != snapshot { snapshot = updated }
             recordQuotaHistory(from: updated)
@@ -299,7 +304,7 @@ final class AIUsageStore: ObservableObject {
             }
             isChecking = false
             pending = nil
-            message = wrote ? "Reader hasn’t returned a new check yet." : "Couldn’t send a check to the reader."
+            message = wrote ? "No live reply from the reader." : "Couldn’t send a check to the reader."
         }
     }
 }

@@ -181,13 +181,21 @@ Use Node.js 22+, Codex CLI, and GitHub Copilot CLI. Sign into the official tools
 
 For Devin, sign into the official CLI with `devin auth login`. Start the reader with `--devin-credentials "/absolute/path/to/credentials.toml"` to opt into reading that file. The [default location](https://docs.devin.ai/cli/enterprise/devin-auth#credentials-file-location) is `~/.local/share/devin/credentials.toml`. Devin uses an undocumented quota endpoint; it may not return quota for every plan. Never paste or upload this file.
 
+To keep quota live without leaving Terminal open, stop the foreground reader and install the per-user reader:
+
+```sh
+bash AIUsage/Tools/reader-service.sh install --devin-credentials "$HOME/.local/share/devin/credentials.toml"
+```
+
+Omit `--devin-credentials` if you don't use Devin. The reader starts now and at login, but only checks providers on request. Run the same command to update it after rebuilding from source; use `bash AIUsage/Tools/reader-service.sh uninstall` to stop it and remove the login item without clearing history or pairing. Use the foreground reader if your provider API keys are exported only in your shell; the login item does not copy them.
+
 The reader detects supported CLIs on `PATH` and checks their existing sign-ins. It does not scan the home directory, browser storage, Keychain, or OMP.
 
 - **Claude Code:** The reader detects sign-in via `claude auth status`. For quota, opt in to the [Claude Code status line](https://code.claude.com/docs/en/statusline#rate-limit-usage). Build the reader with `swift build --package-path AIUsage`, get its directory with `swift build --package-path AIUsage --show-bin-path`, and run the reader executable from your status-line command with `--claude-statusline`. Keep your existing status-line script if you have one; send a copy of its input to the reader. Only Claude Code's reported quota fields are saved. Use an eligible Claude subscription or apps gateway; API-key sessions without a gateway cap do not report this data.
 - **OpenRouter:** Set `OPENROUTER_API_KEY` in the reader's environment. The [key API](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key) reports the configured key budget and free-request allowance, not the whole account balance.
 - **DeepSeek:** Set `DEEPSEEK_API_KEY` in the reader's environment. The [balance API](https://api-docs.deepseek.com/api/get-user-balance/) reports the available API balance in its original currency.
 
-Open **Settings → AI Usage → Pair Reader** and choose the `Exchange` directory printed by the reader. The **Usage** notch tab shows each detected provider's remaining percentage when available and a status when it is not. Select a provider for exact balances, limits, and reset times. To open there by default, enable **Settings → Notch → Open AI Usage by default**. Compact mode remains player-only. Keep the reader running to refresh. Boring Notch reads quota snapshots, not credentials, and requests checks at most once a minute while a usage view is open.
+Open **Settings → AI Usage → Pair Reader** and choose the `Exchange` directory printed by the reader. The **Usage** notch tab shows fresh remaining percentages when available and labels Claude Code data as last-session usage. Select a provider for its last reading, timestamp, and reset times. To open there by default, enable **Settings → Notch → Open AI Usage by default**. Compact mode remains player-only. Boring Notch reads quota snapshots, not credentials, and requests checks at most once a minute while a usage view is open.
 
 In a provider’s details, open **History** for quota trends. Enable **Record quota history** there or in **Settings → AI Usage** to keep up to seven days of readings on this Mac. **Clear Quota History** removes those local samples. The chart does not fill gaps or infer token counts from quota changes.
 

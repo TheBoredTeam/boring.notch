@@ -104,7 +104,7 @@ struct AIUsageSettingsView: View {
     var body: some View {
         Form {
             Section("Quota reader") {
-                Text("Start the local AI Usage reader in Terminal, then pair the Exchange folder. Boring Notch only reads quota snapshots; sign-ins stay in the provider tools.")
+                Text("Start the local AI Usage reader at login or in Terminal, then pair its Exchange folder. Boring Notch only reads quota snapshots; sign-ins stay in the provider tools.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 HStack {

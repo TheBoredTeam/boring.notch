@@ -71,6 +71,49 @@ struct AdditionalQuotaTests {
         #expect(UsageReading(provider: .copilot, limits: [unlimited]).overview.fraction == nil)
     }
 
+    @Test func devinOverviewDoesNotPresentExpiredReadingsAsLiveQuota() {
+        let checked = Date(timeIntervalSince1970: 1786000000)
+        let reset = checked.addingTimeInterval(90)
+        let full = UsageLimit(id: "weekly", title: "Weekly quota", unit: .percent, remaining: 100, resetsAt: reset)
+        let reading = UsageReading(provider: .devin, checkedAt: checked, limits: [full])
+        #expect(reading.liveOverview(at: reset.addingTimeInterval(-1)).fraction == 1)
+        #expect(reading.liveOverview(at: reset).fraction == nil)
+        #expect(reading.liveOverview(at: reset).stale)
+
+        let fresh = UsageLimit(id: "weekly", title: "Weekly quota", unit: .percent, remaining: 76)
+        let updated = UsageReading(provider: .devin, checkedAt: reset, limits: [fresh])
+        let staleAt = reset.addingTimeInterval(UsageFiles.staleAfter)
+        #expect(updated.liveOverview(at: staleAt.addingTimeInterval(-1)).fraction == 0.76)
+        #expect(updated.liveOverview(at: staleAt).fraction == nil)
+    }
+
+    @Test func codexOverviewSkipsOnlyTheWindowsThatHaveReset() {
+        let checked = Date(timeIntervalSince1970: 1786000000)
+        let reset = checked.addingTimeInterval(60)
+        let short = UsageLimit(id: "primary", title: "5-hour quota", unit: .percent, remaining: 100, resetsAt: reset)
+        let cap = UsageLimit(id: "spend", title: "Spend cap", unit: .credits, remaining: 75, limit: 100,
+                             resetsAt: reset.addingTimeInterval(120))
+        let reading = UsageReading(provider: .codex, checkedAt: checked, limits: [short, cap])
+        #expect(reading.liveOverview(at: reset.addingTimeInterval(-1)).limit == short)
+        let active = reading.liveOverview(at: reset)
+        #expect(active.limit == cap)
+        #expect(active.fraction == 0.75)
+        #expect(!active.stale)
+        #expect(reading.liveOverview(at: reset.addingTimeInterval(120)).fraction == nil)
+    }
+
+    @Test func claudeOverviewRetainsLabeledSessionDataAfterLiveReadingsAgeOut() {
+        let checked = Date(timeIntervalSince1970: 1786000000)
+        let limit = UsageLimit(id: "weekly", title: "Weekly quota", unit: .percent, remaining: 42)
+        let now = checked.addingTimeInterval(UsageFiles.staleAfter)
+        let claude = UsageReading(provider: .claude, checkedAt: checked, limits: [limit]).liveOverview(at: now)
+        let devin = UsageReading(provider: .devin, checkedAt: checked, limits: [limit]).liveOverview(at: now)
+        #expect(claude.limit == limit)
+        #expect(claude.fraction == 0.42)
+        #expect(claude.stale)
+        #expect(devin.fraction == nil)
+    }
+
     @Test func legacyReaderStillDecodesAReportWithAdditionalProviders() throws {
         struct LegacySnapshot: Decodable {
             struct Reading: Decodable {

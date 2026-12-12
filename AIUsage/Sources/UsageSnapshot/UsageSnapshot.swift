@@ -74,10 +74,28 @@ public struct UsageReading: Codable, Identifiable, Equatable, Sendable {
     public var isDetected: Bool { issue != .toolMissing && issue != .notConfigured }
 
     var overview: (limit: UsageLimit?, fraction: Double?) {
+        overview(at: nil)
+    }
+
+    private func overview(at now: Date?) -> (limit: UsageLimit?, fraction: Double?) {
+        var first: UsageLimit?
         for limit in limits {
+            if let now, let reset = limit.resetsAt, reset <= now { continue }
             if let fraction = limit.meter { return (limit, fraction) }
+            if first == nil { first = limit }
         }
-        return (limits.first, nil)
+        return (first, nil)
+    }
+
+    func liveOverview(at now: Date) -> (limit: UsageLimit?, fraction: Double?, stale: Bool) {
+        if provider == .claude {
+            let (limit, fraction) = overview
+            return (limit, fraction, isStale(at: now))
+        }
+        guard !limits.isEmpty else { return (nil, nil, false) }
+        guard now.timeIntervalSince(checkedAt) < UsageFiles.staleAfter else { return (nil, nil, true) }
+        let (limit, fraction) = overview(at: now)
+        return (limit, fraction, limit == nil)
     }
 
     public func isStale(at now: Date) -> Bool {
