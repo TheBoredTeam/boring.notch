@@ -4924,6 +4924,9 @@
         }
       }
     },
+    "Camera access is off.\nClick to open System Settings." : {
+      "comment" : "Camera tab permission denied"
+    },
     "Camera Access Required" : {
       "comment" : "Camera permission alert title",
       "localizations" : {
@@ -4988,6 +4991,9 @@
           }
         }
       }
+    },
+    "Camera unavailable.\nClick to retry." : {
+      "comment" : "Camera tab failure"
     },
     "Cancel" : {
       "comment" : "Cancel button title",
@@ -6684,7 +6690,6 @@
       }
     },
     "Clear" : {
-      "extractionState" : "stale",
       "localizations" : {
         "es" : {
           "stringUnit" : {
@@ -6847,6 +6852,12 @@
           }
         }
       }
+    },
+    "Click to paste" : {
+
+    },
+    "Clipboard" : {
+
     },
     "Close" : {
       "extractionState" : "stale",
@@ -8534,6 +8545,9 @@
           }
         }
       }
+    },
+    "Copy something and it will show up here.\nClick an item to paste it." : {
+
     },
     "Could not verify Now Playing" : {
       "comment" : "Title of the passive notice shown when the Now Playing availability probe fails.",
@@ -14867,6 +14881,9 @@
         }
       }
     },
+    "Image" : {
+
+    },
     "Image Actions" : {
       "comment" : "Context menu item: Image Actions",
       "localizations" : {
@@ -19294,6 +19311,9 @@
         }
       }
     },
+    "No camera found" : {
+      "comment" : "Camera tab no camera"
+    },
     "No Compatible Apps Found" : {
       "comment" : "Context menu item: No Compatible Apps Found",
       "localizations" : {
@@ -21002,6 +21022,9 @@
           }
         }
       }
+    },
+    "Open Clipboard History:" : {
+
     },
     "Open in Calendar" : {
       "localizations" : {
@@ -29458,6 +29481,9 @@
           }
         }
       }
+    },
+    "Starting camera…" : {
+      "comment" : "Camera tab starting"
     },
     "System" : {
       "localizations" : {
