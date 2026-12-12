@@ -390,6 +390,7 @@ struct ContentView: View {
                 if Defaults[.boringShelf] && vm.notchState == .closed {
                     if doOpen() {
                         coordinator.currentView = .shelf
+                        vm.shelfOpenedByDrag = true
                     }
                 }
                 return
@@ -525,10 +526,13 @@ struct ContentView: View {
                     if let notification = notificationManager.activeNotification {
                         NotificationExpandedView(notification: notification)
                             .id(notification.id)
-                    } else if Defaults[.compactMode] {
+                    } else if Defaults[.compactMode] && !vm.shelfOpenedByDrag {
                         // Player only — no tab switching, so currentView is
                         // ignored here rather than offering a shelf the
                         // compact layout has no room (or tab bar) for.
+                        // The exception is a file drag (vm.shelfOpenedByDrag),
+                        // which falls through to the Shelf below so the
+                        // drop has somewhere to land.
                         // 336 = Atoll's 420 base less 20%, which also lands
                         // within a few points of their Dynamic Island width
                         // (340) — the tighter of their two compact sizes.
