@@ -1,0 +1,20 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Boring Notch</title>
+        <item>
+            <title>2.8-beta.0</title>
+            <pubDate>Sat, 12 Dec 2026 03:19:42 +0000</pubDate>
+            <link>https://github.com/TheBoredTeam/boring.notch/commits/dev</link>
+            <sparkle:channel>dev</sparkle:channel>
+            <sparkle:version>361</sparkle:version>
+            <sparkle:shortVersionString>2.8-beta.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>Nightly dev</h2>
+<p>Commit: <code>a7acabb0059f86fd12a8a05dac3b988146917a09</code></p>
+<p>Source: <a href="https://github.com/TheBoredTeam/boring.notch/commit/a7acabb0059f86fd12a8a05dac3b988146917a09">View commit</a></p>
+]]></description>
+            <enclosure url="https://github.com/TheBoredTeam/boring.notch/releases/download/nightly/boringNotch-nightly.dmg" length="10671381" type="application/octet-stream" sparkle:edSignature="5Nq/Mb4Qen1TlLGd+Qlx1OqeeXRZJMDDgfTurDIFHSykfhBLrsXKh45gxcinmZA4Hc4NPxGF3RTYD2ZApDtDDA=="/>
+        </item>
+    </channel>
+</rss>
