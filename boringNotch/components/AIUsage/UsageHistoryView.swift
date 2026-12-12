@@ -15,7 +15,6 @@ struct UsageHistoryView: View {
         let available: [QuotaHistorySeries]
         let selected: QuotaHistorySeries?
         let trace: QuotaTrace
-        let range: ClosedRange<Date>
     }
 
     let reading: UsageReading
@@ -115,7 +114,7 @@ struct UsageHistoryView: View {
     @ViewBuilder
     private var quotaHistory: some View {
         if let quota, let selected = quota.selected, quota.trace.latest != nil {
-            QuotaTimelineChart(series: selected, trace: quota.trace, range: quota.range)
+            QuotaTimelineChart(series: selected, trace: quota.trace)
                 .id(selected.id)
         } else if quotaLoadFailed {
             emptyState("Couldn’t read quota history", subtitle: "Check AI Usage settings for local history controls.")
@@ -159,8 +158,7 @@ struct UsageHistoryView: View {
 
     private func loadQuota() async {
         let now = Date.now
-        let interval = Double(quotaHours) * 3_600
-        let since = now.addingTimeInterval(-interval)
+        let since = now.addingTimeInterval(-Double(quotaHours) * 3_600)
         do {
             let available = try await store.quotaHistory.series(for: reading.provider, since: since, now: now)
             let selected = available.first { $0.id == bucket }
@@ -174,7 +172,7 @@ struct UsageHistoryView: View {
             }
             guard !Task.isCancelled else { return }
             quota = QuotaData(available: available, selected: selected,
-                              trace: QuotaTrace(points: points, interval: interval), range: since...now)
+                              trace: QuotaTrace(points: points))
             quotaLoadFailed = false
         } catch {
             guard !Task.isCancelled else { return }

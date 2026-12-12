@@ -61,9 +61,25 @@ final class QuotaHistoryTests: XCTestCase {
             .init(observedAt: start.addingTimeInterval(240), value: 0.78, resetsAt: nil),
             .init(observedAt: start.addingTimeInterval(361), value: 0.65, resetsAt: nil)
         ]
-        let trace = QuotaTrace(points: points, interval: 86_400)
+        let trace = QuotaTrace(points: points)
         XCTAssertEqual(trace.resets, [reset])
         XCTAssertEqual(trace.segments, [Array(points[0...1]), Array(points[2...3]), [points[4]]])
         XCTAssertEqual(trace.nearest(to: start.addingTimeInterval(238)), points[3])
+    }
+
+    func testTraceFitsRecordedSpanAndKeepsIntermediateChecks() {
+        let start = Date(timeIntervalSince1970: 1_798_000_000)
+        let points = [
+            QuotaHistoryPoint(observedAt: start, value: 0.82, resetsAt: nil),
+            .init(observedAt: start.addingTimeInterval(330), value: 0.8, resetsAt: nil),
+            .init(observedAt: start.addingTimeInterval(390), value: 0.71, resetsAt: nil),
+            .init(observedAt: start.addingTimeInterval(450), value: 0.68, resetsAt: nil)
+        ]
+        XCTAssertNil(QuotaTrace(points: []).plotRange)
+        XCTAssertNil(QuotaTrace(points: [points[0]]).plotRange)
+        let trace = QuotaTrace(points: points)
+        XCTAssertEqual(trace.plotRange, start...points[3].observedAt)
+        XCTAssertEqual(trace.segments, [[points[0]], Array(points[1...])])
+        XCTAssertEqual(trace.nearest(to: start.addingTimeInterval(385)), points[2])
     }
 }
