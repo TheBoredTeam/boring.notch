@@ -76,8 +76,7 @@ class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
             CATransaction.setDisableActions(true)
         }
         for (index, barLayer) in barLayers.enumerated() {
-            applyFrame(to: barLayer, at: index, height: totalHeight)
-            barLayer.transform = CATransform3DMakeScale(1.0, Self.idleBarScale, 1.0)
+            applyFrame(to: barLayer, at: index, height: barHeight(for: Self.idleBarScale))
         }
         CATransaction.commit()
     }
@@ -88,7 +87,6 @@ class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
         for (index, barLayer) in barLayers.enumerated() {
             barLayer.removeAnimation(forKey: Self.animationKey)
-            barLayer.transform = CATransform3DIdentity
             applyFrame(to: barLayer, at: index, height: barWidth)
         }
         CATransaction.commit()
@@ -102,7 +100,7 @@ class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
 
     private func animateBar(_ barLayer: CAGradientLayer, delay: Double = 0) {
         guard isPlaying else { return }
-        let animation = CAKeyframeAnimation(keyPath: "transform.scale.y")
+        let animation = CAKeyframeAnimation(keyPath: "bounds.size.height")
         var values: [CGFloat] = []
         var keyTimes: [NSNumber] = []
         let numSteps = 50
@@ -115,7 +113,7 @@ class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
             }
             keyTimes.append(NSNumber(value: Double(i) / Double(numSteps)))
         }
-        animation.values = values
+        animation.values = values.map { barHeight(for: $0) }
         animation.keyTimes = keyTimes
         animation.duration = 15
         animation.repeatCount = .infinity
@@ -126,7 +124,7 @@ class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        barLayer.transform = CATransform3DMakeScale(1.0, startValue, 1.0)
+        barLayer.bounds.size.height = barHeight(for: startValue)
         CATransaction.commit()
         barLayer.add(animation, forKey: Self.animationKey)
     }
@@ -162,7 +160,7 @@ class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             for barLayer in barLayers {
-                barLayer.transform = CATransform3DMakeScale(1.0, Self.idleBarScale, 1.0)
+                barLayer.bounds.size.height = barHeight(for: Self.idleBarScale)
             }
             CATransaction.commit()
             startRandomAnimating()
@@ -200,7 +198,7 @@ class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
             let v = values[i]
             lastAppliedLevels[i] = v
             let clamped = max(Self.minBarScale, min(1.0, CGFloat(v)))
-            barLayers[i].transform = CATransform3DMakeScale(1.0, clamped, 1.0)
+            barLayers[i].bounds.size.height = barHeight(for: clamped)
         }
         CATransaction.commit()
     }
@@ -211,6 +209,10 @@ class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
         tintColor = color
         let colors = [color.withAlphaComponent(0.6).cgColor, color.cgColor]
         barLayers.forEach { $0.colors = colors }
+    }
+
+    private func barHeight(for scale: CGFloat) -> CGFloat {
+        max(barWidth, totalHeight * scale)
     }
 
     private func applyFrame(to barLayer: CALayer, at index: Int, height: CGFloat) {
