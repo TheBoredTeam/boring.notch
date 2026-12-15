@@ -16,7 +16,7 @@ struct SystemStatsView: View {
                 title: "CPU",
                 icon: "cpu",
                 fraction: stats.cpuUsage,
-                detail: stats.cpuUsage.map { $0.formatted(.percent.precision(.fractionLength(0))) }
+                detail: "\(ProcessInfo.processInfo.activeProcessorCount) cores"
             )
             StatGauge(
                 title: "Memory",
