@@ -50,6 +50,13 @@ private struct StatGauge: View {
     /// nil while the first reading is still being measured.
     let fraction: Double?
     let detail: String?
+    /// What the ring draws. Follows `fraction`, but only animates big moves.
+    @State private var ringFraction: Double = 0
+
+    /// Smaller changes jump instead of animating. Every animation frame lays
+    /// out the whole notch window, and animating the small jitter on each
+    /// half-second update cost about 12% CPU while the tab was open.
+    private static let animationThreshold = 0.05
 
     var body: some View {
         VStack(spacing: 8) {
@@ -57,10 +64,9 @@ private struct StatGauge: View {
                 Circle()
                     .stroke(Color.white.opacity(0.12), lineWidth: 6)
                 Circle()
-                    .trim(from: 0, to: fraction ?? 0)
+                    .trim(from: 0, to: ringFraction)
                     .stroke(tint, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .animation(.smooth(duration: 0.25), value: fraction)
                 VStack(spacing: 2) {
                     Image(systemName: icon)
                         .font(.system(size: 12))
@@ -72,6 +78,13 @@ private struct StatGauge: View {
                 }
             }
             .frame(width: 72, height: 72)
+            .onChange(of: fraction ?? 0, initial: true) { _, new in
+                if abs(new - ringFraction) >= Self.animationThreshold {
+                    withAnimation(.smooth(duration: 0.3)) { ringFraction = new }
+                } else {
+                    ringFraction = new
+                }
+            }
 
             VStack(spacing: 1) {
                 Text(title)
