@@ -3,8 +3,7 @@
 //  boringNotch
 //
 //  Samples CPU and memory usage with public Mach APIs. Sampling only runs
-//  while a view that shows the numbers is on screen, so the feature costs
-//  nothing when the Stats tab is not open.
+//  while the notch is open, so the feature costs nothing while it is closed.
 //
 
 import Combine
@@ -19,6 +18,9 @@ final class SystemStatsManager: ObservableObject {
     /// nil until the first full interval has been measured.
     @Published private(set) var cpuUsage: Double?
     @Published private(set) var memory: MemoryUsage?
+
+    /// How often to refresh while the notch is open.
+    static let sampleInterval: Duration = .milliseconds(500)
 
     private var subscriberCount = 0
     private var samplingTask: Task<Void, Never>?
@@ -37,7 +39,7 @@ final class SystemStatsManager: ObservableObject {
 
     // MARK: - Subscription
 
-    /// Call from `.onAppear` of a view that shows stats; balance with `endObserving()`.
+    /// Call when the notch opens; balance with `endObserving()` when it closes.
     func beginObserving() {
         subscriberCount += 1
         startIfNeeded()
@@ -57,14 +59,10 @@ final class SystemStatsManager: ObservableObject {
         if let memory = Self.readMemory() { self.memory = memory }
 
         samplingTask = Task { [weak self] in
-            // CPU usage needs two readings, so take the first one quickly
-            // instead of waiting a full refresh interval.
-            try? await Task.sleep(for: .milliseconds(500))
             while !Task.isCancelled {
-                guard let self else { return }
+                try? await Task.sleep(for: Self.sampleInterval)
+                guard let self, !Task.isCancelled else { return }
                 self.sample()
-                let interval = max(1.0, Defaults[.systemStatsRefreshInterval])
-                try? await Task.sleep(for: .seconds(interval))
             }
         }
     }

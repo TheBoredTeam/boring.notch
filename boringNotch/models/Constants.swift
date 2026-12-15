@@ -454,7 +454,6 @@ extension Defaults.Keys {
 
     // MARK: System stats
     static let systemStatsEnabled = Key<Bool>("systemStatsEnabled", default: false)
-    static let systemStatsRefreshInterval = Key<Double>("systemStatsRefreshInterval", default: 2.0)
     static let hideCompletedReminders = Key<Bool>("hideCompletedReminders", default: true)
     static let sliderColor = Key<SliderColorEnum>(
         "sliderUseAlbumArtColor",

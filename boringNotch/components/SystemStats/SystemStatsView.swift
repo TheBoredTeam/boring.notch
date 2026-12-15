@@ -34,8 +34,6 @@ struct SystemStatsView: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: openActivityMonitor)
         .help("Open Activity Monitor")
-        .onAppear { stats.beginObserving() }
-        .onDisappear { stats.endObserving() }
     }
 
     private func openActivityMonitor() {
