@@ -5,6 +5,7 @@
 //  The Stats tab: CPU and memory gauges.
 //
 
+import AppKit
 import SwiftUI
 
 struct SystemStatsView: View {
@@ -30,8 +31,16 @@ struct SystemStatsView: View {
             )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: openActivityMonitor)
+        .help("Open Activity Monitor")
         .onAppear { stats.beginObserving() }
         .onDisappear { stats.endObserving() }
+    }
+
+    private func openActivityMonitor() {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ActivityMonitor") else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 }
 
@@ -41,6 +50,7 @@ private struct StatGauge: View {
     /// nil while the first reading is still being measured.
     let fraction: Double?
     let detail: String?
+    @State private var isHovering = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -62,6 +72,8 @@ private struct StatGauge: View {
                 }
             }
             .frame(width: 72, height: 72)
+            .scaleEffect(isHovering ? 1.05 : 1)
+            .animation(.smooth(duration: 0.2), value: isHovering)
 
             VStack(spacing: 1) {
                 Text(title)
@@ -71,7 +83,9 @@ private struct StatGauge: View {
                     .foregroundStyle(.gray)
             }
         }
+        .onHover { isHovering = $0 }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 
     private var tint: Color {
