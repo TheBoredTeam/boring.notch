@@ -31,6 +31,7 @@ struct SystemStatsView: View {
                 }
             )
         }
+        .fixedSize()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture(perform: openActivityMonitor)
@@ -49,7 +50,6 @@ private struct StatGauge: View {
     /// nil while the first reading is still being measured.
     let fraction: Double?
     let detail: String?
-    @State private var isHovering = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -71,18 +71,16 @@ private struct StatGauge: View {
                 }
             }
             .frame(width: 72, height: 72)
-            .scaleEffect(isHovering ? 1.05 : 1)
-            .animation(.smooth(duration: 0.2), value: isHovering)
 
             VStack(spacing: 1) {
                 Text(title)
                     .font(.system(size: 12, weight: .medium))
                 Text(detail ?? " ")
                     .font(.system(size: 10).monospacedDigit())
+                    .frame(width: 110)
                     .foregroundStyle(.gray)
             }
         }
-        .onHover { isHovering = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
