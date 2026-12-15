@@ -60,7 +60,7 @@ private struct StatGauge: View {
                     .trim(from: 0, to: fraction ?? 0)
                     .stroke(tint, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .animation(.smooth, value: fraction)
+                    .animation(.smooth(duration: 0.25), value: fraction)
                 VStack(spacing: 2) {
                     Image(systemName: icon)
                         .font(.system(size: 12))

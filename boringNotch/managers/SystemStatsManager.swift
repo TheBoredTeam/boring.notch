@@ -56,7 +56,7 @@ final class SystemStatsManager: ObservableObject {
         // so take a fresh one now. The last CPU value stays on screen until the
         // first new reading replaces it.
         previousTicks = Self.readCPUTicks()
-        if let memory = Self.readMemory() { self.memory = memory }
+        if let memory = Self.readMemory(), self.memory == nil { self.memory = memory }
 
         samplingTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -75,12 +75,18 @@ final class SystemStatsManager: ObservableObject {
     private func sample() {
         if let ticks = Self.readCPUTicks() {
             if let previous = previousTicks, let usage = CPUTicks.usage(from: previous, to: ticks) {
-                cpuUsage = usage
+                // Publishing redraws and animates the gauges, so only publish
+                // when the whole-percent value on screen would change.
+                let shown = (usage * 100).rounded() / 100
+                if shown != cpuUsage { cpuUsage = shown }
             }
             previousTicks = ticks
         }
         if let memory = Self.readMemory() {
-            self.memory = memory
+            // Same for memory: ignore changes smaller than 0.1 GB.
+            let step: UInt64 = 100_000_000
+            let shown = MemoryUsage(used: (memory.used + step / 2) / step * step, total: memory.total)
+            if shown != self.memory { self.memory = shown }
         }
     }
 
