@@ -9,7 +9,8 @@ import Defaults
 import SwiftUI
 
 struct TabModel: Identifiable {
-    let id = UUID()
+    // Keyed by view so a tab keeps its identity when the list is rebuilt.
+    var id: NotchViews { view }
     let label: String
     let icon: String
     let view: NotchViews
@@ -17,12 +18,12 @@ struct TabModel: Identifiable {
 
 /// Tabs shown in the notch header. Optional tabs only appear while their
 /// feature is enabled in Settings.
-var tabs: [TabModel] {
+func visibleTabs(shelfEnabled: Bool, statsEnabled: Bool) -> [TabModel] {
     var result = [TabModel(label: "Home", icon: "house.fill", view: .home)]
-    if Defaults[.boringShelf] {
+    if shelfEnabled {
         result.append(TabModel(label: "Shelf", icon: "tray.fill", view: .shelf))
     }
-    if Defaults[.systemStatsEnabled] {
+    if statsEnabled {
         result.append(TabModel(label: "Stats", icon: "cpu", view: .stats))
     }
     return result
@@ -30,10 +31,12 @@ var tabs: [TabModel] {
 
 struct TabSelectionView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
+    @Default(.boringShelf) private var shelfEnabled
+    @Default(.systemStatsEnabled) private var statsEnabled
     @Namespace var animation
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(tabs) { tab in
+            ForEach(visibleTabs(shelfEnabled: shelfEnabled, statsEnabled: statsEnabled)) { tab in
                     TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view) {
                         withAnimation(.smooth) {
                             coordinator.currentView = tab.view
