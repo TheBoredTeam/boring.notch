@@ -17,7 +17,8 @@ struct SystemStatsView: View {
                 title: "CPU",
                 icon: "cpu",
                 fraction: stats.cpuUsage,
-                detail: "\(ProcessInfo.processInfo.activeProcessorCount) cores"
+                detail: String(localized: "\(ProcessInfo.processInfo.activeProcessorCount) cores",
+                              comment: "System stats: number of processor cores shown under the CPU gauge")
             )
             StatGauge(
                 title: "Memory",
