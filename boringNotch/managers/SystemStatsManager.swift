@@ -50,11 +50,16 @@ final class SystemStatsManager: ObservableObject {
 
     private func startIfNeeded() {
         guard samplingTask == nil, subscriberCount > 0, Defaults[.systemStatsEnabled] else { return }
-        // A baseline from an earlier session would average over the whole gap.
-        previousTicks = nil
-        cpuUsage = nil
+        // A baseline from an earlier session would average over the whole gap,
+        // so take a fresh one now. The last CPU value stays on screen until the
+        // first new reading replaces it.
+        previousTicks = Self.readCPUTicks()
+        if let memory = Self.readMemory() { self.memory = memory }
 
         samplingTask = Task { [weak self] in
+            // CPU usage needs two readings, so take the first one quickly
+            // instead of waiting a full refresh interval.
+            try? await Task.sleep(for: .milliseconds(500))
             while !Task.isCancelled {
                 guard let self else { return }
                 self.sample()
