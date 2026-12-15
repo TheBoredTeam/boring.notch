@@ -68,6 +68,7 @@ private struct StatGauge: View {
                     Text(fraction.map { $0.formatted(.percent.precision(.fractionLength(0))) } ?? "–")
                         .font(.system(size: 15, weight: .semibold).monospacedDigit())
                         .contentTransition(.numericText())
+                        .frame(width: 56)
                 }
             }
             .frame(width: 72, height: 72)
