@@ -128,6 +128,18 @@ struct SettingsView: View {
 }
 
 struct GeneralSettings: View {
+    @State private var appLanguage =
+        Bundle.main.bundleIdentifier.flatMap {
+            (UserDefaults.standard.persistentDomain(forName: $0)?["AppleLanguages"] as? [String])?.first
+        } ?? ""
+
+    private let appLanguages = Bundle.main.localizations.filter { $0 != "Base" }.sorted()
+
+    private func languageName(_ identifier: String) -> String {
+        let locale = Locale(identifier: identifier)
+        return locale.localizedString(forIdentifier: identifier) ?? identifier
+    }
+
     @State private var screens: [(uuid: String, name: String)] = NSScreen.screens.compactMap { screen in
         guard let uuid = screen.displayUUID else { return nil }
         return (uuid, screen.localizedName)
@@ -160,6 +172,28 @@ struct GeneralSettings: View {
                 }
                 .tint(.effectiveAccent)
                 LaunchAtLogin.Toggle("Launch at login")
+                Picker("App Language", selection: $appLanguage) {
+                    Text("Same as System").tag("")
+                    ForEach(appLanguages, id: \.self) { language in
+                        Text(languageName(language))
+                            .tag(language)
+                    }
+                    if !appLanguage.isEmpty && !appLanguages.contains(appLanguage) {
+                        Text(languageName(appLanguage))
+                            .tag(appLanguage)
+                    }
+                }
+                .onChange(of: appLanguage) {
+                    // Foundation reads the per-app language override at launch.
+                    if appLanguage.isEmpty {
+                        UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+                    } else {
+                        UserDefaults.standard.set([appLanguage], forKey: "AppleLanguages")
+                    }
+                }
+                Text("Language changes take effect after restarting the app.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Defaults.Toggle(key: .showOnAllDisplays) {
                     Text("Show on all displays")
                 }
@@ -511,7 +545,7 @@ struct HUD: View {
             Section {
                 Picker("Option key behaviour", selection: $optionKeyAction) {
                     ForEach(OptionKeyAction.allCases) { opt in
-                        Text(opt.rawValue).tag(opt)
+                        Text(LocalizedStringKey(opt.rawValue)).tag(opt)
                     }
                 }
                 
@@ -647,7 +681,7 @@ struct Media: View {
                 Toggle("Show sneak peek on playback changes", isOn: $enableSneakPeek)
                 Picker("Sneak Peek Style", selection: $sneakPeekStyles) {
                     ForEach(SneakPeekStyle.allCases) { style in
-                        Text(style.rawValue).tag(style)
+                        Text(LocalizedStringKey(style.rawValue)).tag(style)
                     }
                 }
                 HStack {
@@ -1188,14 +1222,15 @@ struct Appearance: View {
                 Defaults.Toggle(key: .coloredSpectrogram) {
                     Text("Colored spectrogram")
                 }
-                Defaults
-                    .Toggle("Player tinting", key: .playerColorTinting)
+                Defaults.Toggle(key: .playerColorTinting) {
+                    Text("Player tinting")
+                }
                 Defaults.Toggle(key: .lightingEffect) {
                     Text("Enable blur effect behind album art")
                 }
                 Picker("Slider color", selection: $sliderColor) {
                     ForEach(SliderColorEnum.allCases, id: \.self) { option in
-                        Text(option.rawValue)
+                        Text(LocalizedStringKey(option.rawValue))
                     }
                 }
             } header: {
