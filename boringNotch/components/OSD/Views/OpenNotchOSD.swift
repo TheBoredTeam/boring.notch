@@ -31,7 +31,7 @@ struct OpenNotchOSD: View {
                  }, accentColor: accent, compact: true)
                     .frame(maxWidth: .infinity)
             } else {
-                Text(value > 0 ? "Unmuted" : "Muted")
+                Text(LocalizedStringKey(value > 0 ? "Unmuted" : "Muted"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white)
                     .fixedSize()
