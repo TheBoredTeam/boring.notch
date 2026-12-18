@@ -8,19 +8,37 @@
 import AppKit
 
 enum ApplicationRelauncher {
-    static func restart() {
-        guard let bundleIdentifier = Bundle.main.bundleIdentifier else { return }
+    private static let reopenSettingsKey = "reopenSettingsAfterRestart"
 
+    static func consumeReopenSettingsRequest() -> Bool {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: reopenSettingsKey) else { return false }
+        defaults.removeObject(forKey: reopenSettingsKey)
+        return true
+    }
+
+    @MainActor
+    static func restart(reopenSettings: Bool = false) {
         let workspace = NSWorkspace.shared
-
-        guard let appURL = workspace.urlForApplication(withBundleIdentifier: bundleIdentifier)
-        else { return }
 
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
 
-        workspace.openApplication(at: appURL, configuration: configuration, completionHandler: nil)
+        if reopenSettings {
+            UserDefaults.standard.set(true, forKey: reopenSettingsKey)
+        }
 
-        NSApplication.shared.terminate(nil)
+        workspace.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
+            DispatchQueue.main.async {
+                if let error {
+                    if reopenSettings {
+                        UserDefaults.standard.removeObject(forKey: reopenSettingsKey)
+                    }
+                    NSApplication.shared.presentError(error)
+                } else {
+                    NSApplication.shared.terminate(nil)
+                }
+            }
+        }
     }
 }

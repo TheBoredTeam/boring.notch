@@ -133,6 +133,8 @@ struct GeneralSettings: View {
             (UserDefaults.standard.persistentDomain(forName: $0)?["AppleLanguages"] as? [String])?.first
         } ?? ""
 
+    @State private var pendingLanguage: String?
+
     private let appLanguages = Bundle.main.localizations.filter { $0 != "Base" }.sorted()
 
     private func languageName(_ identifier: String) -> String {
@@ -174,7 +176,10 @@ struct GeneralSettings: View {
                 LaunchAtLogin.Toggle {
                     Text("Launch at login")
                 }
-                Picker("App Language", selection: $appLanguage) {
+                Picker("App Language", selection: Binding(
+                    get: { pendingLanguage ?? appLanguage },
+                    set: { pendingLanguage = $0 == appLanguage ? nil : $0 }
+                )) {
                     Text("Same as System").tag("")
                     ForEach(appLanguages, id: \.self) { language in
                         Text(languageName(language))
@@ -185,17 +190,26 @@ struct GeneralSettings: View {
                             .tag(appLanguage)
                     }
                 }
-                .onChange(of: appLanguage) {
-                    // Foundation reads the per-app language override at launch.
-                    if appLanguage.isEmpty {
-                        UserDefaults.standard.removeObject(forKey: "AppleLanguages")
-                    } else {
-                        UserDefaults.standard.set([appLanguage], forKey: "AppleLanguages")
+                .alert(LocalizedStringKey("Restart Boring Notch"), isPresented: Binding(
+                    get: { pendingLanguage != nil },
+                    set: { if !$0 { pendingLanguage = nil } }
+                ), presenting: pendingLanguage) { language in
+                    Button(LocalizedStringKey("Cancel"), role: .cancel) {
+                        pendingLanguage = nil
                     }
+                    Button(LocalizedStringKey("Restart")) {
+                        // Foundation reads the per-app language override at launch.
+                        if language.isEmpty {
+                            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+                        } else {
+                            UserDefaults.standard.set([language], forKey: "AppleLanguages")
+                        }
+                        appLanguage = language
+                        ApplicationRelauncher.restart(reopenSettings: true)
+                    }
+                } message: { _ in
+                    Text("Language changes take effect after restarting the app.")
                 }
-                Text("Language changes take effect after restarting the app.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                 Defaults.Toggle(key: .showOnAllDisplays) {
                     Text("Show on all displays")
                 }

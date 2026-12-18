@@ -17965,7 +17965,6 @@
       }
     },
     "Restart" : {
-      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {

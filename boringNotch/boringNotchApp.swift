@@ -436,6 +436,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         previousScreens = NSScreen.screens
+
+        if ApplicationRelauncher.consumeReopenSettingsRequest() {
+            DispatchQueue.main.async {
+                SettingsWindowController.shared.showWindow()
+            }
+        }
     }
 
     func playWelcomeSound() {
