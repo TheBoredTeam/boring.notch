@@ -171,7 +171,9 @@ struct GeneralSettings: View {
                     Text("Show menu bar icon")
                 }
                 .tint(.effectiveAccent)
-                LaunchAtLogin.Toggle("Launch at login")
+                LaunchAtLogin.Toggle {
+                    Text("Launch at login")
+                }
                 Picker("App Language", selection: $appLanguage) {
                     Text("Same as System").tag("")
                     ForEach(appLanguages, id: \.self) { language in
