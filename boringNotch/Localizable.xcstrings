@@ -89,7 +89,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : ""
           }
         },
@@ -189,7 +189,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : " – %lld"
           }
         },
@@ -289,8 +289,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "'Зараз грає' був єдиним варіантом на попередніх версіях і працює з усіма медіа застосунками."
+            "state" : "translated",
+            "value" : "'Зараз грає' був єдиним варіантом на попередніх версіях і працює з усіма медіазастосунками."
           }
         },
         "zh-Hans" : {
@@ -389,7 +389,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "(%@)"
           }
         },
@@ -489,8 +489,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%.0f секунд"
+            "state" : "translated",
+            "value" : "%.0f с"
           }
         },
         "zh-Hans" : {
@@ -589,8 +589,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%.1fs"
+            "state" : "translated",
+            "value" : "%.1f с"
           }
         },
         "zh-Hans" : {
@@ -689,7 +689,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@"
           }
         },
@@ -789,7 +789,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%d%%"
           }
         },
@@ -889,7 +889,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%lld"
           }
         },
@@ -989,7 +989,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%lld%%"
           }
         },
@@ -1089,7 +1089,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "• Виправлення помилок"
           }
         },
@@ -1189,7 +1189,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "• Покращено продуктивність"
           }
         },
@@ -1289,7 +1289,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "• Нова функція 1"
           }
         },
@@ -1389,8 +1389,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Про додаток"
+            "state" : "translated",
+            "value" : "Про застосунок"
           }
         },
         "zh-Hans" : {
@@ -1489,7 +1489,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Колір відтінку"
           }
         },
@@ -1589,7 +1589,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Доступ заборонено"
           }
         },
@@ -1689,8 +1689,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Accessibility access is required to replace the system HUD."
+            "state" : "translated",
+            "value" : "Щоб замінити системний HUD, потрібен доступ до функцій універсального доступу."
           }
         },
         "zh-Hans" : {
@@ -1789,7 +1789,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Додати"
           }
         },
@@ -1890,7 +1890,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Додати вручну"
           }
         },
@@ -1990,7 +1990,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Додати новий візуалізатор"
           }
         },
@@ -2090,7 +2090,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Додаткові можливості"
           }
         },
@@ -2190,8 +2190,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Advanced"
+            "state" : "translated",
+            "value" : "Додатково"
           }
         },
         "zh-Hans" : {
@@ -2290,7 +2290,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Увесь день"
           }
         },
@@ -2390,7 +2390,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Надати доступ"
           }
         },
@@ -2490,8 +2490,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Always show full event titles"
+            "state" : "translated",
+            "value" : "Завжди показувати повні назви подій"
           }
         },
         "zh-Hans" : {
@@ -2590,7 +2590,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Завжди показувати вкладки"
           }
         },
@@ -2690,14 +2690,24 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Значок додатка"
+            "state" : "translated",
+            "value" : "Значок застосунку"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "应用图标"
+          }
+        }
+      }
+    },
+    "App Language" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова застосунку"
           }
         }
       }
@@ -2790,7 +2800,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Вигляд"
           }
         },
@@ -2890,8 +2900,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Auto-scroll to next event"
+            "state" : "translated",
+            "value" : "Автоматично прокручувати до наступної події"
           }
         },
         "zh-Hans" : {
@@ -2990,7 +3000,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Автоматично перевіряти наявність оновлень"
           }
         },
@@ -3090,7 +3100,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Автоматично завантажувати оновлення"
           }
         },
@@ -3190,7 +3200,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Автоматично перемикати екрани"
           }
         },
@@ -3290,7 +3300,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Акумулятор"
           }
         },
@@ -3390,7 +3400,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Інформація про акумулятор"
           }
         },
@@ -3490,7 +3500,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Налаштування акумулятора"
           }
         },
@@ -3590,7 +3600,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Стан заряду акумулятора"
           }
         },
@@ -3690,7 +3700,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Підвищіть продуктивність за допомогою менеджера буфера обміну"
           }
         },
@@ -3790,7 +3800,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Boring Notch"
           }
         },
@@ -3890,7 +3900,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "boring.notch"
           }
         },
@@ -3990,7 +4000,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Календар"
           }
         },
@@ -4090,7 +4100,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Доступ до календаря заборонений. Будь ласка, увімкніть його в Налаштуваннях Системи."
           }
         },
@@ -4190,7 +4200,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Календарі"
           }
         },
@@ -4290,7 +4300,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Скасувати"
           }
         },
@@ -4390,8 +4400,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Change media with horizontal gestures"
+            "state" : "translated",
+            "value" : "Перемикати медіа горизонтальними жестами"
           }
         },
         "zh-Hans" : {
@@ -4490,7 +4500,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Заряджається"
           }
         },
@@ -4498,6 +4508,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "充电中"
+          }
+        }
+      }
+    },
+    "Charging battery" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заряджання"
           }
         }
       }
@@ -4590,8 +4610,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Заряджання в Режимі очікування: Режим робочого столу"
+            "state" : "translated",
+            "value" : "Заряджання призупинено: режим робочого столу"
           }
         },
         "zh-Hans" : {
@@ -4690,7 +4710,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Перевірка наявності оновлень…"
           }
         },
@@ -4790,7 +4810,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Оберіть джерело музики"
           }
         },
@@ -4890,8 +4910,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choose any color"
+            "state" : "translated",
+            "value" : "Оберіть будь-який колір"
           }
         },
         "zh-Hans" : {
@@ -4990,8 +5010,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choose between your system accent color or customize it with your own selection."
+            "state" : "translated",
+            "value" : "Використовуйте системний колір акценту або виберіть власний."
           }
         },
         "zh-Hans" : {
@@ -5090,8 +5110,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choose which service to use when sharing files from the shelf. Click the shelf button to select files, or drag files onto it to share immediately."
+            "state" : "translated",
+            "value" : "Виберіть службу для надсилання файлів із полиці. Натисніть кнопку полиці, щоб вибрати файли, або перетягніть їх на неї, щоб надіслати одразу."
           }
         },
         "zh-Hans" : {
@@ -5190,7 +5210,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Коло"
           }
         },
@@ -5290,8 +5310,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Clear slot"
+            "state" : "translated",
+            "value" : "Очистити комірку"
           }
         },
         "zh-Hans" : {
@@ -5390,7 +5410,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Закрити"
           }
         },
@@ -5490,8 +5510,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Жест вимкнення"
+            "state" : "translated",
+            "value" : "Жест закриття"
           }
         },
         "zh-Hans" : {
@@ -5590,8 +5610,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Closed Notch"
+            "state" : "translated",
+            "value" : "Закрита виїмка"
           }
         },
         "zh-Hans" : {
@@ -5690,8 +5710,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Color Presets"
+            "state" : "translated",
+            "value" : "Готові кольори"
           }
         },
         "zh-Hans" : {
@@ -5790,8 +5810,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Colored spectrogram"
+            "state" : "translated",
+            "value" : "Кольорова спектрограма"
           }
         },
         "zh-Hans" : {
@@ -5890,7 +5910,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Незабаром"
           }
         },
@@ -5898,6 +5918,26 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "即将上线"
+          }
+        }
+      }
+    },
+    "Connects directly to the Apple Music app." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключається безпосередньо до Apple Music."
+          }
+        }
+      }
+    },
+    "Connects directly to the Spotify app." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключається безпосередньо до Spotify."
           }
         }
       }
@@ -5990,7 +6030,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Далі"
           }
         },
@@ -6090,8 +6130,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Copy items on drag"
+            "state" : "translated",
+            "value" : "Копіювати елементи під час перетягування"
           }
         },
         "zh-Hans" : {
@@ -6190,7 +6230,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Масштабування радіусу кутів"
           }
         },
@@ -6290,8 +6330,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Currently selected: %@"
+            "state" : "translated",
+            "value" : "Поточний вибір: %@"
           }
         },
         "zh-Hans" : {
@@ -6390,8 +6430,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Custom"
+            "state" : "translated",
+            "value" : "Власний"
           }
         },
         "zh-Hans" : {
@@ -6490,7 +6530,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Користувацька висота"
           }
         },
@@ -6590,7 +6630,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Власна анімація музики в реальному часі"
           }
         },
@@ -6690,8 +6730,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Користувацький розмір брові - %.0f"
+            "state" : "translated",
+            "value" : "Власний розмір виїмки — %.0f"
           }
         },
         "zh-Hans" : {
@@ -6790,7 +6830,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Користувацькі візуалізатори (Лотті)"
           }
         },
@@ -6890,7 +6930,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Змінити в Налаштуваннях"
           }
         },
@@ -6990,8 +7030,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Customize which controls appear in the music player. Volume expands when active."
+            "state" : "translated",
+            "value" : "Виберіть елементи керування музичним плеєром. Регулятор гучності розгортається під час використання."
           }
         },
         "zh-Hans" : {
@@ -7090,7 +7130,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Типово"
           }
         },
@@ -7191,7 +7231,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Опис"
           }
         },
@@ -7292,7 +7332,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Вимкнути"
           }
         },
@@ -7393,7 +7433,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Вимкнено"
           }
         },
@@ -7493,7 +7533,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Завантажити"
           }
         },
@@ -7594,7 +7634,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Завантаження"
           }
         },
@@ -7694,8 +7734,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Drag a control onto a slot"
+            "state" : "translated",
+            "value" : "Перетягніть елемент керування в комірку"
           }
         },
         "zh-Hans" : {
@@ -7794,8 +7834,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Drag items in the preview to reorder or drop from the palette"
+            "state" : "translated",
+            "value" : "Перетягуйте елементи в попередньому перегляді, щоб змінити їхній порядок, або додавайте їх із палітри"
           }
         },
         "zh-Hans" : {
@@ -7894,8 +7934,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Перетягніть файл сюди"
+            "state" : "translated",
+            "value" : "Перетягніть файли сюди"
           }
         },
         "zh-Hans" : {
@@ -7994,8 +8034,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Easily copy, store, and manage your most-used content. Upgrade now for advanced features like multi-item storage and quick access!"
+            "state" : "translated",
+            "value" : "Копіюйте, зберігайте й упорядковуйте вміст, яким користуєтеся найчастіше. Перейдіть на Pro, щоб отримати додаткові функції, як-от зберігання кількох елементів і швидкий доступ!"
           }
         },
         "zh-Hans" : {
@@ -8094,7 +8134,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Редагувати розташування"
           }
         },
@@ -8194,7 +8234,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Увімкнути ефект розмиття позаду обкладинки альбому"
           }
         },
@@ -8294,8 +8334,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable boring mirror"
+            "state" : "translated",
+            "value" : "Увімкнути Boring Mirror"
           }
         },
         "zh-Hans" : {
@@ -8395,8 +8435,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable colored spectrograms"
+            "state" : "translated",
+            "value" : "Увімкнути кольорові спектрограми"
           }
         },
         "zh-Hans" : {
@@ -8495,7 +8535,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Увімкнути жести"
           }
         },
@@ -8595,8 +8635,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable glowing effect"
+            "state" : "translated",
+            "value" : "Увімкнути ефект сяйва"
           }
         },
         "zh-Hans" : {
@@ -8695,8 +8735,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable haptic feedback"
+            "state" : "translated",
+            "value" : "Увімкнути тактильний відгук"
           }
         },
         "zh-Hans" : {
@@ -8795,7 +8835,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Активувати полицю"
           }
         },
@@ -8895,8 +8935,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable window shadow"
+            "state" : "translated",
+            "value" : "Увімкнути тінь вікна"
           }
         },
         "zh-Hans" : {
@@ -8995,8 +9035,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enhance your experience with HUDs"
+            "state" : "translated",
+            "value" : "Покращте взаємодію за допомогою HUD"
           }
         },
         "zh-Hans" : {
@@ -9095,7 +9135,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Насолоджуйтесь своїм вільним часом!"
           }
         },
@@ -9195,8 +9235,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Expanded drag detection area"
+            "state" : "translated",
+            "value" : "Розширена зона розпізнавання перетягування"
           }
         },
         "zh-Hans" : {
@@ -9295,8 +9335,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Extend hover area"
+            "state" : "translated",
+            "value" : "Розширити зону наведення"
           }
         },
         "zh-Hans" : {
@@ -9396,7 +9436,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Розширення"
           }
         },
@@ -9496,8 +9536,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Files dropped on the shelf will be shared via this service"
+            "state" : "translated",
+            "value" : "Файли, перетягнуті на полицю, надсилатимуться за допомогою цієї служби"
           }
         },
         "zh-Hans" : {
@@ -9596,7 +9636,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Завершити"
           }
         },
@@ -9604,6 +9644,16 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "完成"
+          }
+        }
+      }
+    },
+    "Full charge" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заряджено"
           }
         }
       }
@@ -9696,8 +9746,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Full screen behavior"
+            "state" : "translated",
+            "value" : "Повноекранному режимі"
           }
         },
         "zh-Hans" : {
@@ -9796,8 +9846,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "General"
+            "state" : "translated",
+            "value" : "Загальні"
           }
         },
         "zh-Hans" : {
@@ -9896,7 +9946,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Керування жестами"
           }
         },
@@ -9996,7 +10046,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Чутливість жестів"
           }
         },
@@ -10096,8 +10146,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Get started"
+            "state" : "translated",
+            "value" : "Почати"
           }
         },
         "zh-Hans" : {
@@ -10196,7 +10246,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "GitHub"
           }
         },
@@ -10296,8 +10346,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Got it!"
+            "state" : "translated",
+            "value" : "Зрозуміло!"
           }
         },
         "zh-Hans" : {
@@ -10396,7 +10446,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Градієнт"
           }
         },
@@ -10496,8 +10546,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hide all-day events"
+            "state" : "translated",
+            "value" : "Приховувати події на весь день"
           }
         },
         "zh-Hans" : {
@@ -10596,7 +10646,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Приховати завершені нагадування"
           }
         },
@@ -10696,8 +10746,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hide for all apps"
+            "state" : "translated",
+            "value" : "Приховувати в усіх застосунках"
           }
         },
         "zh-Hans" : {
@@ -10796,8 +10846,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hide for media app only"
+            "state" : "translated",
+            "value" : "Приховувати лише в медіазастосунку"
           }
         },
         "zh-Hans" : {
@@ -10896,8 +10946,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hide from screen recording"
+            "state" : "translated",
+            "value" : "Приховувати під час запису екрана"
           }
         },
         "zh-Hans" : {
@@ -10996,8 +11046,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hide title bar"
+            "state" : "translated",
+            "value" : "Приховувати рядок заголовка"
           }
         },
         "zh-Hans" : {
@@ -11096,8 +11146,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hierarchical"
+            "state" : "translated",
+            "value" : "Ієрархічний"
           }
         },
         "zh-Hans" : {
@@ -11196,7 +11246,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Високий"
           }
         },
@@ -11296,8 +11346,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hover delay"
+            "state" : "translated",
+            "value" : "Затримка наведення"
           }
         },
         "zh-Hans" : {
@@ -11396,7 +11446,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "https://github.com/pear-devs/pear-desktop"
           }
         },
@@ -11496,8 +11546,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "HUD style"
+            "state" : "translated",
+            "value" : "Стиль HUD"
           }
         },
         "zh-Hans" : {
@@ -11596,8 +11646,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "HUDs"
+            "state" : "translated",
+            "value" : "HUD"
           }
         },
         "zh-Hans" : {
@@ -11696,7 +11746,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "В процесі"
           }
         },
@@ -11796,8 +11846,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Inline"
+            "state" : "translated",
+            "value" : "Вбудований"
           }
         },
         "zh-Hans" : {
@@ -11897,7 +11947,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Встановлені розширення"
           }
         },
@@ -11905,6 +11955,27 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "已安装扩展"
+          }
+        }
+      }
+    },
+    "Language changes take effect after restarting the app." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мова зміниться після перезапуску застосунку."
+          }
+        }
+      }
+    },
+    "Launch at login" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запускати під час входу в систему"
           }
         }
       }
@@ -11997,8 +12068,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Layout Preview"
+            "state" : "translated",
+            "value" : "Попередній перегляд макета"
           }
         },
         "zh-Hans" : {
@@ -12097,8 +12168,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lottie JSON URL"
+            "state" : "translated",
+            "value" : "URL-адреса JSON-файлу Lottie"
           }
         },
         "zh-Hans" : {
@@ -12197,8 +12268,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Low"
+            "state" : "translated",
+            "value" : "Низький"
           }
         },
         "zh-Hans" : {
@@ -12297,7 +12368,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Режим економії енергії"
           }
         },
@@ -12305,6 +12376,26 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "低电量模式"
+          }
+        }
+      }
+    },
+    "Low Power: Off" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Економія: ні"
+          }
+        }
+      }
+    },
+    "Low Power: On" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Економія: так"
           }
         }
       }
@@ -12397,8 +12488,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Made with 🫶🏻 by not so boring not.people"
+            "state" : "translated",
+            "value" : "З любов’ю від команди not so boring not.people 🫶🏻"
           }
         },
         "zh-Hans" : {
@@ -12497,7 +12588,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Позначити як виконане"
           }
         },
@@ -12597,7 +12688,7 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Позначити як незавершене"
           }
         },
@@ -12605,6 +12696,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "标记为未完成"
+          }
+        }
+      }
+    },
+    "Match album art" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За обкладинкою альбому"
           }
         }
       }
@@ -12697,8 +12799,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Match menu bar height"
+            "state" : "translated",
+            "value" : "Підігнати під висоту смуги меню"
           }
         },
         "zh-Hans" : {
@@ -12797,8 +12899,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Match menubar height"
+            "state" : "translated",
+            "value" : "Підігнати під висоту смуги меню"
           }
         },
         "zh-Hans" : {
@@ -12897,8 +12999,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Match real notch height"
+            "state" : "translated",
+            "value" : "Відповідати висоті справжньої виїмки"
           }
         },
         "zh-Hans" : {
@@ -12997,8 +13099,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Max Capacity: %lld%%"
+            "state" : "translated",
+            "value" : "Максимальна ємність: %lld%%"
           }
         },
         "zh-Hans" : {
@@ -13097,8 +13199,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Media"
+            "state" : "translated",
+            "value" : "Медіа"
           }
         },
         "zh-Hans" : {
@@ -13197,8 +13299,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Media controls"
+            "state" : "translated",
+            "value" : "Керування медіа"
           }
         },
         "zh-Hans" : {
@@ -13297,8 +13399,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Media inactivity timeout"
+            "state" : "translated",
+            "value" : "Час очікування бездіяльності медіа"
           }
         },
         "zh-Hans" : {
@@ -13397,8 +13499,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Media playback live activity"
+            "state" : "translated",
+            "value" : "Поточне відтворення медіа"
           }
         },
         "zh-Hans" : {
@@ -13497,8 +13599,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Media Source"
+            "state" : "translated",
+            "value" : "Джерело медіа"
           }
         },
         "zh-Hans" : {
@@ -13597,8 +13699,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Medium"
+            "state" : "translated",
+            "value" : "Середній"
           }
         },
         "zh-Hans" : {
@@ -13697,8 +13799,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mic %@"
+            "state" : "translated",
+            "value" : "Мікрофон %@"
           }
         },
         "zh-Hans" : {
@@ -13797,8 +13899,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mirror"
+            "state" : "translated",
+            "value" : "Дзеркало"
           }
         },
         "zh-Hans" : {
@@ -13897,8 +13999,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mirror shape"
+            "state" : "translated",
+            "value" : "Форма дзеркала"
           }
         },
         "zh-Hans" : {
@@ -13997,8 +14099,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "More"
+            "state" : "translated",
+            "value" : "Ще"
           }
         },
         "zh-Hans" : {
@@ -14097,8 +14199,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Music Source"
+            "state" : "translated",
+            "value" : "Джерело музики"
           }
         },
         "zh-Hans" : {
@@ -14197,8 +14299,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "muted"
+            "state" : "translated",
+            "value" : "без звуку"
           }
         },
         "zh-Hans" : {
@@ -14210,6 +14312,7 @@
       }
     },
     "Muted" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -14297,8 +14400,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Muted"
+            "state" : "translated",
+            "value" : "Без звуку"
           }
         },
         "zh-Hans" : {
@@ -14397,8 +14500,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Name"
+            "state" : "translated",
+            "value" : "Назва"
           }
         },
         "zh-Hans" : {
@@ -14497,14 +14600,25 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Never hide"
+            "state" : "translated",
+            "value" : "Ніколи не приховувати"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "永不隐藏"
+          }
+        }
+      }
+    },
+    "No Action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без дії"
           }
         }
       }
@@ -14597,8 +14711,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No custom animation available"
+            "state" : "translated",
+            "value" : "Немає доступної власної анімації"
           }
         },
         "zh-Hans" : {
@@ -14697,8 +14811,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No custom visualizer"
+            "state" : "translated",
+            "value" : "Немає власного візуалізатора"
           }
         },
         "zh-Hans" : {
@@ -14797,8 +14911,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No events"
+            "state" : "translated",
+            "value" : "Немає подій"
           }
         },
         "zh-Hans" : {
@@ -14897,8 +15011,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No events today"
+            "state" : "translated",
+            "value" : "Сьогодні подій немає"
           }
         },
         "zh-Hans" : {
@@ -14998,14 +15112,24 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No extension installed"
+            "state" : "translated",
+            "value" : "Розширення не встановлено"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "未安装扩展"
+          }
+        }
+      }
+    },
+    "Not charging" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без заряджання"
           }
         }
       }
@@ -15098,8 +15222,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Not Now"
+            "state" : "translated",
+            "value" : "Не зараз"
           }
         },
         "zh-Hans" : {
@@ -15198,8 +15322,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notch behavior"
+            "state" : "translated",
+            "value" : "Поведінка виїмки"
           }
         },
         "zh-Hans" : {
@@ -15298,8 +15422,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notch height on non-notch displays"
+            "state" : "translated",
+            "value" : "Дисплеях без виїмки"
           }
         },
         "zh-Hans" : {
@@ -15398,8 +15522,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notch height on notch displays"
+            "state" : "translated",
+            "value" : "Дисплеях із виїмкою"
           }
         },
         "zh-Hans" : {
@@ -15498,8 +15622,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Notch sizing"
+            "state" : "translated",
+            "value" : "Розмір виїмки"
           }
         },
         "zh-Hans" : {
@@ -15598,8 +15722,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Open Calendar Settings"
+            "state" : "translated",
+            "value" : "Відкрити налаштування календаря"
           }
         },
         "zh-Hans" : {
@@ -15698,8 +15822,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Open Notch"
+            "state" : "translated",
+            "value" : "Відкрити виїмку"
           }
         },
         "zh-Hans" : {
@@ -15798,8 +15922,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Open notch on hover"
+            "state" : "translated",
+            "value" : "Відкривати виїмку при наведенні"
           }
         },
         "zh-Hans" : {
@@ -15898,8 +16022,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Open Reminder Settings"
+            "state" : "translated",
+            "value" : "Відкрити налаштування нагадувань"
           }
         },
         "zh-Hans" : {
@@ -15998,14 +16122,25 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Open shelf by default if items are present"
+            "state" : "translated",
+            "value" : "Відкривати полицю за замовчуванням, якщо на ній є елементи"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "当项目存在时默认打开暂存器"
+          }
+        }
+      }
+    },
+    "Open System Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити системні параметри"
           }
         }
       }
@@ -16098,8 +16233,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Option key behaviour"
+            "state" : "translated",
+            "value" : "Поведінка клавіші Option"
           }
         },
         "zh-Hans" : {
@@ -16198,14 +16333,24 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Pick a Color"
+            "state" : "translated",
+            "value" : "Вибрати колір"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pick a Color"
+          }
+        }
+      }
+    },
+    "Player tinting" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тонування плеєра"
           }
         }
       }
@@ -16298,8 +16443,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Plugged In"
+            "state" : "translated",
+            "value" : "Від мережі"
           }
         },
         "zh-Hans" : {
@@ -16398,8 +16543,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Preferred display"
+            "state" : "translated",
+            "value" : "Бажаний дисплей"
           }
         },
         "zh-Hans" : {
@@ -16498,8 +16643,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Progress bar style"
+            "state" : "translated",
+            "value" : "Стиль смуги перебігу"
           }
         },
         "zh-Hans" : {
@@ -16598,8 +16743,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Quick Share"
+            "state" : "translated",
+            "value" : "Швидке надсилання"
           }
         },
         "zh-Hans" : {
@@ -16698,8 +16843,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Quick Share Service"
+            "state" : "translated",
+            "value" : "Служба швидкого надсилання"
           }
         },
         "zh-Hans" : {
@@ -16798,8 +16943,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Quit"
+            "state" : "translated",
+            "value" : "Вийти"
           }
         },
         "zh-Hans" : {
@@ -16898,8 +17043,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Quit app"
+            "state" : "translated",
+            "value" : "Завершити роботу застосунку"
           }
         },
         "zh-Hans" : {
@@ -16998,8 +17143,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Release name"
+            "state" : "translated",
+            "value" : "Назва випуску"
           }
         },
         "zh-Hans" : {
@@ -17098,8 +17243,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Remember last tab"
+            "state" : "translated",
+            "value" : "Запам’ятовувати останню вкладку"
           }
         },
         "zh-Hans" : {
@@ -17198,8 +17343,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reminder access is denied. Please enable it in System Settings."
+            "state" : "translated",
+            "value" : "Доступ до нагадувань заборонено. Увімкніть його в Системних параметрах."
           }
         },
         "zh-Hans" : {
@@ -17298,8 +17443,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reminders"
+            "state" : "translated",
+            "value" : "Нагадування"
           }
         },
         "zh-Hans" : {
@@ -17398,8 +17543,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Remove from shelf after dragging"
+            "state" : "translated",
+            "value" : "Вилучати з полиці після перетягування"
           }
         },
         "zh-Hans" : {
@@ -17498,8 +17643,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Replace system HUD"
+            "state" : "translated",
+            "value" : "Замінити системний HUD"
           }
         },
         "zh-Hans" : {
@@ -17598,8 +17743,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Replaces the standard macOS volume, display brightness, and keyboard brightness HUDs with a custom design."
+            "state" : "translated",
+            "value" : "Замінює стандартні HUD macOS для гучності, яскравості дисплея та підсвічування клавіатури власним оформленням."
           }
         },
         "zh-Hans" : {
@@ -17698,14 +17843,24 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Request Accessibility"
+            "state" : "translated",
+            "value" : "Запросити доступ до функцій універсального доступу"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Request Accessibility"
+          }
+        }
+      }
+    },
+    "Requires a third-party client with API plugin enabled." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потрібен сторонній клієнт з увімкненим модулем API."
           }
         }
       }
@@ -17798,8 +17953,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reset to Defaults"
+            "state" : "translated",
+            "value" : "Відновити типові налаштування"
           }
         },
         "zh-Hans" : {
@@ -17899,8 +18054,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Restart"
+            "state" : "translated",
+            "value" : "Перезапустити"
           }
         },
         "zh-Hans" : {
@@ -17999,8 +18154,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Restart Boring Notch"
+            "state" : "translated",
+            "value" : "Перезапустити Boring Notch"
           }
         },
         "zh-Hans" : {
@@ -18100,14 +18255,24 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Running"
+            "state" : "translated",
+            "value" : "Виконується"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "运行中"
+          }
+        }
+      }
+    },
+    "Same as System" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Як у системі"
           }
         }
       }
@@ -18200,8 +18365,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Select the music source you want to use. You can change this later in the app settings."
+            "state" : "translated",
+            "value" : "Виберіть джерело музики. Пізніше його можна змінити в налаштуваннях застосунку."
           }
         },
         "zh-Hans" : {
@@ -18300,8 +18465,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "selected"
+            "state" : "translated",
+            "value" : "вибрано"
           }
         },
         "zh-Hans" : {
@@ -18400,8 +18565,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Selected animation"
+            "state" : "translated",
+            "value" : "Вибрана анімація"
           }
         },
         "zh-Hans" : {
@@ -18500,8 +18665,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Settings"
+            "state" : "translated",
+            "value" : "Налаштування"
           }
         },
         "zh-Hans" : {
@@ -18600,8 +18765,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Shelf"
+            "state" : "translated",
+            "value" : "Полиця"
           }
         },
         "zh-Hans" : {
@@ -18700,8 +18865,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Shortcuts"
+            "state" : "translated",
+            "value" : "Сполучення клавіш"
           }
         },
         "zh-Hans" : {
@@ -18800,8 +18965,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show battery indicator"
+            "state" : "translated",
+            "value" : "Показувати індикатор акумулятора"
           }
         },
         "zh-Hans" : {
@@ -18900,8 +19065,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show battery percentage"
+            "state" : "translated",
+            "value" : "Показувати заряд акумулятора у відсотках"
           }
         },
         "zh-Hans" : {
@@ -19000,8 +19165,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show calendar"
+            "state" : "translated",
+            "value" : "Показувати календар"
           }
         },
         "zh-Hans" : {
@@ -19100,14 +19265,25 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show cool face animation while inactive"
+            "state" : "translated",
+            "value" : "Показувати анімацію кумедного обличчя в режимі очікування"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Show cool face animation while inactive"
+          }
+        }
+      }
+    },
+    "Show HUD" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати HUD"
           }
         }
       }
@@ -19200,8 +19376,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show HUD in open notch"
+            "state" : "translated",
+            "value" : "Показувати HUD у відкритій виїмці"
           }
         },
         "zh-Hans" : {
@@ -19300,8 +19476,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show lyrics below artist name"
+            "state" : "translated",
+            "value" : "Показувати текст пісні під ім’ям виконавця"
           }
         },
         "zh-Hans" : {
@@ -19400,8 +19576,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show menu bar icon"
+            "state" : "translated",
+            "value" : "Показувати значок у смузі меню"
           }
         },
         "zh-Hans" : {
@@ -19500,8 +19676,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show music live activity"
+            "state" : "translated",
+            "value" : "Показувати поточну активність музики"
           }
         },
         "zh-Hans" : {
@@ -19600,8 +19776,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show notch on lock screen"
+            "state" : "translated",
+            "value" : "Показувати виїмку на екрані блокування"
           }
         },
         "zh-Hans" : {
@@ -19700,8 +19876,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show on all displays"
+            "state" : "translated",
+            "value" : "Показувати на всіх дисплеях"
           }
         },
         "zh-Hans" : {
@@ -19800,8 +19976,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show percentage"
+            "state" : "translated",
+            "value" : "Показувати відсоток"
           }
         },
         "zh-Hans" : {
@@ -19900,8 +20076,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show power status icons"
+            "state" : "translated",
+            "value" : "Показувати значки стану живлення"
           }
         },
         "zh-Hans" : {
@@ -20000,8 +20176,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show power status notifications"
+            "state" : "translated",
+            "value" : "Показувати сповіщення про стан живлення"
           }
         },
         "zh-Hans" : {
@@ -20100,8 +20276,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show settings icon in notch"
+            "state" : "translated",
+            "value" : "Показувати значок налаштувань у виїмці"
           }
         },
         "zh-Hans" : {
@@ -20200,8 +20376,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Show sneak peek on playback changes"
+            "state" : "translated",
+            "value" : "Показувати швидкий перегляд під час зміни відтворення"
           }
         },
         "zh-Hans" : {
@@ -20300,8 +20476,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Slider color"
+            "state" : "translated",
+            "value" : "Колір повзунка"
           }
         },
         "zh-Hans" : {
@@ -20400,8 +20576,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sneak Peek shows the media title and artist under the notch for a few seconds."
+            "state" : "translated",
+            "value" : "Швидкий перегляд на кілька секунд показує назву медіа та виконавця під виїмкою."
           }
         },
         "zh-Hans" : {
@@ -20500,8 +20676,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sneak Peek Style"
+            "state" : "translated",
+            "value" : "Стиль швидкого перегляду"
           }
         },
         "zh-Hans" : {
@@ -20600,8 +20776,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Software updates"
+            "state" : "translated",
+            "value" : "Оновлення програмного забезпечення"
           }
         },
         "zh-Hans" : {
@@ -20700,8 +20876,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speed"
+            "state" : "translated",
+            "value" : "Швидкість"
           }
         },
         "zh-Hans" : {
@@ -20800,8 +20976,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Square"
+            "state" : "translated",
+            "value" : "Квадрат"
           }
         },
         "zh-Hans" : {
@@ -20901,8 +21077,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Stopped"
+            "state" : "translated",
+            "value" : "Зупинено"
           }
         },
         "zh-Hans" : {
@@ -21002,8 +21178,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Support Us"
+            "state" : "translated",
+            "value" : "Підтримайте нас"
           }
         },
         "zh-Hans" : {
@@ -21102,8 +21278,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "System"
+            "state" : "translated",
+            "value" : "Система"
           }
         },
         "zh-Hans" : {
@@ -21202,8 +21378,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "System features"
+            "state" : "translated",
+            "value" : "Системні функції"
           }
         },
         "zh-Hans" : {
@@ -21302,8 +21478,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Time to Full Charge: %lld min"
+            "state" : "translated",
+            "value" : "Час до повного заряджання: %lld хв"
           }
         },
         "zh-Hans" : {
@@ -21402,8 +21578,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tint progress bar with accent color"
+            "state" : "translated",
+            "value" : "Фарбувати смугу перебігу в колір акценту"
           }
         },
         "zh-Hans" : {
@@ -21502,8 +21678,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Toggle Notch Open:"
+            "state" : "translated",
+            "value" : "Перемкнути стан виїмки:"
           }
         },
         "zh-Hans" : {
@@ -21602,8 +21778,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Toggle Sneak Peek:"
+            "state" : "translated",
+            "value" : "Перемкнути швидкий перегляд:"
           }
         },
         "zh-Hans" : {
@@ -21702,8 +21878,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Two-finger swipe up on notch to close, two-finger swipe down on notch to open when **Open notch on hover** option is disabled"
+            "state" : "translated",
+            "value" : "Якщо параметр **Відкривати виїмку при наведенні** вимкнено, проведіть двома пальцями вгору по виїмці, щоб закрити її, або вниз, щоб відкрити."
           }
         },
         "zh-Hans" : {
@@ -21803,8 +21979,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Uninstall"
+            "state" : "translated",
+            "value" : "Видалити"
           }
         },
         "zh-Hans" : {
@@ -21903,8 +22079,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Unlock advanced features and improve your experience. Upgrade now for more customizations!"
+            "state" : "translated",
+            "value" : "Відкрийте додаткові функції та покращте взаємодію з застосунком. Перейдіть на Pro, щоб отримати більше можливостей налаштування!"
           }
         },
         "zh-Hans" : {
@@ -22003,8 +22179,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "unmuted"
+            "state" : "translated",
+            "value" : "зі звуком"
           }
         },
         "zh-Hans" : {
@@ -22016,6 +22192,7 @@
       }
     },
     "Unmuted" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -22103,14 +22280,24 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Unmuted"
+            "state" : "translated",
+            "value" : "Зі звуком"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Unmuted"
+          }
+        }
+      }
+    },
+    "Unplugged" : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Від батареї"
           }
         }
       }
@@ -22203,8 +22390,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Upgrade to Pro"
+            "state" : "translated",
+            "value" : "Перейти на Pro"
           }
         },
         "zh-Hans" : {
@@ -22303,8 +22490,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Use music visualizer spectrogram"
+            "state" : "translated",
+            "value" : "Використовувати спектрограму візуалізатора музики"
           }
         },
         "zh-Hans" : {
@@ -22403,8 +22590,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Use your macOS system accent color"
+            "state" : "translated",
+            "value" : "Використовувати системний колір акценту macOS"
           }
         },
         "zh-Hans" : {
@@ -22503,8 +22690,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Using System Accent"
+            "state" : "translated",
+            "value" : "Використовується системний колір акценту"
           }
         },
         "zh-Hans" : {
@@ -22603,8 +22790,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Version"
+            "state" : "translated",
+            "value" : "Версія"
           }
         },
         "zh-Hans" : {
@@ -22703,8 +22890,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Version info"
+            "state" : "translated",
+            "value" : "Інформація про версію"
           }
         },
         "zh-Hans" : {
@@ -22803,8 +22990,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "View on GitHub: pear-devs/pear-desktop"
+            "state" : "translated",
+            "value" : "Переглянути на GitHub: pear-devs/pear-desktop"
           }
         },
         "zh-Hans" : {
@@ -22903,8 +23090,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Welcome"
+            "state" : "translated",
+            "value" : "Вітаємо"
           }
         },
         "zh-Hans" : {
@@ -23003,14 +23190,25 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "What's New"
+            "state" : "translated",
+            "value" : "Що нового"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "更新内容"
+          }
+        }
+      }
+    },
+    "White" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Білий"
           }
         }
       }
@@ -23103,8 +23301,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Window Appearance"
+            "state" : "translated",
+            "value" : "Вигляд вікна"
           }
         },
         "zh-Hans" : {
@@ -23203,14 +23401,24 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Window Behavior"
+            "state" : "translated",
+            "value" : "Поведінка вікна"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Window Behavior"
+          }
+        }
+      }
+    },
+    "Works with most media apps, including browsers, to detect what's playing. Note: This may be removed in a future macOS version." : {
+      "localizations" : {
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Визначає, що відтворюється в більшості медіазастосунків, зокрема в браузерах. Ця функція може зникнути в майбутній версії macOS."
           }
         }
       }
@@ -23303,8 +23511,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You can now enjoy the app. If you want to tweak things further, you can always visit the settings."
+            "state" : "translated",
+            "value" : "Тепер можна користуватися застосунком. Якщо захочете щось змінити, відкрийте налаштування."
           }
         },
         "zh-Hans" : {
@@ -23403,8 +23611,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You're All Set!"
+            "state" : "translated",
+            "value" : "Усе готово!"
           }
         },
         "zh-Hans" : {
@@ -23503,8 +23711,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Your macOS system accent color"
+            "state" : "translated",
+            "value" : "Системний колір акценту macOS"
           }
         },
         "zh-Hans" : {
@@ -23603,8 +23811,8 @@
         },
         "uk" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "YouTube Music requires this third-party app to be installed: "
+            "state" : "translated",
+            "value" : "Для роботи YouTube Music потрібно встановити цю сторонній застосунок: "
           }
         },
         "zh-Hans" : {
