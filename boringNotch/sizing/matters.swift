@@ -49,7 +49,15 @@ enum MusicPlayerImageSizes {
     for screen in NSScreen.screens {
         let safeAreaTop = screen.safeAreaInsets.top
         if safeAreaTop > 0 {
-            return safeAreaTop
+            // The physical notch is 1 pt taller than safeAreaInsets.top
+            // (e.g. 32 pt inset vs. a 33 pt notch and menu bar on a 14" M1 Pro,
+            // a 13" M2 Air and an M5 Air). Using the raw inset leaves the
+            // hardware notch peeking out below the closed notch. On notch
+            // displays the menu bar is sized to the notch, so prefer its
+            // measured height; when it is hidden (auto-hide, fullscreen) the
+            // gap collapses, so fall back to the inset plus that 1 pt.
+            let menuBarGap = screen.frame.maxY - screen.visibleFrame.maxY
+            return menuBarGap > safeAreaTop ? menuBarGap : safeAreaTop + 1
         }
     }
 
