@@ -143,10 +143,21 @@ struct GeneralSettings: View {
     @Default(.nonNotchHeightMode) var nonNotchHeightMode
     @Default(.notchHeight) var notchHeight
     @Default(.notchHeightMode) var notchHeightMode
+    @Default(.openNotchWidth) var openNotchWidth
+    @Default(.openNotchHeight) var openNotchHeight
     @Default(.showOnAllDisplays) var showOnAllDisplays
     @Default(.automaticallySwitchDisplay) var automaticallySwitchDisplay
     @Default(.enableGestures) var enableGestures
     @Default(.openNotchOnHover) var openNotchOnHover
+
+    private var openNotchWidthRangeForCurrentScreen: ClosedRange<CGFloat> {
+        getOpenNotchWidthRange(screenUUID: coordinator.selectedScreenUUID)
+    }
+
+    private var displayedOpenNotchWidth: CGFloat {
+        let range = openNotchWidthRangeForCurrentScreen
+        return min(max(openNotchWidth, range.lowerBound), range.upperBound)
+    }
     
 
     var body: some View {
@@ -255,6 +266,58 @@ struct GeneralSettings: View {
                             name: Notification.Name.notchHeightChanged, object: nil)
                     }
                 }
+                Toggle("Keep open for preview", isOn: $coordinator.isPreviewingOpenNotchSize)
+                    .tint(.effectiveAccent)
+                Slider(value: $openNotchWidth, in: openNotchWidthRangeForCurrentScreen, step: 10) {
+                    HStack {
+                        Text("Open notch width")
+                        Spacer()
+                        Text("\(displayedOpenNotchWidth, specifier: "%.0f") pt")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                } onEditingChanged: { editing in
+                    if editing {
+                        coordinator.isPreviewingOpenNotchSize = true
+                    }
+                }
+                .onChange(of: openNotchWidth) {
+                    NotificationCenter.default.post(
+                        name: Notification.Name.openNotchSizeChanged, object: nil)
+                }
+                Slider(value: $openNotchHeight, in: openNotchHeightRange, step: 5) {
+                    HStack {
+                        Text("Open notch height")
+                        Spacer()
+                        Text("\(openNotchHeight, specifier: "%.0f") pt")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                } onEditingChanged: { editing in
+                    if editing {
+                        coordinator.isPreviewingOpenNotchSize = true
+                    }
+                }
+                .onChange(of: openNotchHeight) {
+                    NotificationCenter.default.post(
+                        name: Notification.Name.openNotchSizeChanged, object: nil)
+                }
+                HStack {
+                    Text(
+                        "Default: \(Int(defaultOpenNotchSize.width)) × \(Int(defaultOpenNotchSize.height)) pt"
+                    )
+                    .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Reset to Defaults") {
+                        openNotchWidth = defaultOpenNotchSize.width
+                        openNotchHeight = defaultOpenNotchSize.height
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(
+                        openNotchWidth == defaultOpenNotchSize.width
+                            && openNotchHeight == defaultOpenNotchSize.height
+                    )
+                }
             } header: {
                 Text("Notch sizing")
             }
@@ -275,6 +338,9 @@ struct GeneralSettings: View {
             if !openNotchOnHover {
                 enableGestures = true
             }
+        }
+        .onDisappear {
+            coordinator.isPreviewingOpenNotchSize = false
         }
     }
 

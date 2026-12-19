@@ -36,6 +36,11 @@ class BoringViewModel: NSObject, ObservableObject {
 
     @Published var notchSize: CGSize = getClosedNotchSize()
     @Published var closedNotchSize: CGSize = getClosedNotchSize()
+    @Published var openNotchSize: CGSize = getOpenNotchSize()
+
+    var windowSize: CGSize {
+        getWindowSize(for: openNotchSize)
+    }
     
     let webcamManager = WebcamManager.shared
     @Published var isCameraExpanded: Bool = false
@@ -58,6 +63,7 @@ class BoringViewModel: NSObject, ObservableObject {
         self.screenUUID = screenUUID
         notchSize = getClosedNotchSize(screenUUID: screenUUID)
         closedNotchSize = notchSize
+        openNotchSize = getOpenNotchSize(screenUUID: screenUUID)
 
         Publishers.CombineLatest3($dropZoneTargeting, $dragDetectorTargeting, $generalDropTargeting)
             .map { shelf, drag, general in
@@ -189,17 +195,31 @@ class BoringViewModel: NSObject, ObservableObject {
         return false
     }
 
+    func updateOpenNotchSize() {
+        let updatedSize = getOpenNotchSize(screenUUID: screenUUID)
+        openNotchSize = updatedSize
+        if notchState == .open {
+            notchSize = updatedSize
+        }
+    }
+
     func open() {
-        self.notchSize = openNotchSize
+        let previousOpenSize = self.openNotchSize
+        let targetSize = getOpenNotchSize(screenUUID: self.screenUUID)
+        self.openNotchSize = targetSize
+        self.notchSize = targetSize
         self.notchState = .open
+        if previousOpenSize != targetSize {
+            NotificationCenter.default.post(name: Notification.Name.openNotchSizeChanged, object: nil)
+        }
         
         // Force music information update when notch is opened
         MusicManager.shared.forceUpdate()
     }
 
     func close() {
-        // Do not close while a share picker or sharing service is active
-        if SharingStateManager.shared.preventNotchClose {
+        // Do not close while a share picker, sharing service, or size preview is active
+        if SharingStateManager.shared.preventNotchClose || coordinator.isPreviewingOpenNotchSize {
             return
         }
         self.notchSize = getClosedNotchSize(screenUUID: self.screenUUID)

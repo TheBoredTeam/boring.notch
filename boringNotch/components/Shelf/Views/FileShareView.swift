@@ -89,7 +89,7 @@ struct FileShareView: View {
                     .foregroundColor(.white.opacity(0.8))
 
             }
-            .padding(18)
+            .padding(12)
             
             // Loading overlay
             if isProcessing || quickShare.isPickerOpen {

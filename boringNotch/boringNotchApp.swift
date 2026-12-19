@@ -196,8 +196,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard let uuid = screen.displayUUID else { return }
         
         let screenFrame = screen.frame
-        let notchHeight = openNotchSize.height
-        let notchWidth = openNotchSize.width
+        let openSize = getOpenNotchSize(screenUUID: uuid)
+        let notchHeight = openSize.height
+        let notchWidth = openSize.width
         
         // Create notch region at the top-center of the screen where an open notch would occupy
         let notchRegion = CGRect(
@@ -232,7 +233,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func createBoringNotchWindow(for screen: NSScreen, with viewModel: BoringViewModel) -> NSWindow {
-        let rect = NSRect(x: 0, y: 0, width: windowSize.width, height: windowSize.height)
+        let targetWindowSize = viewModel.windowSize
+        let rect = NSRect(x: 0, y: 0, width: targetWindowSize.width, height: targetWindowSize.height)
         let styleMask: NSWindow.StyleMask = [.borderless, .nonactivatingPanel, .utilityWindow, .hudWindow]
         
         let window = BoringNotchSkyLightWindow(contentRect: rect, styleMask: styleMask, backing: .buffered, defer: false)
@@ -265,18 +267,65 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @MainActor
-    private func positionWindow(_ window: NSWindow, on screen: NSScreen, changeAlpha: Bool = false) {
+    private func positionWindow(
+        _ window: NSWindow,
+        on screen: NSScreen,
+        with viewModel: BoringViewModel,
+        changeAlpha: Bool = false
+    ) {
         if changeAlpha {
             window.alphaValue = 0
         }
 
+        let targetSize = viewModel.windowSize
         let screenFrame = screen.frame
-        window.setFrameOrigin(
-            NSPoint(
-                x: screenFrame.origin.x + (screenFrame.width / 2) - window.frame.width / 2,
-                y: screenFrame.origin.y + screenFrame.height - window.frame.height
-            ))
+        let targetFrame = NSRect(
+            x: screenFrame.origin.x + (screenFrame.width / 2) - targetSize.width / 2,
+            y: screenFrame.origin.y + screenFrame.height - targetSize.height,
+            width: targetSize.width,
+            height: targetSize.height
+        )
+        if window.frame != targetFrame {
+            window.setFrame(targetFrame, display: true)
+        }
         window.alphaValue = 1
+    }
+
+    @MainActor
+    private func updateOpenNotchSize() {
+        if Defaults[.showOnAllDisplays] {
+            for screen in NSScreen.screens {
+                guard let uuid = screen.displayUUID,
+                      let window = windows[uuid],
+                      let viewModel = viewModels[uuid] else { continue }
+                viewModel.updateOpenNotchSize()
+                positionWindow(window, on: screen, with: viewModel)
+            }
+        } else {
+            vm.updateOpenNotchSize()
+            if let window = window {
+                let targetScreen = NSScreen.screen(withUUID: coordinator.selectedScreenUUID)
+                    ?? window.screen
+                    ?? NSScreen.main
+                if let screen = targetScreen {
+                    positionWindow(window, on: screen, with: vm)
+                }
+            }
+        }
+        setupDragDetectors()
+    }
+
+    @MainActor
+    private func handleOpenNotchSizePreviewChanged() {
+        let targetViewModels = Defaults[.showOnAllDisplays] ? Array(viewModels.values) : [vm]
+
+        for viewModel in targetViewModels {
+            if coordinator.isPreviewingOpenNotchSize {
+                viewModel.open()
+            } else {
+                viewModel.close()
+            }
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -303,6 +352,22 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             Task { @MainActor in
                 self?.adjustWindowPosition()
                 self?.setupDragDetectors()
+            }
+        }
+
+        NotificationCenter.default.addObserver(
+            forName: Notification.Name.openNotchSizeChanged, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.updateOpenNotchSize()
+            }
+        }
+
+        NotificationCenter.default.addObserver(
+            forName: Notification.Name.openNotchSizePreviewChanged, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.handleOpenNotchSizePreviewChanged()
             }
         }
 
@@ -501,7 +566,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 }
 
                 if let window = windows[uuid], let viewModel = viewModels[uuid] {
-                    positionWindow(window, on: screen, changeAlpha: changeAlpha)
+                    viewModel.updateOpenNotchSize()
+                    positionWindow(window, on: screen, with: viewModel, changeAlpha: changeAlpha)
 
                     if viewModel.notchState == .closed {
                         viewModel.close()
@@ -526,14 +592,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
 
             vm.screenUUID = selectedScreen.displayUUID
-            vm.notchSize = getClosedNotchSize(screenUUID: selectedScreen.displayUUID)
+            vm.updateOpenNotchSize()
+            if vm.notchState == .closed {
+                vm.notchSize = getClosedNotchSize(screenUUID: selectedScreen.displayUUID)
+            }
 
             if window == nil {
                 window = createBoringNotchWindow(for: selectedScreen, with: vm)
             }
 
             if let window = window {
-                positionWindow(window, on: selectedScreen, changeAlpha: changeAlpha)
+                positionWindow(window, on: selectedScreen, with: vm, changeAlpha: changeAlpha)
 
                 if vm.notchState == .closed {
                     vm.close()
@@ -600,6 +669,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 extension Notification.Name {
     static let selectedScreenChanged = Notification.Name("SelectedScreenChanged")
     static let notchHeightChanged = Notification.Name("NotchHeightChanged")
+    static let openNotchSizeChanged = Notification.Name("OpenNotchSizeChanged")
+    static let openNotchSizePreviewChanged = Notification.Name("OpenNotchSizePreviewChanged")
     static let showOnAllDisplaysChanged = Notification.Name("showOnAllDisplaysChanged")
     static let automaticallySwitchDisplayChanged = Notification.Name("automaticallySwitchDisplayChanged")
     static let expandedDragDetectionChanged = Notification.Name("expandedDragDetectionChanged")

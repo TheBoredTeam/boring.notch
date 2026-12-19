@@ -401,6 +401,9 @@
         }
       }
     },
+    "%.0f pt" : {
+
+    },
     "%.0f seconds" : {
       "localizations" : {
         "ar" : {
@@ -7102,6 +7105,16 @@
         }
       }
     },
+    "Default: %lld × %lld pt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Default: %1$lld × %2$lld pt"
+          }
+        }
+      }
+    },
     "Description" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -11909,6 +11922,9 @@
         }
       }
     },
+    "Keep open for preview" : {
+
+    },
     "Layout Preview" : {
       "localizations" : {
         "ar" : {
@@ -15710,6 +15726,9 @@
         }
       }
     },
+    "Open notch height" : {
+
+    },
     "Open notch on hover" : {
       "localizations" : {
         "ar" : {
@@ -15809,6 +15828,9 @@
           }
         }
       }
+    },
+    "Open notch width" : {
+
     },
     "Open Reminder Settings" : {
       "localizations" : {
