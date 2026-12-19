@@ -141,7 +141,7 @@ struct AppearanceSettingsView: View {
 
     private var notchChromeSection: some View {
         Section {
-            Toggle("Always show tabs", isOn: $coordinator.alwaysShowTabs)
+            Toggle("Always show Shelf tab", isOn: $coordinator.alwaysShowTabs)
             Defaults.Toggle(key: .settingsIconInNotch) {
                 Text("Show settings icon in notch")
             }
