@@ -13,6 +13,7 @@ struct ShelfView: View {
     let dropInteraction: DropInteractionState
     let animation: Animation?
     @StateObject var shelfState = ShelfStateViewModel.shared
+    @State private var isHoveringClearAll = false
 
     private let spacing: CGFloat = 8
 
@@ -60,6 +61,56 @@ struct ShelfView: View {
             .transaction { transaction in
                 transaction.animation = animation
             }
+            .overlay(alignment: .topTrailing) {
+                if !shelfState.isEmpty {
+                    clearAllButton(quickLookService: quickLookService)
+                        .padding(8)
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                }
+            }
+            .animation(.smooth(duration: 0.2), value: shelfState.isEmpty)
+    }
+
+    private func clearAllButton(quickLookService: QuickLookService) -> some View {
+        Button {
+            clearAllFiles(quickLookService: quickLookService)
+        } label: {
+            Image(systemName: "trash")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(isHoveringClearAll ? Color.red : Color.white.opacity(0.65))
+                .frame(width: 24, height: 24)
+                .background(
+                    Circle()
+                        .fill(isHoveringClearAll ? Color.red.opacity(0.18) : Color.black.opacity(0.65))
+                        .overlay(
+                            Circle()
+                                .strokeBorder(
+                                    isHoveringClearAll ? Color.red.opacity(0.45) : Color.white.opacity(0.12),
+                                    lineWidth: 1
+                                )
+                        )
+                )
+                .scaleEffect(isHoveringClearAll ? 1.06 : 1.0)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(.smooth(duration: 0.2)) {
+                isHoveringClearAll = hovering
+            }
+        }
+        .help("Clear all files")
+        .accessibilityLabel("Clear all files")
+    }
+
+    private func clearAllFiles(quickLookService: QuickLookService) {
+        isHoveringClearAll = false
+        if quickLookService.isQuickLookOpen {
+            quickLookService.hide()
+        }
+        withAnimation(.smooth(duration: 0.2)) {
+            ShelfActionService.removeAll()
+        }
     }
 
     private func content(quickLookService: QuickLookService) -> some View {
