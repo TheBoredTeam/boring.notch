@@ -248,6 +248,23 @@ final class XPCHelperClient: NSObject, ObservableObject {
         }
     }
 
+    // MARK: - Clipboard history
+
+    /// Presses ⌘V in the frontmost app via the helper. Returns false without Accessibility.
+    func postPasteKeystroke() async -> Bool {
+        do {
+            let service = ensureRemoteService()
+            return try await service.withContinuation { service, continuation in
+                service.postPasteKeystroke { success in
+                    continuation.resume(returning: success)
+                }
+            }
+        } catch {
+            lastError = .transport(underlying: error)
+            return false
+        }
+    }
+
     // MARK: - Screen Brightness
 
     func currentScreenBrightness() async -> Float? {

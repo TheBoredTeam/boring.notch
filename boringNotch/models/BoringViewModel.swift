@@ -35,11 +35,14 @@ final class BoringViewModel: NSObject, ObservableObject {
 
     let camera: CameraModel
 
+    private var clickOutsideMonitor: Any?
+
     deinit {
         destroy()
     }
 
     func destroy() {
+        removeClickOutsideMonitor()
         cancellables.forEach { $0.cancel() }
         cancellables.removeAll()
     }
@@ -55,6 +58,36 @@ final class BoringViewModel: NSObject, ObservableObject {
         closedNotchSize = notchSize
 
         setupDetectorObserver()
+
+        // When playback starts while closed, the next open should show the player rather than the shelf.
+        MusicManager.shared.$isPlaying
+            .removeDuplicates()
+            .filter { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self, self.notchState == .closed, self.coordinator.currentView == .shelf else { return }
+                self.coordinator.currentView = .home
+            }
+            .store(in: &cancellables)
+    }
+
+    /// Closes the open notch when the user clicks anywhere outside it.
+    private func installClickOutsideMonitor() {
+        guard clickOutsideMonitor == nil else { return }
+        clickOutsideMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown]
+        ) { [weak self] _ in
+            guard let self, self.notchState == .open,
+                  !self.isMouseHovering() else { return }
+            self.close()
+        }
+    }
+
+    private func removeClickOutsideMonitor() {
+        if let monitor = clickOutsideMonitor {
+            NSEvent.removeMonitor(monitor)
+            clickOutsideMonitor = nil
+        }
     }
 
     private func setupDetectorObserver() {
@@ -181,6 +214,7 @@ final class BoringViewModel: NSObject, ObservableObject {
 
         // Force music information update when notch is opened
         MusicManager.shared.forceUpdate()
+        installClickOutsideMonitor()
 
         return true
     }
@@ -190,6 +224,7 @@ final class BoringViewModel: NSObject, ObservableObject {
         if SharingStateManager.shared.preventNotchClose {
             return
         }
+        removeClickOutsideMonitor()
         // The camera is on-demand: the notch closing always ends capture.
         // Intent clears too, so no recovery path can reopen it while closed.
         camera.stopSession()
@@ -203,8 +238,9 @@ final class BoringViewModel: NSObject, ObservableObject {
         self.edgeAutoOpenActive = false
 
         // Set the current view to shelf if it contains files and the user enables openShelfByDefault
-        // Otherwise, if the user has not enabled openLastShelfByDefault, set the view to home
-        if Defaults[.boringShelf] && !ShelfStateViewModel.shared.isEmpty && Defaults[.openShelfByDefault] {
+        // (unless music is playing). Otherwise, if the user has not enabled openLastShelfByDefault, set the view to home
+        if Defaults[.boringShelf] && !ShelfStateViewModel.shared.isEmpty && Defaults[.openShelfByDefault]
+            && !MusicManager.shared.isPlaying {
             coordinator.currentView = .shelf
         } else if !coordinator.openLastTabByDefault {
             coordinator.currentView = .home
