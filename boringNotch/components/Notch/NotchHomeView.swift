@@ -212,7 +212,7 @@ struct MusicControlsView: View {
 
     private var slotToolbar: some View {
         let slots = activeSlots
-        return HStack(spacing: 6) {
+        return HStack(spacing: vm.notchSize.width < 500 ? 2 : 6) {
             ForEach(Array(slots.enumerated()), id: \.offset) { index, slot in
                 slotView(for: slot)
                     .frame(alignment: .center)
@@ -228,8 +228,9 @@ struct MusicControlsView: View {
         )
         let padded = slotConfig.padded(to: sanitizedLimit, filler: .none)
         let result = Array(padded.prefix(sanitizedLimit))
-        // If calendar and camera are both visible alongside music, hide the edge slots
-        let shouldHideEdges = Defaults[.showCalendar] && Defaults[.showMirror] && webcamManager.cameraAvailable && vm.isCameraExpanded
+        // Hide edge slots when space is tight alongside calendar/camera
+        let isTightWithCalendar = Defaults[.showCalendar] && vm.notchSize.width < 500
+        let shouldHideEdges = (Defaults[.showCalendar] && Defaults[.showMirror] && webcamManager.cameraAvailable && vm.isCameraExpanded) || isTightWithCalendar
         if shouldHideEdges && result.count >= 5 {
             return Array(result.dropFirst().dropLast())
         }
@@ -444,8 +445,12 @@ struct NotchHomeView: View {
             MusicPlayerView(albumArtNamespace: albumArtNamespace)
 
             if Defaults[.showCalendar] {
+                let baseCalendarWidth: CGFloat = shouldShowCamera ? 170 : 215
+                let calendarWidth: CGFloat = vm.notchSize.width < 560
+                    ? min(baseCalendarWidth, max(120, vm.notchSize.width * 0.34))
+                    : baseCalendarWidth
                 CalendarView()
-                    .frame(width: shouldShowCamera ? 170 : 215)
+                    .frame(width: calendarWidth)
                     .onHover { isHovering in
                         vm.isHoveringCalendar = isHovering
                     }

@@ -13,8 +13,9 @@ let downloadSneakSize: CGSize = .init(width: 65, height: 1)
 let batterySneakSize: CGSize = .init(width: 160, height: 1)
 
 let shadowPadding: CGFloat = 20
-let openNotchSize: CGSize = .init(width: 640, height: 190)
-let windowSize: CGSize = .init(width: openNotchSize.width, height: openNotchSize.height + shadowPadding)
+let defaultOpenNotchSize: CGSize = .init(width: 640, height: 190)
+let openNotchWidthRange: ClosedRange<CGFloat> = 400...900
+let openNotchHeightRange: ClosedRange<CGFloat> = 160...300
 let cornerRadiusInsets: (opened: (top: CGFloat, bottom: CGFloat), closed: (top: CGFloat, bottom: CGFloat)) = (opened: (top: 19, bottom: 24), closed: (top: 6, bottom: 14))
 
 enum MusicPlayerImageSizes {
@@ -75,4 +76,67 @@ enum MusicPlayerImageSizes {
     }
 
     return .init(width: notchWidth, height: notchHeight)
+}
+
+@MainActor func hasPhysicalNotch(screenUUID: String? = nil) -> Bool {
+    let selectedScreen = screenUUID.flatMap { NSScreen.screen(withUUID: $0) } ?? NSScreen.main
+    return (selectedScreen?.safeAreaInsets.top ?? 0) > 0
+}
+
+@MainActor func getMinimumOpenNotchWidth(screenUUID: String? = nil) -> CGFloat {
+    let sideInset = Defaults[.cornerRadiusScaling]
+        ? cornerRadiusInsets.opened.top
+        : cornerRadiusInsets.opened.bottom
+    let horizontalPadding = (sideInset + 12) * 2
+
+    // Left side: Home + Shelf tabs (2 icons ~18pt + 15pt horizontal padding per side)
+    let leftWidth: CGFloat = Defaults[.boringShelf] ? 96 : 0
+
+    // Right side: visible original-size header controls (Mirror, Settings, Battery + optional "100%")
+    var rightItems: [CGFloat] = []
+    if Defaults[.showMirror] { rightItems.append(30) }
+    if Defaults[.settingsIconInNotch] { rightItems.append(30) }
+    if Defaults[.showBatteryIndicator] {
+        // Default HStack spacing (8pt) + "100%" (~36pt) + 31pt battery symbol
+        rightItems.append(Defaults[.showBatteryPercentage] ? 75 : 31)
+    }
+    let rightWidth = rightItems.reduce(0, +) + CGFloat(max(0, rightItems.count - 1)) * 4
+
+    let innerRequiredWidth: CGFloat
+    if hasPhysicalNotch(screenUUID: screenUUID) {
+        let closedNotchWidth = getClosedNotchSize(screenUUID: screenUUID).width
+        let sideWidth = max(leftWidth, rightWidth) + 4
+        innerRequiredWidth = closedNotchWidth + (sideWidth * 2)
+    } else {
+        innerRequiredWidth = leftWidth + 16 + rightWidth
+    }
+
+    let requiredWidth = max(openNotchWidthRange.lowerBound, horizontalPadding + innerRequiredWidth)
+    return ceil(requiredWidth / 10) * 10
+}
+
+@MainActor func getOpenNotchWidthRange(screenUUID: String? = nil) -> ClosedRange<CGFloat> {
+    let minWidth = getMinimumOpenNotchWidth(screenUUID: screenUUID)
+    let maxWidth = max(minWidth, openNotchWidthRange.upperBound)
+    return minWidth...maxWidth
+}
+
+@MainActor func getOpenNotchSize(screenUUID: String? = nil) -> CGSize {
+    let widthRange = getOpenNotchWidthRange(screenUUID: screenUUID)
+    var width = min(max(Defaults[.openNotchWidth], widthRange.lowerBound), widthRange.upperBound)
+    var height = min(
+        max(Defaults[.openNotchHeight], openNotchHeightRange.lowerBound),
+        openNotchHeightRange.upperBound
+    )
+
+    if let screenFrame = getScreenFrame(screenUUID) {
+        width = min(width, screenFrame.width)
+        height = min(height, max(0, screenFrame.height - shadowPadding))
+    }
+
+    return .init(width: width, height: height)
+}
+
+func getWindowSize(for openSize: CGSize) -> CGSize {
+    .init(width: openSize.width, height: openSize.height + shadowPadding)
 }

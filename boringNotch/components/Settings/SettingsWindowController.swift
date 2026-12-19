@@ -98,6 +98,9 @@ class SettingsWindowController: NSWindowController {
     }
     
     private func relinquishFocus() {
+        Task { @MainActor in
+            BoringViewCoordinator.shared.isPreviewingOpenNotchSize = false
+        }
         window?.orderOut(nil)
         
         // Set app back to accessory mode immediately

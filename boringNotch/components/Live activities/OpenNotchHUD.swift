@@ -14,6 +14,18 @@ struct OpenNotchHUD: View {
     @Binding var value: CGFloat
     @Binding var icon: String
     @Default(.showOpenNotchHUDPercentage) var showPercentage
+    var maxWidth: CGFloat? = nil
+
+    private var shouldShowPercentage: Bool {
+        showPercentage && (maxWidth ?? .infinity) >= 120
+    }
+
+    private var sliderWidth: CGFloat {
+        let defaultWidth: CGFloat = shouldShowPercentage ? 65 : 108
+        guard let maxWidth else { return defaultWidth }
+        let fixedOverhead: CGFloat = 20 + 20 + 8 + (shouldShowPercentage ? (8 + 35) : 0)
+        return max(24, min(defaultWidth, maxWidth - fixedOverhead))
+    }
     
     var body: some View {
         HStack(spacing: 8) {
@@ -51,7 +63,7 @@ struct OpenNotchHUD: View {
                 DraggableProgressBar(value: $value, onChange: { newVal in
                      updateSystemValue(newVal)
                 })
-                .frame(width: showPercentage ? 65 : 108) // Fixed width for consistency
+                .frame(width: sliderWidth) // Scales down cleanly at narrow notch widths
             } else {
                 Text(value > 0 ? "Unmuted" : "Muted")
                     .font(.system(size: 13, weight: .medium))
@@ -60,7 +72,7 @@ struct OpenNotchHUD: View {
             }
             
             // Percentage Text
-            if type != .mic && showPercentage {
+            if type != .mic && shouldShowPercentage {
                 Text("\(Int(value * 100))%")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.gray)

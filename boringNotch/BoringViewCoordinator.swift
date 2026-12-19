@@ -52,6 +52,15 @@ class BoringViewCoordinator: ObservableObject {
 
     @Published var currentView: NotchViews = .home
     @Published var helloAnimationRunning: Bool = false
+    @Published var isPreviewingOpenNotchSize: Bool = false {
+        didSet {
+            guard oldValue != isPreviewingOpenNotchSize else { return }
+            NotificationCenter.default.post(
+                name: Notification.Name.openNotchSizePreviewChanged,
+                object: nil
+            )
+        }
+    }
     private var sneakPeekDispatch: DispatchWorkItem?
     private var expandingViewDispatch: DispatchWorkItem?
     private var hudEnableTask: Task<Void, Never>?

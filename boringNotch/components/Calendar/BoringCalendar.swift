@@ -211,6 +211,7 @@ struct CalendarView: View {
                         .frame(width: 20)
                     }
                 }
+                .frame(height: 50)
             }
 
             let filteredEvents = EventListView.filteredEvents(
@@ -224,7 +225,7 @@ struct CalendarView: View {
             }
         }
         .listRowBackground(Color.clear)
-        .frame(height: 120)
+        .frame(maxHeight: .infinity)
         .onChange(of: selectedDate) {
             Task {
                 await calendarManager.updateCurrentDate(selectedDate)
