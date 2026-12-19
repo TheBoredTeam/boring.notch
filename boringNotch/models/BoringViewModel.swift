@@ -31,6 +31,9 @@ final class BoringViewModel: NSObject, ObservableObject {
     @Published var screenUUID: String?
 
     @Published var notchSize: CGSize = getClosedNotchSize()
+    /// Called with where the visible notch is in its window (top-left origin), so the window
+    /// can let clicks through everywhere else.
+    var onVisibleFrameChange: ((CGRect) -> Void)?
     @Published var closedNotchSize: CGSize = getClosedNotchSize()
 
     let camera: CameraModel

@@ -290,6 +290,14 @@ struct ContentView: View {
                     // top-anchored origin. That's what read as "the notch
                     // sits a bit off the top of the screen."
                     .frame(height: vm.notchState == .open ? openNotchHeight : nil, alignment: .top)
+                    .background(
+                        GeometryReader { geometry in
+                            let frame = geometry.frame(in: .global)
+                            Color.clear
+                                .onAppear { vm.onVisibleFrameChange?(frame) }
+                                .onChange(of: frame) { _, newFrame in vm.onVisibleFrameChange?(newFrame) }
+                        }
+                    )
                     .conditionalModifier(true) { view in
                         return view
                             .animation(vm.notchState == .open ? StandardAnimations.open : StandardAnimations.close, value: vm.notchState)
