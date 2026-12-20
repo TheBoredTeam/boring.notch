@@ -162,13 +162,17 @@ class BoringViewCoordinator: ObservableObject {
                 }
             }
 
-        passiveHUDCancellable = Publishers.CombineLatest(
-            Defaults.publisher(.showNotchHUD).map(\.newValue),
-            Defaults.publisher(.hudReplacement).map(\.newValue)
+        // Observe future mode changes; CombineLatest drops Defaults' synchronous initial emission.
+        passiveHUDCancellable = Defaults.publisher(
+            keys: [.showNotchHUD, .hudReplacement],
+            options: []
         )
         .receive(on: RunLoop.main)
-        .sink { [weak self] showNotchHUD, hudReplacement in
-            self?.updatePassiveHUDMonitoring(showNotchHUD: showNotchHUD, hudReplacement: hudReplacement)
+        .sink { [weak self] _ in
+            self?.updatePassiveHUDMonitoring(
+                showNotchHUD: Defaults[.showNotchHUD],
+                hudReplacement: Defaults[.hudReplacement]
+            )
         }
 
         Task { @MainActor in
@@ -182,6 +186,11 @@ class BoringViewCoordinator: ObservableObject {
                     await MediaKeyInterceptor.shared.start(promptIfNeeded: false)
                 }
             }
+
+            updatePassiveHUDMonitoring(
+                showNotchHUD: Defaults[.showNotchHUD],
+                hudReplacement: Defaults[.hudReplacement]
+            )
         }
     }
     
