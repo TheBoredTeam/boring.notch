@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import CoreAudio
+import Defaults
 import Foundation
 
 final class VolumeManager: NSObject, ObservableObject {
@@ -131,20 +132,12 @@ final class VolumeManager: NSObject, ObservableObject {
                 volumes.append(v)
             }
         }
+        var computedAverage: Float?
         if !volumes.isEmpty {
-            let avg = max(0, min(1, volumes.reduce(0, +) / Float32(volumes.count)))
-            DispatchQueue.main.async {
-                if self.rawVolume != avg {  
-                    if self.didInitialFetch {
-                        self.lastChangeAt = Date()
-                    }
-                }
-                self.rawVolume = avg
-                self.didInitialFetch = true
-
-            }
+            computedAverage = max(0, min(1, volumes.reduce(0, +) / Float32(volumes.count)))
         }
 
+        var computedMuted: Bool?
         var muteAddr = AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyMute,
             mScope: kAudioDevicePropertyScopeOutput,
@@ -159,13 +152,48 @@ final class VolumeManager: NSObject, ObservableObject {
                 var mSize = sizeNeeded
                 if AudioObjectGetPropertyData(deviceID, &muteAddr, 0, nil, &mSize, &muted) == noErr
                 {
-                    let newMuted = muted != 0
-                    DispatchQueue.main.async {
-                        if self.isMuted != newMuted { self.lastChangeAt = Date() }
-                        self.isMuted = newMuted
-                    }
+                    computedMuted = muted != 0
                 }
             }
+        }
+
+        DispatchQueue.main.async {
+            let wasInitialized = self.didInitialFetch
+            var shouldNotifyHUD = false
+
+            if let avg = computedAverage {
+                if wasInitialized && abs(self.rawVolume - avg) > 0.005 {
+                    self.lastChangeAt = Date()
+                    shouldNotifyHUD = true
+                }
+                self.rawVolume = avg
+            }
+
+            if let newMuted = computedMuted {
+                if wasInitialized && self.isMuted != newMuted {
+                    self.lastChangeAt = Date()
+                    shouldNotifyHUD = true
+                }
+                self.isMuted = newMuted
+            }
+
+            self.didInitialFetch = true
+
+            if shouldNotifyHUD {
+                self.notifyPassiveVolumeHUD()
+            }
+        }
+    }
+
+    private func notifyPassiveVolumeHUD() {
+        guard Defaults[.showNotchHUD], !Defaults[.hudReplacement] else { return }
+        let value = CGFloat(isMuted ? 0 : rawVolume)
+        Task { @MainActor in
+            BoringViewCoordinator.shared.toggleSneakPeek(
+                status: true,
+                type: .volume,
+                value: value
+            )
         }
     }
 

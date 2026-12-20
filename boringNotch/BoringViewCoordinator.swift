@@ -100,6 +100,7 @@ class BoringViewCoordinator: ObservableObject {
     @Published var optionKeyPressed: Bool = true
     private var accessibilityObserver: Any?
     private var hudReplacementCancellable: AnyCancellable?
+    private var passiveHUDCancellable: AnyCancellable?
 
     private init() {
         // Perform migration from name-based to UUID-based storage
@@ -161,6 +162,15 @@ class BoringViewCoordinator: ObservableObject {
                 }
             }
 
+        passiveHUDCancellable = Publishers.CombineLatest(
+            Defaults.publisher(.showNotchHUD).map(\.newValue),
+            Defaults.publisher(.hudReplacement).map(\.newValue)
+        )
+        .receive(on: RunLoop.main)
+        .sink { [weak self] showNotchHUD, hudReplacement in
+            self?.updatePassiveHUDMonitoring(showNotchHUD: showNotchHUD, hudReplacement: hudReplacement)
+        }
+
         Task { @MainActor in
             helloAnimationRunning = firstLaunch
 
@@ -175,6 +185,16 @@ class BoringViewCoordinator: ObservableObject {
         }
     }
     
+    private func updatePassiveHUDMonitoring(showNotchHUD: Bool, hudReplacement: Bool) {
+        if showNotchHUD && !hudReplacement {
+            BrightnessManager.shared.startPassiveMonitoring()
+            KeyboardBacklightManager.shared.startPassiveMonitoring()
+        } else {
+            BrightnessManager.shared.stopPassiveMonitoring()
+            KeyboardBacklightManager.shared.stopPassiveMonitoring()
+        }
+    }
+
     @objc func sneakPeekEvent(_ notification: Notification) {
         let decoder = JSONDecoder()
         if let decodedData = try? decoder.decode(
@@ -212,7 +232,7 @@ class BoringViewCoordinator: ObservableObject {
         sneakPeekDuration = duration
         if type != .music {
             // close()
-            if !Defaults[.hudReplacement] {
+            if !Defaults[.hudReplacement] && !Defaults[.showNotchHUD] {
                 return
             }
         }

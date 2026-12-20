@@ -4,6 +4,50 @@
 //  Created by JeanLouis on 08/22/24.
 
 import AppKit
+import Defaults
+
+private let passiveBrightnessPollInterval: TimeInterval = 0.35
+private let passiveBrightnessChangeThreshold: Float = 0.005
+
+private func startPassiveBrightnessMonitor(
+	type: SneakContentType,
+	isAvailable: @escaping () async -> Bool,
+	readValue: @escaping () async -> Float?,
+	onChange: @escaping (Float) -> Void
+) -> Task<Void, Never> {
+	Task {
+		guard await isAvailable() else { return }
+
+		var lastValue = await readValue()
+		if let initial = lastValue {
+			onChange(initial)
+		}
+
+		while !Task.isCancelled {
+			try? await Task.sleep(for: .seconds(passiveBrightnessPollInterval))
+			guard !Task.isCancelled else { break }
+			guard Defaults[.showNotchHUD], !Defaults[.hudReplacement] else { continue }
+
+			guard let current = await readValue() else { continue }
+			guard let previous = lastValue else {
+				lastValue = current
+				onChange(current)
+				continue
+			}
+
+			guard abs(current - previous) > passiveBrightnessChangeThreshold else { continue }
+			lastValue = current
+			onChange(current)
+			await MainActor.run {
+				BoringViewCoordinator.shared.toggleSneakPeek(
+					status: true,
+					type: type,
+					value: CGFloat(current)
+				)
+			}
+		}
+	}
+}
 
 final class BrightnessManager: ObservableObject {
 	static let shared = BrightnessManager()
@@ -14,10 +58,26 @@ final class BrightnessManager: ObservableObject {
 
 	private let visibleDuration: TimeInterval = 1.2
 	private let client = XPCHelperClient.shared
+	private var monitorTask: Task<Void, Never>?
 
 	private init() { refresh() }
 
 	var shouldShowOverlay: Bool { Date().timeIntervalSince(lastChangeAt) < visibleDuration }
+
+	func startPassiveMonitoring() {
+		guard monitorTask == nil else { return }
+		monitorTask = startPassiveBrightnessMonitor(
+			type: .brightness,
+			isAvailable: { [client] in await client.isScreenBrightnessAvailable() },
+			readValue: { [client] in await client.currentScreenBrightness() },
+			onChange: { [weak self] value in self?.publish(brightness: value, touchDate: false) }
+		)
+	}
+
+	func stopPassiveMonitoring() {
+		monitorTask?.cancel()
+		monitorTask = nil
+	}
 
 	func refresh() {
 		Task { @MainActor in
@@ -75,10 +135,26 @@ final class KeyboardBacklightManager: ObservableObject {
 
 	private let visibleDuration: TimeInterval = 1.2
 	private let client = XPCHelperClient.shared
+	private var monitorTask: Task<Void, Never>?
 
 	private init() { refresh() }
 
 	var shouldShowOverlay: Bool { Date().timeIntervalSince(lastChangeAt) < visibleDuration }
+
+	func startPassiveMonitoring() {
+		guard monitorTask == nil else { return }
+		monitorTask = startPassiveBrightnessMonitor(
+			type: .backlight,
+			isAvailable: { [client] in await client.isKeyboardBrightnessAvailable() },
+			readValue: { [client] in await client.currentKeyboardBrightness() },
+			onChange: { [weak self] value in self?.publish(brightness: value, touchDate: false) }
+		)
+	}
+
+	func stopPassiveMonitoring() {
+		monitorTask?.cancel()
+		monitorTask = nil
+	}
 
 	func refresh() {
 		Task { @MainActor in
