@@ -6,6 +6,7 @@
 //
 
 import AVFoundation
+import ApplicationServices
 import Defaults
 import EventKit
 import KeyboardShortcuts
@@ -467,44 +468,89 @@ struct HUD: View {
     @Default(.inlineHUD) var inlineHUD
     @Default(.enableGradient) var enableGradient
     @Default(.optionKeyAction) var optionKeyAction
+    @Default(.showNotchHUD) var showNotchHUD
     @Default(.hudReplacement) var hudReplacement
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @State private var accessibilityAuthorized = false
+
+    private enum HUDDisplayMode: Hashable {
+        case off
+        case keepBoth
+        case replaceSystem
+    }
+
+    private var hudDisplayMode: Binding<HUDDisplayMode> {
+        Binding(
+            get: {
+                if hudReplacement { return .replaceSystem }
+                if showNotchHUD { return .keepBoth }
+                return .off
+            },
+            set: { newMode in
+                switch newMode {
+                case .off:
+                    showNotchHUD = false
+                    hudReplacement = false
+                case .keepBoth:
+                    showNotchHUD = true
+                    hudReplacement = false
+                case .replaceSystem:
+                    guard accessibilityAuthorized else { return }
+                    showNotchHUD = true
+                    hudReplacement = true
+                }
+            }
+        )
+    }
+
+    private var hudModeDescription: String {
+        switch hudDisplayMode.wrappedValue {
+        case .off:
+            return "Uses only the standard macOS volume and brightness indicator."
+        case .keepBoth:
+            return "Shows Boring Notch's HUD alongside the macOS indicator. No Accessibility permission required."
+        case .replaceSystem:
+            return "Hides the macOS indicator and shows only Boring Notch's HUD. Requires Accessibility permission."
+        }
+    }
+    
+    private var hudEnabled: Bool {
+        showNotchHUD || hudReplacement
+    }
     
     var body: some View {
         Form {
             Section {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Picker("HUD mode", selection: hudDisplayMode) {
+                        Text("Off")
+                            .tag(HUDDisplayMode.off)
+                        Text("Keep both")
+                            .tag(HUDDisplayMode.keepBoth)
                         Text("Replace system HUD")
-                            .font(.headline)
-                        Text("Replaces the standard macOS volume, display brightness, and keyboard brightness HUDs with a custom design.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .tag(HUDDisplayMode.replaceSystem)
+                            .disabled(!accessibilityAuthorized)
                     }
-                    Spacer(minLength: 40)
-                    Defaults.Toggle("", key: .hudReplacement)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .controlSize(.large)
-                    .disabled(!accessibilityAuthorized)
+                    .pickerStyle(.segmented)
+
+                    Text(hudModeDescription)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.vertical, 2)
                 
                 if !accessibilityAuthorized {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Accessibility access is required to replace the system HUD.")
+                        Text("Grant Accessibility access only if you want to replace the macOS indicator (not needed for Keep both).")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
 
-                        HStack(spacing: 12) {
-                            Button("Request Accessibility") {
-                                XPCHelperClient.shared.requestAccessibilityAuthorization()
-                            }
+                        Button("Request Accessibility", action: requestAccessibilityAndOpenSettings)
                             .buttonStyle(.borderedProminent)
-                        }
                     }
-                    .padding(.top, 6)
+                    .padding(.top, 4)
                 }
             }
             
@@ -514,6 +560,7 @@ struct HUD: View {
                         Text(opt.rawValue).tag(opt)
                     }
                 }
+                .disabled(!hudReplacement)
                 
                 Picker("Progress bar style", selection: $enableGradient) {
                     Text("Hierarchical")
@@ -530,7 +577,7 @@ struct HUD: View {
             } header: {
                 Text("General")
             }
-            .disabled(!hudReplacement)
+            .disabled(!hudEnabled)
             
             Section {
                 Defaults.Toggle(key: .showOpenNotchHUD) {
@@ -546,7 +593,7 @@ struct HUD: View {
                     customBadge(text: "Beta")
                 }
             }
-            .disabled(!hudReplacement)
+            .disabled(!hudEnabled)
             
             Section {
                 Picker("HUD style", selection: $inlineHUD) {
@@ -570,7 +617,7 @@ struct HUD: View {
             } header: {
                 Text("Closed Notch")
             }
-            .disabled(!Defaults[.hudReplacement])
+            .disabled(!hudEnabled)
         }
         .accentColor(.effectiveAccent)
         .navigationTitle("HUDs")
@@ -587,6 +634,21 @@ struct HUD: View {
             if let granted = notification.userInfo?["granted"] as? Bool {
                 accessibilityAuthorized = granted
             }
+        }
+    }
+
+    private func requestAccessibilityAndOpenSettings() {
+        let options = [
+            kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
+        ] as CFDictionary
+        AXIsProcessTrustedWithOptions(options)
+
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+
+        Task {
+            accessibilityAuthorized = await XPCHelperClient.shared.isAccessibilityAuthorized()
         }
     }
 }
