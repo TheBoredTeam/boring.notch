@@ -536,8 +536,37 @@ extension Defaults.Keys {
     static let expandedDragDetection = Key<Bool>("expandedDragDetection", default: true)
     static let reverseShelfOrdering = Key<Bool>("reverseShelfOrdering", default: false)
 
+    // MARK: External displays
+    static let showDisplayTab = Key<Bool>("showDisplayTab", default: true)
+    static let showHomeBrightnessSlider = Key<Bool>("showHomeBrightnessSlider", default: true)
+
+    // MARK: Windows
+    // Off by default: they need Accessibility access and act outside the notch.
+    static let showWindowsTab = Key<Bool>("showWindowsTab", default: false)
+    static let dockPreviews = Key<Bool>("dockPreviews", default: false)
+    static let dockPreviewDelay = Key<Double>("dockPreviewDelay", default: 0.2)
+    static let commandTabPreviews = Key<Bool>("commandTabPreviews", default: false)
+    static let pauseForDockDoor = Key<Bool>("pauseForDockDoor", default: true)
+    static let windowSwitcher = Key<Bool>("windowSwitcher", default: false)
+
+    // MARK: Spotify playlists
+    static let showPlaylistButton = Key<Bool>("showPlaylistButton", default: true)
+    static let homeShowsPlaylists = Key<Bool>("homeShowsPlaylists", default: false)
+    static let spotifyPlaylists = Key<[SpotifyPlaylist]>("spotifyPlaylists", default: [])
+    static let spotifyAdded = Key<[SpotifyPlaylist]>("spotifyAdded", default: [])
+
+    // MARK: Amphetamine
+    static let showAwakeTab = Key<Bool>("showAwakeTab", default: true)
+    static let showHomeAwakeButtons = Key<Bool>("showHomeAwakeButtons", default: true)
+
     // MARK: Calendar
     static let calendarSelectionState = Key<CalendarSelectionState>("calendarSelectionState", default: .all)
+    // Account whose calendars are shown, or nil for every account
+    static let calendarAccount = Key<String?>("calendarAccount", default: nil)
+    // Google sign-in (the sign-in itself is in the Keychain)
+    static let googleClientID = Key<String>("googleClientID", default: "")
+    static let googleAccountEmail = Key<String?>("googleAccountEmail", default: nil)
+    static let googleCalendars = Key<[SavedGoogleCalendar]>("googleCalendars", default: [])
     static let hideAllDayEvents = Key<Bool>("hideAllDayEvents", default: false)
     static let showFullEventTitles = Key<Bool>("showFullEventTitles", default: false)
     static let autoScrollToNextEvent = Key<Bool>("autoScrollToNextEvent", default: true)
