@@ -141,8 +141,11 @@ final class NowPlayingController: NowPlayingRuntimeControlling {
         MRMediaRemoteSetElapsedTimeFunction(time)
     }
 
+    /// The source is whichever app last reported media; macOS clears it when that app quits.
     func isActive() -> Bool {
-        return true
+        playbackState.isPlaying || NSWorkspace.shared.runningApplications.contains {
+            $0.bundleIdentifier == playbackState.bundleIdentifier
+        }
     }
 
     func toggleShuffle() async {

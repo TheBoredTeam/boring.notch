@@ -17,6 +17,7 @@ struct MediaSettingsView: View {
     @Default(.sliderColor) var sliderColor
 
     @Default(.enableLyrics) var enableLyrics
+    @Default(.showCalendar) private var showCalendar
     @ObservedObject private var musicManager = MusicManager.shared
 
     private var realtimeAudioWaveformSupported: Bool {
@@ -142,6 +143,15 @@ struct MediaSettingsView: View {
                 Defaults.Toggle(key: .showMediaSourceAppIcon) {
                     Text("Show source app icon on album art")
                 }
+                Defaults.Toggle(key: .hidePlayerWhenAppClosed) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Hide player when the music app is closed")
+                        Text("The calendar uses the space instead. Requires the calendar to be turned on.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .disabled(!showCalendar)
                 Picker("Slider color", selection: $sliderColor) {
                     ForEach(SliderColorEnum.allCases, id: \.self) { option in
                         Text(option.localizedString)

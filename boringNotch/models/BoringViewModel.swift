@@ -28,6 +28,10 @@ final class BoringViewModel: NSObject, ObservableObject {
     /// Keeps the open notch alive while a popover is showing.
     @Published var isPopoverActive: Bool = false
 
+    /// Whether the music app was closed when the notch opened. Only the app coming back
+    /// clears it, so the player can appear but never disappear while the notch is open.
+    @Published private(set) var isMusicAppClosed: Bool = false
+
     @Published var screenUUID: String?
 
     @Published var notchSize: CGSize = getClosedNotchSize()
@@ -55,6 +59,28 @@ final class BoringViewModel: NSObject, ObservableObject {
         closedNotchSize = notchSize
 
         setupDetectorObserver()
+        setupMusicAppObserver()
+    }
+
+    private func setupMusicAppObserver() {
+        let appLaunched = NSWorkspace.shared.notificationCenter
+            .publisher(for: NSWorkspace.didLaunchApplicationNotification)
+            .map { _ in () }
+        // Now Playing only learns its app once something plays.
+        let playbackStarted = MusicManager.shared.$isPlaying
+            .filter { $0 }
+            .map { _ in () }
+
+        appLaunched
+            .merge(with: playbackStarted)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in
+                guard let self, self.isMusicAppClosed, MusicManager.shared.isMusicAppRunning else { return }
+                withAnimation(.smooth) {
+                    self.isMusicAppClosed = false
+                }
+            }
+            .store(in: &cancellables)
     }
 
     private func setupDetectorObserver() {
@@ -176,6 +202,7 @@ final class BoringViewModel: NSObject, ObservableObject {
     func open() -> Bool {
         guard !coordinator.firstLaunch, notchState != .open else { return false }
 
+        self.isMusicAppClosed = !MusicManager.shared.isMusicAppRunning
         self.notchSize = openNotchSize
         self.notchState = .open
 
