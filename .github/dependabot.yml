@@ -9,6 +9,10 @@ updates:
     directory: "/" # Location of package manifests
     schedule:
       interval: "weekly"
+    groups:
+      codeql:
+        patterns:
+          - "github/codeql-action/*"
 
   - package-ecosystem: "pip"
     directory: "/Configuration/dmg"
@@ -19,4 +23,3 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    target-branch: "dev"

@@ -18,6 +18,7 @@ enum SneakContentType {
     case mic
     case battery
     case download
+    case adhan
 }
 
 struct sneakPeek {
@@ -209,6 +210,9 @@ class BoringViewCoordinator: ObservableObject {
         status: Bool, type: SneakContentType, duration: TimeInterval = 1.5, value: CGFloat = 0,
         icon: String = ""
     ) {
+        if type == .music && isAdhanShowing {
+            return
+        }
         sneakPeekDuration = duration
         if type != .music {
             // close()
@@ -218,10 +222,7 @@ class BoringViewCoordinator: ObservableObject {
         }
         Task { @MainActor in
             withAnimation(.smooth) {
-                self.sneakPeek.show = status
-                self.sneakPeek.type = type
-                self.sneakPeek.value = value
-                self.sneakPeek.icon = icon
+                self.sneakPeek = .init(show: status, type: type, value: value, icon: icon)
             }
         }
 
@@ -242,7 +243,7 @@ class BoringViewCoordinator: ObservableObject {
             guard let self = self, !Task.isCancelled else { return }
             await MainActor.run {
                 withAnimation {
-                    self.toggleSneakPeek(status: false, type: .music)
+                    self.sneakPeek = .init()
                     self.sneakPeekDuration = 1.5
                 }
             }
@@ -251,10 +252,27 @@ class BoringViewCoordinator: ObservableObject {
 
     @Published var sneakPeek: sneakPeek = .init() {
         didSet {
-            if sneakPeek.show {
+            if isAdhanShowing && !sneakPeek.show {
+                sneakPeek = .init(show: true, type: .adhan)
+            }
+            if sneakPeek.show && sneakPeek.type != .adhan {
                 scheduleSneakPeekHide(after: sneakPeekDuration)
             } else {
                 sneakPeekTask?.cancel()
+            }
+        }
+    }
+
+    private(set) var isAdhanShowing = false
+
+    func setAdhanShowing(_ isShowing: Bool) {
+        guard isShowing != isAdhanShowing else { return }
+        isAdhanShowing = isShowing
+        withAnimation(.smooth) {
+            if isShowing {
+                sneakPeek = .init(show: true, type: .adhan)
+            } else if sneakPeek.type == .adhan {
+                sneakPeek = .init()
             }
         }
     }
@@ -265,6 +283,9 @@ class BoringViewCoordinator: ObservableObject {
         value: CGFloat = 0,
         browser: BrowserType = .chromium
     ) {
+        if status && type == .music && isAdhanShowing {
+            return
+        }
         Task { @MainActor in
             withAnimation(.smooth) {
                 self.expandingView.show = status

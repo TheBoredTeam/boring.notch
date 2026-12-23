@@ -219,6 +219,7 @@ struct MusicControlsView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .center)
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     private var activeSlots: [MusicControlButton] {
@@ -506,6 +507,7 @@ struct MusicSliderView: View {
             )
             .font(.caption)
         }
+        .environment(\.layoutDirection, .leftToRight)
         .onChange(of: currentDate) {
            guard !dragging, timestampDate.timeIntervalSince(lastDragged) > -1 else { return }
             sliderValue = MusicManager.shared.estimatedPlaybackPosition(at: currentDate)
@@ -574,5 +576,6 @@ struct CustomSlider: View {
             )
             .animation(.spring(response: 0.35, dampingFraction: 0.7), value: dragging)
         }
+        .environment(\.layoutDirection, .leftToRight)
     }
 }

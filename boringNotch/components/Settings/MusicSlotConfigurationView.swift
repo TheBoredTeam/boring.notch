@@ -70,6 +70,7 @@ struct MusicSlotConfigurationView: View {
                     }
                 }
             }
+            .environment(\.layoutDirection, .leftToRight)
             .padding(12)
             .background(Color(NSColor.controlBackgroundColor))
             .cornerRadius(8)

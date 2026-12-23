@@ -7,6 +7,8 @@
 
 import SwiftUI
 import AVFoundation
+import Defaults
+import LaunchAtLogin
 
 enum OnboardingStep {
     case welcome
@@ -15,6 +17,7 @@ enum OnboardingStep {
     case remindersPermission
     case accessibilityPermission
     case musicPermission
+    case locationPermission
     case finished
 }
 
@@ -22,6 +25,7 @@ private let calendarService = CalendarService()
 
 struct OnboardingView: View {
     @State var step: OnboardingStep = .welcome
+    @State private var isFirstLaunch = BoringViewCoordinator.shared.firstLaunch
     let onFinish: () -> Void
     let onOpenSettings: () -> Void
 
@@ -40,7 +44,7 @@ struct OnboardingView: View {
                 PermissionRequestView(
                     icon: Image(systemName: "camera.fill"),
                     title: "Enable Camera Access",
-                    description: "Boring Notch includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app.",
+                    description: "Sakina includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app.",
                     privacyNote: "Your camera is never used without your consent, and nothing is recorded or stored.",
                     onAllow: {
                         Task {
@@ -62,7 +66,7 @@ struct OnboardingView: View {
                 PermissionRequestView(
                     icon: Image(systemName: "calendar"),
                     title: "Enable Calendar Access",
-                    description: "Boring Notch can show all your upcoming events in one place. Access to your calendar is needed to display your schedule.",
+                    description: "Sakina can show all your upcoming events in one place. Access to your calendar is needed to display your schedule.",
                     privacyNote: "Your calendar data is only used to show your events and is never shared.",
                     onAllow: {
                         Task {
@@ -84,7 +88,7 @@ struct OnboardingView: View {
                     PermissionRequestView(
                         icon: Image(systemName: "checklist"),
                         title: "Enable Reminders Access",
-                        description: "Boring Notch can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders.",
+                        description: "Sakina can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders.",
                         privacyNote: "Your reminders data is only used to show your reminders and is never shared.",
                         onAllow: {
                             Task {
@@ -106,7 +110,7 @@ struct OnboardingView: View {
                 PermissionRequestView(
                     icon: Image(systemName: "hand.raised.fill"),
                     title: "Enable Accessibility Access",
-                    description: "Accessibility access is required to replace system notifications with the Boring Notch HUD. This allows the app to intercept media and brightness events to display custom HUD overlays.",
+                    description: "Accessibility access is required to replace system notifications with the Sakina HUD. This allows the app to intercept media and brightness events to display custom HUD overlays.",
                     privacyNote: "Accessibility access is used only to improve media and brightness notifications. No data is collected or shared.",
                     onAllow: {
                         Task {
@@ -128,18 +132,45 @@ struct OnboardingView: View {
                 MusicControllerSelectionView(
                     onContinue: {
                         withAnimation(.easeInOut(duration: 0.6)) {
-                            BoringViewCoordinator.shared.firstLaunch = false
-                            step = .finished
+                            step = BoringViewCoordinator.shared.firstLaunch ? .locationPermission : .finished
                         }
                     }
                 )
                 .transition(.opacity)
 
+            case .locationPermission:
+                PermissionRequestView(
+                    icon: Image(systemName: "location.fill"),
+                    title: String(localized: "Enable Location Access"),
+                    description: String(localized: "Sakina uses your location to calculate prayer times for where you are. You can choose your city in Settings instead."),
+                    privacyNote: String(localized: "Prayer times are calculated on your Mac. Your location is sent to Apple to look up your city's name."),
+                    onAllow: {
+                        finishLocationStep(usesLocation: true)
+                    },
+                    onSkip: {
+                        finishLocationStep(usesLocation: false)
+                    }
+                )
+                .transition(.opacity)
+
             case .finished:
-                OnboardingFinishView(onFinish: onFinish, onOpenSettings: onOpenSettings)
+                OnboardingFinishView(
+                    launchesAtLogin: isFirstLaunch || LaunchAtLogin.isEnabled,
+                    onFinish: onFinish,
+                    onOpenSettings: onOpenSettings
+                )
             }
         }
         .frame(width: 400, height: 600)
+    }
+
+    private func finishLocationStep(usesLocation: Bool) {
+        Defaults[.useAutomaticLocation] = usesLocation
+        BoringViewCoordinator.shared.firstLaunch = false
+        PrayerServices.start()
+        withAnimation(.easeInOut(duration: 0.6)) {
+            step = .finished
+        }
     }
 
     // MARK: - Permission Request Logic

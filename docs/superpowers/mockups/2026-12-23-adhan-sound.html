@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:var(--font-sans),-apple-system,"SF Arabic",sans-serif}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.set{flex:1 1 300px;border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-sizing:border-box;background:var(--card);color:var(--card-foreground);font-size:13px}
+.h{font-weight:600;font-size:12px;color:var(--muted-foreground);margin-bottom:4px}
+.f{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}
+.f.last{border:0}
+.pop{border:1px solid var(--border);border-radius:6px;padding:3px 9px;white-space:nowrap}
+.off{color:var(--muted-foreground)}
+.sl{display:flex;align-items:center;gap:8px;flex:1;max-width:170px}
+.tr{flex:1;height:4px;border-radius:9px;background:linear-gradient(to right,var(--primary) 70%,var(--border) 70%);position:relative}
+.tr i{position:absolute;left:calc(70% - 7px);top:-5px;width:14px;height:14px;border-radius:50%;background:#fff;border:1px solid var(--muted-foreground);box-sizing:border-box}
+.note{font-size:12px;color:var(--muted-foreground);margin:8px 0 0;line-height:1.5}
+</style></head><body><div class="row">
+<div class="set"><div class="h">Adhan</div>
+<div class="f"><span>Fajr</span><span class="pop">Adhan ▾</span></div>
+<div class="f"><span>Dhuhr</span><span class="pop">Silent alert ▾</span></div>
+<div class="f"><span>Asr</span><span class="pop">Silent alert ▾</span></div>
+<div class="f"><span>Maghrib</span><span class="pop">Adhan ▾</span></div>
+<div class="f"><span>Isha</span><span class="pop off">Off ▾</span></div>
+<div class="f"><span>Volume</span><span class="sl" dir="ltr"><span class="tr"><i></i></span><span>70%</span></span></div>
+<div class="f last"><span>Test sound</span><span class="pop">Play</span></div>
+<p class="note">Silent alert shows the prayer in the notch without sound and doesn't pause your music.</p></div>
+<div class="set" dir="rtl"><div class="h">الأذان</div>
+<div class="f"><span>الفجر</span><span class="pop">أذان ▾</span></div>
+<div class="f"><span>الظهر</span><span class="pop">تنبيه صامت ▾</span></div>
+<div class="f"><span>العصر</span><span class="pop">تنبيه صامت ▾</span></div>
+<div class="f"><span>المغرب</span><span class="pop">أذان ▾</span></div>
+<div class="f"><span>العشاء</span><span class="pop off">مقفولة ▾</span></div>
+<div class="f"><span>مستوى الصوت</span><span class="sl" dir="ltr"><span class="tr"><i></i></span><span>٧٠٪</span></span></div>
+<div class="f last"><span>تجربة الصوت</span><span class="pop">تشغيل</span></div>
+<p class="note">التنبيه الصامت يعرض الصلاة في النوتش من غير صوت، ولا يوقف الموسيقى.</p></div>
+</div></body></html>

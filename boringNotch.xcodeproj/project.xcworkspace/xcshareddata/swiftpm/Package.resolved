@@ -1,6 +1,15 @@
 {
-  "originHash" : "ab961f5de25797b1a82bd0f8c39b561332a3dfe10de0a118e1252262fbd45864",
+  "originHash" : "acdfa2d2d0ec56705c47ab56339545b7b2cf454a89b4b83a8dc540bce04fb326",
   "pins" : [
+    {
+      "identity" : "adhan-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/batoulapps/adhan-swift",
+      "state" : {
+        "revision" : "a6fa2deee80c5abb0b9ad04466f8ab12b53144e7",
+        "version" : "1.5.0"
+      }
+    },
     {
       "identity" : "asyncxpcconnection",
       "kind" : "remoteSourceControl",

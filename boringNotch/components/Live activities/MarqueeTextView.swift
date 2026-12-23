@@ -5,6 +5,7 @@
 //  Created by Richard Kunkli on 08/08/2024.
 //
 
+import SakinaKit
 import SwiftUI
 
 struct SizePreferenceKey: PreferenceKey {
@@ -31,6 +32,7 @@ struct MarqueeText: View {
     let minDuration: Double
     let frameWidth: CGFloat
     
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var animate = false
     @State private var textSize: CGSize = .zero
     @State private var offset: CGFloat = 0
@@ -49,6 +51,14 @@ struct MarqueeText: View {
         textSize.width > frameWidth
     }
     
+    private var textDirection: LayoutDirection {
+        switch TextDirection.firstStrong(in: text) {
+        case .leftToRight: .leftToRight
+        case .rightToLeft: .rightToLeft
+        case nil: layoutDirection
+        }
+    }
+
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
@@ -87,6 +97,7 @@ struct MarqueeText: View {
             .frame(width: frameWidth, alignment: .leading)
             .clipped()
         }
+        .environment(\.layoutDirection, needsScrolling ? textDirection : layoutDirection)
         .frame(height: textSize.height * 1.3)
         
     }

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+:root{--n:#000;--t:#f5f5f7;--d:#8e8e93;--g:#34c759;--a:#e8c36a}
+body{margin:0;font-family:var(--font-sans),-apple-system,"SF Pro Text","IBM Plex Sans Arabic",sans-serif}
+h2{font-size:14px;margin:22px 0 8px;color:var(--foreground)}
+.cap{font-size:12px;color:var(--muted-foreground);margin:0 0 10px}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.notch{background:var(--n);color:var(--t);border-radius:0 0 22px 22px;padding:12px 16px 14px;width:330px;box-sizing:border-box}
+.tabs{display:flex;gap:4px;justify-content:center;margin-bottom:10px}
+.tab{font-size:10px;padding:3px 9px;border-radius:99px;color:var(--d)}
+.tab.on{background:#2c2c2e;color:var(--t)}
+.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.hij{font-size:12px;font-weight:600}
+.city{font-size:10px;color:var(--d)}
+.next{display:flex;justify-content:space-between;align-items:center;background:#1c1c1e;border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.next b{font-size:13px}
+.cd{font-variant-numeric:tabular-nums;font-size:18px;font-weight:600;color:var(--a)}
+.list{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center}
+.p{border-radius:9px;padding:5px 0}
+.p .n{font-size:9.5px;color:var(--d)}
+.p .t{font-size:11.5px;font-variant-numeric:tabular-nums}
+.p.cur{background:#16301e}.p.cur .n{color:var(--g)}
+.p.sun .t,.p.sun .n{opacity:.5}
+[dir=rtl] .notch{font-family:"IBM Plex Sans Arabic","SF Arabic",sans-serif}
+.closed{background:var(--n);color:var(--t);border-radius:0 0 16px 16px;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;width:330px;box-sizing:border-box;font-size:12px}
+.closed .l{display:flex;gap:7px;align-items:center}
+.moon{color:var(--a);font-size:14px}
+.btn{background:#2c2c2e;border-radius:99px;padding:3px 9px;font-size:10.5px}
+.wave{display:flex;gap:2px;align-items:center}.wave i{width:2px;background:var(--a);border-radius:2px;display:block}
+.late .moon{color:var(--d)}
+.set{border:1px solid var(--border);border-radius:var(--radius);padding:14px;width:330px;box-sizing:border-box;background:var(--card);color:var(--card-foreground);font-size:12px}
+.set .f{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.set .f:last-child{border:0}
+.set .h{font-weight:600;font-size:11px;color:var(--muted-foreground);margin:10px 0 2px}
+.sw{width:28px;height:16px;border-radius:99px;background:var(--success);position:relative}.sw:after{content:"";position:absolute;top:2px;inset-inline-end:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.sw.off{background:var(--border);outline:1px solid var(--muted-foreground)}.sw.off:after{inset-inline-end:auto;inset-inline-start:2px}
+.pop{border:1px solid var(--border);border-radius:6px;padding:2px 8px;color:var(--foreground)}
+.step{display:flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
+.offs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:10.5px;padding:6px 0}
+.offs div{border:1px solid var(--border);border-radius:6px;padding:4px 0}
+</style></head><body>
+
+<h2>1 · Prayer tab (open notch) — تاب الصلاة</h2>
+<p class="cap">Hijri date + city on top, next prayer with live countdown, the day's six times with the current prayer highlighted (sunrise dimmed: no adhan).</p>
+<div class="row">
+ <div class="notch">
+  <div class="tabs"><span class="tab">Home</span><span class="tab">Shelf</span><span class="tab on">Prayer</span></div>
+  <div class="top"><span class="hij">3 Rajab 1448 AH</span><span class="city">Cairo · Egyptian Authority</span></div>
+  <div class="next"><span><span class="city">Next</span><br><b>Asr · 2:57 PM</b></span><span class="cd">01:42:10</span></div>
+  <div class="list">
+   <div class="p"><div class="n">Fajr</div><div class="t">5:20</div></div>
+   <div class="p sun"><div class="n">Sunrise</div><div class="t">6:52</div></div>
+   <div class="p cur"><div class="n">Dhuhr</div><div class="t">12:04</div></div>
+   <div class="p"><div class="n">Asr</div><div class="t">2:57</div></div>
+   <div class="p"><div class="n">Maghrib</div><div class="t">5:17</div></div>
+   <div class="p"><div class="n">Isha</div><div class="t">6:39</div></div>
+  </div>
+ </div>
+ <div class="notch" dir="rtl">
+  <div class="tabs"><span class="tab">الرئيسية</span><span class="tab">الرف</span><span class="tab on">الصلاة</span></div>
+  <div class="top"><span class="hij">٣ رجب ١٤٤٨ هـ</span><span class="city">القاهرة · الهيئة المصرية</span></div>
+  <div class="next"><span><span class="city">الصلاة القادمة</span><br><b>العصر · ٢:٥٧ م</b></span><span class="cd" dir="ltr">٠١:٤٢:١٠</span></div>
+  <div class="list">
+   <div class="p"><div class="n">الفجر</div><div class="t">٥:٢٠</div></div>
+   <div class="p sun"><div class="n">الشروق</div><div class="t">٦:٥٢</div></div>
+   <div class="p cur"><div class="n">الظهر</div><div class="t">١٢:٠٤</div></div>
+   <div class="p"><div class="n">العصر</div><div class="t">٢:٥٧</div></div>
+   <div class="p"><div class="n">المغرب</div><div class="t">٥:١٧</div></div>
+   <div class="p"><div class="n">العشاء</div><div class="t">٦:٣٩</div></div>
+  </div>
+ </div>
+</div>
+
+<h2>2 · Adhan in the closed notch — الأذان في النوتش المقفولة</h2>
+<p class="cap">While the adhan plays: crescent + prayer name + a small level meter, and a Stop button. Music pauses and resumes after. Below it: the silent "missed while asleep" notice, shown once per prayer.</p>
+<div class="row">
+ <div>
+  <div class="closed"><span class="l"><span class="moon">☾</span><b>Dhuhr</b><span style="color:var(--d)">12:04</span></span><span class="wave"><i style="height:6px"></i><i style="height:12px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:5px"></i></span><span class="btn">Stop</span></div>
+  <div style="height:8px"></div>
+  <div class="closed late"><span class="l"><span class="moon">☾</span><span>Missed Dhuhr · 12:04</span></span><span class="btn">OK</span></div>
+ </div>
+ <div dir="rtl">
+  <div class="closed"><span class="l"><span class="moon">☾</span><b>الظهر</b><span style="color:var(--d)">١٢:٠٤</span></span><span class="wave"><i style="height:6px"></i><i style="height:12px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:5px"></i></span><span class="btn">إيقاف</span></div>
+  <div style="height:8px"></div>
+  <div class="closed late"><span class="l"><span class="moon">☾</span><span>فاتك الظهر · ١٢:٠٤</span></span><span class="btn">حسنًا</span></div>
+ </div>
+</div>
+
+<h2>3 · Settings → Prayer — الإعدادات ← الصلاة</h2>
+<p class="cap">Native macOS settings pane (same style as the existing panes). If location is denied, the city picker shows "Choose your city" and stays required.</p>
+<div class="row">
+ <div class="set">
+  <div class="h">Location</div>
+  <div class="f"><span>Use my location</span><span class="sw"></span></div>
+  <div class="f"><span>City</span><span class="pop">Cairo, Egypt ▾</span></div>
+  <div class="h">Calculation</div>
+  <div class="f"><span>Method</span><span class="pop">Egyptian Authority ▾</span></div>
+  <div class="f"><span>Hanafi Asr</span><span class="sw off"></span></div>
+  <div class="f" style="display:block"><span>Adjust minutes</span>
+   <div class="offs"><div>Fajr<br>0</div><div>Dhuhr<br>0</div><div>Asr<br>0</div><div>Maghrib<br>+1</div><div>Isha<br>0</div></div></div>
+  <div class="h">Hijri</div>
+  <div class="f"><span>Day adjustment</span><span class="step">− <b>0</b> +</span></div>
+ </div>
+ <div class="set" dir="rtl">
+  <div class="h">الموقع</div>
+  <div class="f"><span>استخدم موقعي</span><span class="sw"></span></div>
+  <div class="f"><span>المدينة</span><span class="pop">القاهرة، مصر ▾</span></div>
+  <div class="h">الحساب</div>
+  <div class="f"><span>طريقة الحساب</span><span class="pop">الهيئة المصرية ▾</span></div>
+  <div class="f"><span>العصر على المذهب الحنفي</span><span class="sw off"></span></div>
+  <div class="f" style="display:block"><span>تعديل الدقائق</span>
+   <div class="offs"><div>الفجر<br>٠</div><div>الظهر<br>٠</div><div>العصر<br>٠</div><div>المغرب<br>+١</div><div>العشاء<br>٠</div></div></div>
+  <div class="h">الهجري</div>
+  <div class="f"><span>تعديل اليوم</span><span class="step">− <b>٠</b> +</span></div>
+ </div>
+</div>
+</body></html>

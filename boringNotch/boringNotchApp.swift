@@ -29,7 +29,7 @@ struct DynamicNotchApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("boring.notch", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
+        MenuBarExtra("Sakina", systemImage: "sparkle", isInserted: $showMenuBarIcon) {
             Button("Settings") {
                 DispatchQueue.main.async {
                     SettingsWindowController.shared.showWindow()
@@ -38,7 +38,15 @@ struct DynamicNotchApp: App {
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
             CheckForUpdatesView(updater: updaterController.updater)
             Divider()
-            Button("Restart Boring Notch") {
+            #if DEBUG
+            Button("Test adhan in 10 s") {
+                AdhanController.shared.testAdhan(after: .seconds(10))
+            }
+            Button("Test Fajr adhan in 10 s") {
+                AdhanController.shared.testAdhan(.fajr, after: .seconds(10))
+            }
+            #endif
+            Button("Restart Sakina") {
                 ApplicationRelauncher.restart()
             }
             Button("Quit", role: .destructive) {
@@ -421,6 +429,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         setupDragDetectors()
+
+        if !coordinator.firstLaunch {
+            PrayerServices.start()
+        }
 
         if coordinator.firstLaunch {
             DispatchQueue.main.async {

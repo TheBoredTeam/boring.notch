@@ -38,7 +38,7 @@ jobs:
       contents: read
     env:
       PROJECT_NAME: boringNotch
-      APP_NAME: Boring Notch
+      APP_NAME: Sakina
       EXPORT_METHOD: development
       VERSION_INPUT: ${{ inputs.version }}
       BUILD_NUMBER_INPUT: ${{ inputs.build_number }}

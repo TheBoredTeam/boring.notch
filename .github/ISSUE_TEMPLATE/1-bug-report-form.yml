@@ -30,11 +30,10 @@ body:
   - type: input
     id: version
     attributes:
-      label: Boring Notch Version
+      label: Sakina Version
       description: >-
         What version of our software are you running? (Go to ✦ in the menu bar >
-        Settings > About). The "Report a Bug" button in the About pane prefills
-        the exact version, build number, and update channel.
+        Settings > About).
       placeholder: "v2.7.3 (build 274, beta channel)"
     validations:
       required: true
@@ -51,7 +50,7 @@ body:
       label: Music Source? (If relevant)
       description: >-
         If this issue is related to music, what music source did you select in
-        Boring Notch settings?
+        Sakina settings?
       options:
         - Now Playing
         - Apple Music

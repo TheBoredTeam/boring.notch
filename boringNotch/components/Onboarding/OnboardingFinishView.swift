@@ -6,9 +6,11 @@
 //
 
 
+import LaunchAtLogin
 import SwiftUI
 
 struct OnboardingFinishView: View {
+    @State var launchesAtLogin: Bool
     let onFinish: () -> Void
     let onOpenSettings: () -> Void
 
@@ -34,17 +36,38 @@ struct OnboardingFinishView: View {
             Spacer()
             Spacer()
 
+            Toggle(isOn: $launchesAtLogin) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Launch at login")
+                    Text("The adhan plays only while Sakina is open and your Mac is awake.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .toggleStyle(.switch)
+            .padding(12)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+            .padding(.horizontal, 24)
+
             VStack(spacing: 12) {
-                Button(action: onOpenSettings) {
+                Button {
+                    applyLaunchAtLogin()
+                    onOpenSettings()
+                } label: {
                     Label("Customize in Settings", systemImage: "gear")
                         .controlSize(.large)
                 }
                 .controlSize(.large)
 
-                Button("Finish", action: onFinish)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .keyboardShortcut(.defaultAction)
+                Button("Finish") {
+                    applyLaunchAtLogin()
+                    onFinish()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
             }
             .padding(24)
         }
@@ -54,8 +77,13 @@ struct OnboardingFinishView: View {
                 .ignoresSafeArea()
         )
     }
+
+    private func applyLaunchAtLogin() {
+        guard LaunchAtLogin.isEnabled != launchesAtLogin else { return }
+        LaunchAtLogin.isEnabled = launchesAtLogin
+    }
 }
 
 #Preview {
-    OnboardingFinishView(onFinish: { }, onOpenSettings: { })
+    OnboardingFinishView(launchesAtLogin: true, onFinish: { }, onOpenSettings: { })
 }

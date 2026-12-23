@@ -147,6 +147,7 @@ struct DraggableProgressBar: View {
             }
             .frame(height: Defaults[.inlineHUD] ? isDragging ? 8 : 5 : isDragging ? 9 : 6)
         }
+        .environment(\.layoutDirection, .leftToRight)
     }
     
     private func updateValue(gesture: DragGesture.Value, in geometry: GeometryProxy) {
