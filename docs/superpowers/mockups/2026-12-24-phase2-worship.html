@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar"><head><meta charset="utf-8"><style>
+:root{--n:#000;--t:#f5f5f7;--d:#9a9aa0;--g:#34c759;--a:#e8c36a;--c:#1c1c1e;--k:#2c2c2e}
+body{margin:0;font-family:var(--font-sans),-apple-system,"SF Pro Text","SF Arabic",sans-serif;color:var(--foreground)}
+.bar{display:flex;gap:6px;margin:0 0 4px}
+.bar button{font:inherit;font-size:12px;border:1px solid var(--border);background:transparent;color:var(--foreground);border-radius:99px;padding:4px 14px;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--foreground);color:var(--background)}
+h2{font-size:14px;margin:20px 0 4px}
+.cap{font-size:12px;color:var(--muted-foreground);margin:0 0 8px;max-width:640px;line-height:1.55}
+.notch{background:var(--n);color:var(--t);border-radius:0 0 26px 26px;width:100%;max-width:640px;height:190px;box-sizing:border-box;padding:0 18px 12px;display:flex;flex-direction:column;overflow:hidden}
+.head{height:34px;display:flex;align-items:center;justify-content:space-between;flex:none}
+.tabs{display:flex;gap:2px}
+.tab{width:34px;height:24px;border-radius:99px;display:grid;place-items:center;font-size:12px;color:var(--d)}
+.tab.on{background:var(--k);color:var(--t)}
+.main{display:flex;gap:12px;flex:1;min-height:0}
+.rail{display:flex;flex-direction:column;gap:3px;justify-content:center;flex:none}
+.rail span{width:32px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--d)}
+.rail span.on{background:var(--k);color:var(--a)}
+.rail svg,.tab svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.page{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;justify-content:center}
+.top{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600}
+.top small{font-weight:400;color:var(--d);font-size:11px}
+.next{display:flex;justify-content:space-between;align-items:center;background:var(--c);border-radius:12px;padding:5px 12px;font-size:13px;font-weight:700}
+.next em{font-style:normal;color:var(--a);font-size:18px;font-weight:600}
+.grid{display:grid;gap:5px}
+.six{grid-template-columns:repeat(6,1fr)}
+.p{border-radius:9px;padding:4px 0;text-align:center;font-size:12.5px;position:relative}
+.p small{display:block;color:var(--d);font-size:10.5px}
+.p.cur{background:#16301e}.p.cur small{color:var(--g)}
+.p.off{opacity:.5}
+.ck{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;border:1.4px solid #6b6b70;font-size:9px;color:#000;box-sizing:border-box;vertical-align:-2px;margin-inline-end:4px}
+.ck.y{background:var(--g);border-color:var(--g)}
+.lbl{font-size:10.5px;color:var(--d);margin-bottom:-3px}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{background:var(--c);border-radius:99px;padding:3px 10px;font-size:11.5px;white-space:nowrap}
+.chip.y{background:#16301e}
+.wird{display:flex;align-items:center;gap:10px;background:var(--c);border-radius:12px;padding:5px 12px;font-size:12px}
+.track{flex:1;height:5px;border-radius:9px;background:#3a3a3c;overflow:hidden}.track i{display:block;height:100%;background:var(--a)}
+.rb{width:20px;height:20px;border-radius:50%;background:var(--k);display:grid;place-items:center;font-size:13px}
+.dh{display:flex;gap:14px;align-items:center;flex:1;min-height:0}
+.txt{flex:1;font-size:19px;line-height:1.75;text-align:center;direction:rtl}
+.src{font-size:10.5px;color:var(--d);text-align:center}
+.ring{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:22px;font-weight:600;text-align:center;line-height:1.1}
+.ring b{background:#000;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;align-content:center}
+.ring small{font-size:10px;color:var(--d);font-weight:400}
+.closed{background:var(--n);color:var(--t);border-radius:0 0 18px 18px;width:100%;max-width:420px;box-sizing:border-box;padding:0 14px 10px;text-align:center}
+.closed .cam{height:30px}
+.closed p{margin:0;font-size:15px;direction:rtl}
+.set{border:1px solid var(--border);border-radius:var(--radius);padding:4px 14px;max-width:460px;font-size:12.5px;background:var(--card);color:var(--card-foreground)}
+.f{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}.f:last-child{border:0}
+.pop{border:1px solid var(--border);border-radius:6px;padding:2px 9px}
+.sw{width:28px;height:16px;border-radius:99px;background:var(--success);position:relative}.sw:after{content:"";position:absolute;top:2px;inset-inline-end:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.sh{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:12px 0 5px}
+</style></head><body>
+<div class="bar"><button id="ar" aria-pressed="true">عربي</button><button id="en" aria-pressed="false">English</button></div>
+<div id="root"></div>
+<script>
+const I={
+home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>',
+shelf:'<svg viewBox="0 0 24 24"><path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/></svg>',
+moon:'<svg viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 019.5 5a8 8 0 109.5 9.5z"/></svg>',
+clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>',
+check:'<svg viewBox="0 0 24 24"><path d="M4 7l2 2 3-3M4 16l2 2 3-3M13 8h7M13 17h7"/></svg>',
+book:'<svg viewBox="0 0 24 24"><path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13C17 4 14 4.500 12 6zm0 0v13"/></svg>',
+bead:'<svg viewBox="0 0 24 24"><circle cx="12" cy="4.500" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="18" cy="15" r="2"/><circle cx="6" cy="8" r="2"/><circle cx="6" cy="15" r="2"/><circle cx="12" cy="19" r="2"/></svg>'};
+const T={
+ar:{dir:'rtl',h1:'1 · المواقيت',c1:'نفس صفحة الصلاة الحالية، ومعاها علامة على كل صلاة. الصلاة اللي لسه وقتها ماجاش مالهاش علامة.',
+h2:'2 · يومي',c2:'السنن الرواتب والضحى والوتر، وأي عبادة تضيفها، وورد القرآن بالصفحات.',
+h3:'3 · الأذكار',c3:'تضغط على الذكر فيعد، ولما العدد يكمل ينقل لوحده. بيفتح على أذكار الصباح أو المساء حسب الوقت.',
+h4:'4 · السبحة',c4:'كل ضغطة = تسبيحة. تختار الذكر والعدد.',
+h5:'5 · تذكير الذكر (النوتش مقفولة)',c5:'بينزل ثواني من غير صوت ومن غير ما يوقف الموسيقى، ومش بيظهر وقت الأذان.',
+h6:'6 · الإعدادات ← العبادة',c6:'التذكير مقفول لحد ما تشغّله.',
+hij:'١٥ رجب ١٤٤٨ هـ',city:'القاهرة · الهيئة المصرية',nx:'العصر · ٢:٥٩ م',cd:'٠١:٤٢:١٠',
+pr:[['الفجر','٥:١٦',1],['الشروق','٦:٤٨','s'],['الظهر','١٢:٥٥','c'],['العصر','٢:٥٩'],['المغرب','٥:٠١'],['العشاء','٦:٢٤']],
+day:'السنن والنوافل',dn:'الفروض ٢ من ٥',
+su:[['سنة الفجر · ٢',1],['قبل الظهر · ٤',1],['بعد الظهر · ٢',0],['بعد المغرب · ٢',0],['بعد العشاء · ٢',0],['الضحى',1],['الوتر',0],['صدقة',0]],
+wird:'ورد القرآن',wp:'٣ من ٤ صفحات',ws:'ص ٢٥٣ · الرعد',
+set:'أذكار الصباح',pos:'١٤ من ٢٤',src:'أحمد والنسائي',cnt:'٢',of:'من ٣',
+tb:'سبحان الله',tn:'٢١',to:'من ٣٣',tt:'النهارده ١٣٢',ch:['سبحان الله','الحمد لله','الله أكبر','أستغفر الله'],
+st:['تذكير بذكر','كل','٣٠ دقيقة','من','٩ ص إلى ١١ م','ورد القرآن','٤ صفحات في اليوم','السنن الرواتب','عبادات إضافية','صدقة ＋','أذكاري','٣ أذكار ＋'],r1:'التذكير',r2:'يومي',r3:'الأذكار'},
+en:{dir:'ltr',h1:'1 · Times',c1:'The current Prayer page, plus a check on each prayer. Prayers whose time has not come have no check.',
+h2:'2 · My day',c2:'Sunnah prayers, Duha, Witr, anything you add, and your Quran pages.',
+h3:'3 · Adhkar',c3:'Click the dhikr to count it. When the count is complete it moves on. Opens on morning or evening adhkar by the time of day.',
+h4:'4 · Tasbeeh',c4:'Each click counts one. Choose the phrase and the target.',
+h5:'5 · Dhikr reminder (closed notch)',c5:'Drops down for a few seconds, with no sound and without pausing music. Never shown during the adhan.',
+h6:'6 · Settings → Worship',c6:'The reminder is off until you turn it on.',
+hij:'15 Rajab 1448 AH',city:'Cairo · Egyptian Authority',nx:'Asr · 2:59 PM',cd:'01:42:10',
+pr:[['Fajr','5:16',1],['Sunrise','6:48','s'],['Dhuhr','12:55','c'],['Asr','2:59'],['Maghrib','5:01'],['Isha','6:24']],
+day:'Sunnah and extra worship',dn:'Fard prayers 2 of 5',
+su:[['Fajr sunnah · 2',1],['Before Dhuhr · 4',1],['After Dhuhr · 2',0],['After Maghrib · 2',0],['After Isha · 2',0],['Duha',1],['Witr',0],['Charity',0]],
+wird:'Quran',wp:'3 of 4 pages',ws:'p. 253 · Ar-Ra‘d',
+set:'Morning adhkar',pos:'14 of 24',src:'Ahmad, an-Nasa’i',cnt:'2',of:'of 3',
+tb:'سبحان الله',tn:'21',to:'of 33',tt:'132 today',ch:['سبحان الله','الحمد لله','الله أكبر','أستغفر الله'],
+st:['Dhikr reminder','Every','30 minutes','Between','9 AM and 11 PM','Quran','4 pages a day','Sunnah prayers','Extra worship','Charity ＋','My adhkar','3 adhkar ＋'],r1:'Reminder',r2:'My day',r3:'Adhkar'}};
+const ck=y=>`<span class="ck ${y?'y':''}">${y?'✓':''}</span>`;
+const ring=(f,a,b)=>`<div class="ring" style="background:conic-gradient(var(--a) ${f*360}deg,#2c2c2e 0)"><b>${a}<small>${b}</small></b></div>`;
+function notch(t,on,body){return `<div class="notch" dir="${t.dir}"><div class="head"><div class="tabs"><span class="tab">${I.home}</span><span class="tab">${I.shelf}</span><span class="tab on">${I.moon}</span></div></div><div class="main"><div class="rail">${['clock','check','book','bead'].map((k,i)=>`<span class="${i==on?'on':''}">${I[k]}</span>`).join('')}</div><div class="page">${body}</div></div></div>`}
+function draw(l){const t=T[l],s=t.st;
+const times=`<div class="top"><span>${t.hij}</span><small>${t.city}</small></div><div class="next"><span>${t.nx}</span><em dir="ltr">${t.cd}</em></div><div class="grid six">${t.pr.map(p=>`<div class="p ${p[2]=='c'?'cur':''} ${p[2]=='s'?'off':''}"><small>${p[2]=='s'||p[2]===undefined?'':ck(1)}${p[0]}</small>${p[1]}</div>`).join('')}</div>`;
+const day=`<div class="top"><span>${t.day}</span><small>${t.dn}</small></div><div class="chips">${t.su.map(x=>`<span class="chip ${x[1]?'y':''}">${ck(x[1])}${x[0]}</span>`).join('')}</div><div class="wird"><b>${t.wird}</b><span class="track"><i style="width:75%"></i></span><span>${t.wp}</span><span style="color:var(--d)">${t.ws}</span><span class="rb">−</span><span class="rb">＋</span></div>`;
+const dh=`<div class="top"><span>${t.set} ▾</span><small>${t.pos}</small></div><div class="dh"><div style="flex:1"><div class="txt">رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا</div><div class="src">${t.src}</div></div>${ring(.667,t.cnt,t.of)}</div>`;
+const tb=`<div class="dh"><div style="flex:1;display:flex;flex-direction:column;gap:10px;align-items:center"><div class="txt" style="font-size:26px;line-height:1.4;flex:none">${t.tb}</div><div class="chips" style="justify-content:center">${t.ch.map((c,i)=>`<span class="chip" style="${i?'':'background:#3a3320;color:var(--a)'}">${c}</span>`).join('')}</div><div class="src">${t.tt}</div></div>${ring(.636,t.tn,t.to)}</div>`;
+rootEl.innerHTML=`<div dir="${t.dir}"><h2>${t.h1}</h2><p class="cap">${t.c1}</p>${notch(t,0,times)}<h2>${t.h2}</h2><p class="cap">${t.c2}</p>${notch(t,1,day)}<h2>${t.h3}</h2><p class="cap">${t.c3}</p>${notch(t,2,dh)}<h2>${t.h4}</h2><p class="cap">${t.c4}</p>${notch(t,3,tb)}<h2>${t.h5}</h2><p class="cap">${t.c5}</p><div class="closed"><div class="cam"></div><p>اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ</p></div><h2>${t.h6}</h2><p class="cap">${t.c6}</p>
+<div class="sh">${t.r1}</div><div class="set"><div class="f"><span>${s[0]}</span><span class="sw"></span></div><div class="f"><span>${s[1]}</span><span class="pop">${s[2]} ▾</span></div><div class="f"><span>${s[3]}</span><span class="pop">${s[4]}</span></div></div>
+<div class="sh">${t.r2}</div><div class="set"><div class="f"><span>${s[5]}</span><span class="pop">${s[6]} ▾</span></div><div class="f"><span>${s[7]}</span><span class="sw"></span></div><div class="f"><span>${s[8]}</span><span class="pop">${s[9]}</span></div></div>
+<div class="sh">${t.r3}</div><div class="set"><div class="f"><span>${s[10]}</span><span class="pop">${s[11]}</span></div></div></div>`;
+ar.setAttribute('aria-pressed',l=='ar');en.setAttribute('aria-pressed',l=='en')}
+const rootEl=document.getElementById('root'),ar=document.getElementById('ar'),en=document.getElementById('en');
+ar.onclick=()=>draw('ar');en.onclick=()=>draw('en');draw(location.hash=='#en'?'en':'ar');
+</script></body></html>

@@ -1,6 +1,6 @@
 # Sakina (سكينة)
 
-Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, music controls, calendar and reminders, a file shelf and system HUDs.
+Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, music controls, calendar and reminders, a file shelf and system HUDs.
 
 Sakina is in early development and has no published release yet.
 
@@ -19,13 +19,53 @@ The times were compared with official timetables for selected cities in Egypt, S
 - Kuwait has not been checked against an official timetable.
 - Egypt was checked for Cairo and Aswan only, Qatar for Doha only, Jordan for Amman only, and Algeria for Algiers and Adrar only.
 - In Al Ain, sunrise can be shown 2 minutes late. Sakina calculates for the place where you are, while an official table can cover a whole region, so times away from the main cities can differ by several minutes. In Qatar the difference from the Doha table reaches 5 minutes in the far west.
+- In Dubai, Maghrib was 1 minute early on 4 of the 13 days compared.
 - In Saudi Arabia, 6 of the 6,570 days checked (18 cities, all of 2027) have a prayer shown 2 minutes early.
 - Countries without a method of their own use Muslim World League, which has not been checked against their official times.
 - Above about 48°N, summer Fajr and Isha are estimates.
 
+## Worship
+
+The Prayer tab has four pages. Icons on its side switch between them, and the tab remembers the last one.
+
+- **Times** shows the prayer times. Once a prayer's time has come, click it to mark it as prayed. Click again to clear the mark.
+- **My day** has the regular sunnah prayers, Duha, Witr and any worship you add yourself. It also counts the Quran pages you read today and shows the page you are on.
+- **Adhkar** has the morning, evening and after-prayer adhkar, and your own. It shows one dhikr at a time with its source, and each click counts. The morning adhkar open from Fajr until Asr, and the evening adhkar from Asr.
+- **Tasbeeh** counts a phrase, with a target of 33, 100 or none, and keeps the total of the day.
+- A dhikr reminder can show a short phrase below the notch for 8 seconds, without sound. It is off until you turn it on. Choose how often it comes, from every 15 minutes to every 2 hours, and between which hours. It is skipped while an adhan alert or a system alert (battery, volume or brightness) is showing in the notch, while the notch is open, while an app is full screen, and while the Mac is asleep or locked.
+- In Settings, the Worship page has the reminder, your daily Quran pages and current page, the sunnah prayers, extra worship and your own adhkar.
+- A day runs from Fajr to Fajr, so Isha or Witr marked after midnight counts for the day before. If you have not set a location, the day changes at midnight.
+- Marks and counts are saved on your Mac and are not sent anywhere.
+
+### Texts and sources
+
+- The adhkar come from Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani, through [HisnElMuslim](https://github.com/asellam/HisnElMuslim) by Abdellah Sellam (MIT).
+- The morning and evening adhkar were compared with a second copy, [Morning-And-Evening-Adhkar-DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) by Seen Arabic (MIT). That copy does not have 8 of the 14 after-prayer adhkar, so those 8 were not compared.
+- In the adhkar, Ayat al-Kursi and the last three surahs of the Quran are identical to the text of the [Tanzil Project](https://tanzil.net) (CC BY 3.0). The surah names and page numbers are from Tanzil too.
+- The adhkar are shown in the IBM Plex Sans Arabic font (OFL 1.1).
+- The adhkar are in Arabic in both languages of the app. There is no English translation yet, because the ones we found come from sites that do not state their terms of reuse. We will add one when we have permission.
+
 ## Languages
 
-Arabic is in progress. The prayer screens are in English and Arabic, but many screens inherited from Boring Notch are not translated yet.
+Arabic is in progress. The prayer and worship screens are in English and Arabic, but many screens inherited from Boring Notch are not translated yet.
+
+If Sakina is in Arabic but your Mac is not, the Settings window stays left to right. The notch itself is right to left.
+
+## Roadmap
+
+Done:
+
+1. Prayer times and the adhan
+2. Worship: adhkar, tasbeeh, the dhikr reminder, and prayer and Quran marks
+
+Next, in this order:
+
+3. Quran radio, with verses and lyrics beside what is playing
+4. One priority order for what the closed notch shows, and productivity: timed tasks, focus timers, habits, daily history and a Today view
+5. Utilities: clipboard history and link cleaning, a system monitor, keep-awake, one-tap shortcuts and selective alerts
+6. Look: island and clock styles, a companion and a YouTube panel
+7. Lock screen: radio, timer, headphones and charging
+8. Release 1.0: an adhan that respects Focus, a full pass over Arabic and English, a performance budget, a Homebrew cask and a review of the religious content
 
 ## Requirements
 

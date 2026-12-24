@@ -28,6 +28,7 @@ struct ContentView: View {
     @State private var anyDropDebounceTask: Task<Void, Never>?
 
     @State private var gestureProgress: CGFloat = .zero
+    @State private var isScrollingContent = false
 
     @State private var haptics: Bool = false
 
@@ -93,6 +94,7 @@ struct ContentView: View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
                 let mainLayout = NotchLayout()
+                    .modifier(DhikrReminderView.Row())
                     .frame(alignment: .top)
                     .padding(
                         .horizontal,
@@ -217,6 +219,7 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .environment(\.layoutDirection, CityCatalog.layoutDirection)
         .environmentObject(vm)
+        .modifier(WorshipNotchState.Scope(notchState: vm.notchState))
         .onChange(of: vm.anyDropZoneTargeting) { _, isTargeted in
             anyDropDebounceTask?.cancel()
 
@@ -356,7 +359,7 @@ struct ContentView: View {
                     case .shelf:
                         ShelfView()
                     case .prayer:
-                        PrayerTabView()
+                        WorshipTabView(onScrollAreaHover: { vm.isHoveringCalendar = $0 })
                     }
                 }
                 .transition(
@@ -591,7 +594,15 @@ struct ContentView: View {
     }
 
     private func handleUpGesture(translation: CGFloat, phase: NSEvent.Phase) {
-        guard vm.notchState == .open && !vm.isHoveringCalendar else { return }
+        let scrollsContent = isScrollingContent || vm.isHoveringCalendar
+        isScrollingContent = scrollsContent && phase != .ended
+        guard vm.notchState == .open else { return }
+        guard !scrollsContent else {
+            if phase == .ended {
+                withAnimation(animationSpring) { gestureProgress = .zero }
+            }
+            return
+        }
 
         withAnimation(animationSpring) {
             gestureProgress = (translation / Defaults[.gestureSensitivity]) * -20

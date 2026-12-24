@@ -42,6 +42,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Prayer") {
                     Label("Prayer", systemImage: "moon.stars")
                 }
+                NavigationLink(value: "Worship") {
+                    Label("Worship", systemImage: "checklist")
+                }
                 NavigationLink(value: "HUD") {
                     Label("HUDs", systemImage: "dial.medium.fill")
                 }
@@ -84,6 +87,8 @@ struct SettingsView: View {
                     CalendarSettings()
                 case "Prayer":
                     PrayerSettingsView()
+                case "Worship":
+                    WorshipSettingsView()
                 case "HUD":
                     HUD()
                 case "Battery":
@@ -871,6 +876,7 @@ struct About: View {
                 Section {
                     Link("Based on Boring Notch", destination: URL(string: "https://github.com/TheBoredTeam/boring.notch")!)
                     Link("GPL-3.0 License", destination: URL(string: "https://www.gnu.org/licenses/gpl-3.0.html")!)
+                    Link("Quran text from the Tanzil Project", destination: URL(string: "https://tanzil.net")!)
                     Button("Credits and third-party licenses", action: ThirdPartyLicenses.open)
                         .buttonStyle(.link)
                 }

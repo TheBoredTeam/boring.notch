@@ -2,10 +2,12 @@ import SakinaKit
 import SwiftUI
 
 struct PrayerTabView: View {
+    private let services: WorshipServices
     @State private var model: PrayerViewModel
 
-    init(model: PrayerViewModel? = nil) {
-        _model = State(initialValue: model ?? PrayerViewModel())
+    init(services: WorshipServices) {
+        self.services = services
+        _model = State(initialValue: PrayerViewModel(services: services))
     }
 
     var body: some View {
@@ -33,17 +35,10 @@ struct PrayerTabView: View {
     }
 
     private func message(_ title: LocalizedStringKey) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: "moon.stars.fill")
-                .font(.title2)
-                .foregroundStyle(Color.prayerGold)
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(.white)
-            Button("Open Prayer Settings") {
-                SettingsNavigation.shared.showPrayerSettings()
-            }
-        }
+        PageMessage(
+            icon: "moon.stars.fill", title: title, button: "Open Prayer Settings",
+            action: SettingsNavigation.shared.showPrayerSettings
+        )
     }
 
     private func header(_ day: PrayerViewModel.Day) -> some View {
@@ -52,9 +47,13 @@ struct PrayerTabView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
             Spacer()
-            Text("\(day.city) · \(day.method)")
-                .font(.system(size: 11))
-                .foregroundStyle(Color.prayerSecondary)
+            if services.store.isSaving(on: day.worshipDay) {
+                Text("\(day.city) · \(day.method)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.prayerSecondary)
+            } else {
+                NotSavingText()
+            }
         }
         .lineLimit(1)
     }
@@ -84,29 +83,81 @@ struct PrayerTabView: View {
     }
 
     private func times(_ day: PrayerViewModel.Day) -> some View {
-        HStack(spacing: 4) {
+        let marked = services.store.summary(of: day.worshipDay).prayers
+        return HStack(spacing: 4) {
             ForEach(day.rows) { row in
-                VStack(spacing: 1) {
-                    Text(row.prayer.title)
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(row.isCurrent ? Color.prayerGreen : Color.prayerSecondary)
-                    Text(row.time)
-                        .font(.system(size: 13))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
+                let isMarked = marked.contains(row.prayer)
+                if row.isOpen {
+                    Button {
+                        services.toggle(row.prayer, on: day.worshipDay)
+                    } label: {
+                        cell(row, isMarked: isMarked)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(isMarked ? "Marked" : "Not marked")
+                    .accessibilityAddTraits(row.isCurrent ? .isSelected : [])
+                } else {
+                    let closedCell = cell(row, isMarked: isMarked ? true : nil)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(row.isCurrent ? .isSelected : [])
+                    if isMarked {
+                        closedCell.accessibilityValue("Marked")
+                    } else {
+                        closedCell
+                    }
                 }
-                .lineLimit(1)
-                .opacity(row.prayer == .sunrise ? 0.5 : 1)
-                .padding(.vertical, 5)
-                .frame(maxWidth: .infinity)
-                .background(
-                    row.isCurrent ? Color.prayerCurrent : .clear,
-                    in: RoundedRectangle(cornerRadius: 9)
-                )
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(row.isCurrent ? .isSelected : [])
             }
         }
+    }
+
+    private func cell(_ row: PrayerViewModel.Row, isMarked: Bool?) -> some View {
+        VStack(spacing: 1) {
+            HStack(spacing: 4) {
+                if let isMarked {
+                    MarkCircle(isMarked: isMarked)
+                }
+                Text(row.prayer.title)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(row.isCurrent ? Color.prayerGreen : Color.prayerSecondary)
+            }
+            .frame(height: MarkCircle.size)
+            Text(row.time)
+                .font(.system(size: 13))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+        }
+        .lineLimit(1)
+        .opacity(row.prayer == .sunrise ? 0.5 : 1)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity)
+        .background(
+            row.isCurrent ? Color.prayerCurrent : .clear,
+            in: RoundedRectangle(cornerRadius: 9)
+        )
+        .contentShape(Rectangle())
+    }
+}
+
+struct MarkCircle: View {
+    static let size: CGFloat = 14
+
+    let isMarked: Bool
+
+    var body: some View {
+        ZStack {
+            if isMarked {
+                Circle()
+                    .fill(Color.prayerGreen)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 7.5, weight: .bold))
+                    .foregroundStyle(.black)
+            } else {
+                Circle()
+                    .strokeBorder(Color.prayerSecondary.opacity(0.75), lineWidth: 1.4)
+            }
+        }
+        .frame(width: Self.size, height: Self.size)
+        .accessibilityHidden(true)
     }
 }
 

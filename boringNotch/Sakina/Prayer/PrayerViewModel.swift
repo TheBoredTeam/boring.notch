@@ -10,11 +10,13 @@ final class PrayerViewModel {
         let prayer: SakinaPrayer
         let time: String
         let isCurrent: Bool
+        let isOpen: Bool
 
         var id: SakinaPrayer { prayer }
     }
 
     struct Day: Equatable {
+        let worshipDay: WorshipDay
         let hijriDate: String
         let city: String
         let method: String
@@ -38,20 +40,18 @@ final class PrayerViewModel {
     private(set) var state = State.needsCity
     private(set) var countdown = ""
 
+    @ObservationIgnored private let services: WorshipServices
     @ObservationIgnored private var inputs: Inputs?
     @ObservationIgnored private var validity: Range<Date>?
 
-    init() {
-        refresh(at: .now)
-    }
-
-    init(configuration: PrayerConfiguration?, now: Date) {
-        update(for: Inputs(configuration: configuration, hijriDayOffset: 0, region: .current), at: now)
+    init(services: WorshipServices) {
+        self.services = services
+        refresh(at: services.currentDate())
     }
 
     func run() async {
         while !Task.isCancelled {
-            let now = Date.now
+            let now = services.currentDate()
             refresh(at: now)
             let fraction = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)
             try? await Task.sleep(for: .seconds(1 - fraction))
@@ -61,7 +61,7 @@ final class PrayerViewModel {
     private func refresh(at now: Date) {
         update(
             for: Inputs(
-                configuration: .current,
+                configuration: services.configuration,
                 hijriDayOffset: Defaults[.hijriDayOffset],
                 region: .current
             ),
@@ -86,26 +86,24 @@ final class PrayerViewModel {
             return
         }
 
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = configuration.timeZone
-        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
-            ?? now.addingTimeInterval(60)
-
+        let clock = services.clock
         let scheduler = configuration.scheduler
-        guard let next = scheduler.next(after: now) else {
-            validity = now..<max(now, midnight)
+        let change = clock.nextChange(after: now)
+        guard let next = scheduler.next(after: now), let day = clock.times(at: now) else {
+            validity = now..<change
             state = .unavailable
             return
         }
 
         let text = configuration.timeText
-        let times = scheduler.today(at: now).times
         let active = scheduler.active(at: now)
-        let changes = [next.time, midnight, times[.sunrise]].compactMap { $0 }.filter { $0 > now }
-        validity = now..<(changes.min() ?? next.time)
+        let openPrayers = clock.openPrayers(at: now)
+        let sunrise = day.times[.sunrise].flatMap { $0 > now ? $0 : nil }
+        validity = now..<min(change, sunrise ?? change)
         state = .ready(Day(
+            worshipDay: clock.day(at: now),
             hijriDate: HijriDate.string(
-                for: now,
+                for: noon(of: day.day, in: configuration.timeZone) ?? now,
                 timeZone: configuration.timeZone,
                 locale: text.locale,
                 dayOffset: inputs.hijriDayOffset
@@ -117,10 +115,17 @@ final class PrayerViewModel {
             rows: SakinaPrayer.allCases.map { prayer in
                 Row(
                     prayer: prayer,
-                    time: times[prayer].map(text.shortTime) ?? "–",
-                    isCurrent: prayer == active
+                    time: day.times[prayer].map(text.shortTime) ?? "–",
+                    isCurrent: prayer == active,
+                    isOpen: openPrayers.contains(prayer)
                 )
             }
         ))
+    }
+
+    private func noon(of day: DateComponents, in timeZone: TimeZone) -> Date? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12))
     }
 }

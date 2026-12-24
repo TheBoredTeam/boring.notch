@@ -32,5 +32,6 @@ enum PrayerServices {
     static func start() {
         PrayerLocationProvider.shared.start()
         AdhanController.shared.start()
+        DhikrReminder.shared.start()
     }
 }

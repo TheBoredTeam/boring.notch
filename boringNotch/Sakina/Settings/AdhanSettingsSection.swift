@@ -45,7 +45,7 @@ struct AdhanSettingsSection: View {
                     controller.stopSoundTest()
                 }
             }
-            LabeledContent("Test sound") {
+            LabeledContent("Adhan for other prayers") {
                 AdhanTestButton(recording: .standard)
             }
             LaunchAtLogin.Toggle {

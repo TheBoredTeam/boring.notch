@@ -9,7 +9,7 @@ written when the phase before them is done, against the code as it is then.
 | Phase | Plan | NotchAR features covered |
 |---|---|---|
 | 1 | Foundation + prayer core (`2026-12-22-sakina-phase1-foundation-prayer.md`) | 7 (prayer times), 12 (Hijri only), 14 (adhan alert) |
-| 2 | Worship: adhkar, tasbeeh, dhikr reminder, wird, fard/sunnah/Duha marks, custom adhkar | 7, 11 (tasbeeh), 15, 21 |
+| 2 | Worship: adhkar, tasbeeh, dhikr reminder, wird, fard/sunnah/Duha marks, custom adhkar (`2026-12-24-sakina-phase2-worship.md`) | 7, 11 (tasbeeh), 15, 21 |
 | 3 | Quran radio + verses/lyrics alongside playback | 1, 8 |
 | 4 | Notch slot arbiter (priority engine for the closed notch) + productivity: timed tasks + start alert, focus (Pomodoro/timer/stopwatch/goal), habits + charts + streaks, daily history, Today view | 4, 5, 6, 9, 10, 19, 20 |
 | 5 | Utilities: clipboard + link cleaning, system monitor, keep-awake, one-tap shortcuts, selective alerts | 11, 14, 17, 18 |

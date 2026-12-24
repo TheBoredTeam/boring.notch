@@ -30,9 +30,28 @@ public struct PrayerTimeText: Sendable {
         ))
     }
 
+    public func hour(_ hour: Int) -> String {
+        let style = Date.FormatStyle(locale: locale, timeZone: .gmt)
+        let date = Date(timeIntervalSinceReferenceDate: TimeInterval(hour * 60 * 60))
+        return date.formatted(
+            usesTwelveHours ? style.hour(.defaultDigits(amPM: .abbreviated)) : style.hour().minute()
+        )
+    }
+
     public func countdown(_ interval: TimeInterval) -> String {
         Duration.seconds(max(0, interval.rounded(.up)))
             .formatted(.time(pattern: .hourMinuteSecond(padHourToLength: 2)).locale(locale))
+    }
+
+    public func number(_ value: Int) -> String {
+        value.formatted(.number.grouping(.never).locale(locale))
+    }
+
+    public func digits(in text: String) -> String {
+        text.map { character in
+            character.isASCII ? character.wholeNumberValue.map(number) ?? String(character) : String(character)
+        }
+        .joined()
     }
 
     private static func usesArabic(_ region: Locale.Region?) -> Bool {

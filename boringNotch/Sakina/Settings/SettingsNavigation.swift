@@ -7,7 +7,15 @@ final class SettingsNavigation: ObservableObject {
     @Published var selectedTab = "General"
 
     func showPrayerSettings() {
-        selectedTab = "Prayer"
+        show("Prayer")
+    }
+
+    func showWorshipSettings() {
+        show("Worship")
+    }
+
+    private func show(_ tab: String) {
+        selectedTab = tab
         SettingsWindowController.shared.showWindow()
     }
 }

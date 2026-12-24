@@ -15,8 +15,8 @@ public enum PrayerAlert: Equatable, Sendable {
 public struct PrayerAlertPlanner: Sendable {
     public static let adhanTolerance: TimeInterval = 60
     public static let noticeWindow: TimeInterval = 24 * 60 * 60
+    public static let wakeTolerance: TimeInterval = 5
 
-    private static let wakeTolerance: TimeInterval = 5
     private static let samePrayerWindow: TimeInterval = 12 * 60 * 60
     private static let samePlaceDistance: Double = 100
     private static let rememberedAlerts = 16

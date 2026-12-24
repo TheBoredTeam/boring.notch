@@ -218,6 +218,9 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     }
 
     private func updateNotch() {
+        if queue.current != nil {
+            DhikrReminder.shared.hide()
+        }
         BoringViewCoordinator.shared.setAdhanShowing(queue.current != nil)
     }
 

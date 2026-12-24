@@ -47,7 +47,12 @@ public struct PrayerScheduler: Sendable {
     }
 
     public func today(at now: Date) -> DayPrayerTimes {
-        times(on: noon(of: now))
+        times(onDayOf: now)
+    }
+
+    public func times(onDayOf date: Date, addingDays offset: Int = 0) -> DayPrayerTimes {
+        let start = noon(of: date)
+        return times(on: calendar.date(byAdding: .day, value: offset, to: start) ?? start)
     }
 
     private var timeZone: TimeZone? {

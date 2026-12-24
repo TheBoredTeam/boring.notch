@@ -15,6 +15,7 @@ final class FullscreenMediaDetector: ObservableObject {
     static let shared = FullscreenMediaDetector()
     
     @Published var fullscreenStatus: [String: Bool] = [:]
+    @Published private(set) var fullscreenScreens: Set<String> = []
     
     private var monitorTask: Task<Void, Never>?
     
@@ -51,6 +52,7 @@ final class FullscreenMediaDetector: ObservableObject {
         }
         
         self.fullscreenStatus = newStatus
+        fullscreenScreens = Set(spaces.compactMap(\.screenUUID))
     }
 }
 

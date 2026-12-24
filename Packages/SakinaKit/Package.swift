@@ -13,7 +13,8 @@ let package = Package(
     targets: [
         .target(
             name: "SakinaKit",
-            dependencies: [.product(name: "Adhan", package: "adhan-swift")]
+            dependencies: [.product(name: "Adhan", package: "adhan-swift")],
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "SakinaKitTests",

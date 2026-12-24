@@ -36,6 +36,11 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         - DynamicNotchKit, Copyright (c) 2025 Kai Azim
         - NotchDrop Copyright (c) 2024 Lakr Aream
         - adhan-swift, Copyright (c) 2016 Batoul Apps
+        - HisnElMuslim, Copyright (c) 2021 Abdellah SELLAM
+          (the adhkar texts, https://github.com/asellam/HisnElMuslim)
+        - Morning-And-Evening-Adhkar-DB, Copyright (c) 2024 Seen Arabic
+          (used to check the adhkar texts,
+          https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB)
 -----------------------------------------------------------------------------
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -482,3 +487,165 @@ License:  Creative Commons Attribution 3.0 Unported, as marked on YouTube
           https://creativecommons.org/licenses/by/3.0/
 Changes:  audio extracted from the video, trimmed at the end, volume lowered,
           faded at both ends, converted to mono MP3
+
+-----------------------------------------------------------------------------
+                Creative Commons Attribution 3.0 Unported
+        applies to:
+        - Quran passages in
+          Packages/SakinaKit/Sources/SakinaKit/Resources/adhkar.json
+        - Packages/SakinaKit/Sources/SakinaKit/Resources/quran-pages.json
+-----------------------------------------------------------------------------
+
+Quran passages (2:255, 112, 113 and 114)
+Title:    Tanzil Quran Text (Simple, Version 1.1)
+Author:   Tanzil Project
+Source:   https://tanzil.net
+License:  Creative Commons Attribution 3.0 Unported
+          https://creativecommons.org/licenses/by/3.0/
+Changes:  none to the text; only these passages are included
+
+# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK
+#====================================================================
+#
+#  Tanzil Quran Text (Simple, Version 1.1)
+#  Copyright (C) 2007-2026 Tanzil Project
+#  License: Creative Commons Attribution 3.0
+#
+#  This copy of the Quran text is carefully produced, highly 
+#  verified and continuously monitored by a group of specialists 
+#  at Tanzil Project.
+#
+#  TERMS OF USE:
+#
+#  - Permission is granted to copy and distribute verbatim copies 
+#    of this text, but CHANGING IT IS NOT ALLOWED.
+#
+#  - This Quran text can be used in any website or application, 
+#    provided that its source (Tanzil Project) is clearly indicated, 
+#    and a link is made to tanzil.net to enable users to keep
+#    track of changes.
+#
+#  - This copyright notice shall be included in all verbatim copies 
+#    of the text, and shall be reproduced appropriately in all files 
+#    derived from or containing substantial portion of this text.
+#
+#  Please check updates at: http://tanzil.net/updates/
+#
+#====================================================================
+
+quran-pages.json
+Title:    Quran Metadata (ver 1.0)
+Author:   Tanzil Project, Copyright (C) 2008-2009 Tanzil.info
+Source:   https://tanzil.net/res/text/metadata/quran-data.js
+License:  Creative Commons Attribution 3.0 Unported
+          https://creativecommons.org/licenses/by/3.0/
+Changes:  converted to JSON; only the surah names and the first surah of each
+          page are included
+
+-----------------------------------------------------------------------------
+                SIL Open Font License, Version 1.1
+        applies to:
+        - IBM Plex Sans Arabic, Copyright © 2017 IBM Corp.
+          (Packages/SakinaKit/Sources/SakinaKit/Resources/IBMPlexSansArabic-Regular.ttf)
+-----------------------------------------------------------------------------
+
+Title:    IBM Plex Sans Arabic, Regular
+Author:   IBM Corp.
+Source:   https://github.com/google/fonts/tree/702964cf46bd1bf33d0745d24bbaac33edf8b8af/ofl/ibmplexsansarabic
+License:  SIL Open Font License, Version 1.1
+          https://openfontlicense.org
+Changes:  none
+
+Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
