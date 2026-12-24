@@ -84,7 +84,7 @@ final class AdhkarReadingTests {
 
     @Test func aFullStepMovesOn() throws {
         let morning = try place(.morning, .dhuhr)
-        #expect(count("morning-1-opening", at: morning))
+        #expect(count("morning-2-kursi", at: morning))
         #expect(session(morning).index == 0)
         reading.moveOn(at: morning, in: store)
         #expect(session(morning).index == 1)
@@ -101,15 +101,14 @@ final class AdhkarReadingTests {
 
     @Test func leavingTheStepDuringThePauseCancelsTheMove() throws {
         let morning = try place(.morning, .dhuhr)
-        reading.forward(at: morning, in: store)
         let filled = count("morning-2-kursi", at: morning)
         #expect(filled)
-        reading.back(at: morning, in: store)
-        reading.moveOn(at: morning, in: store)
-        #expect(session(morning).index == 0)
         reading.forward(at: morning, in: store)
         reading.moveOn(at: morning, in: store)
         #expect(session(morning).index == 1)
+        reading.back(at: morning, in: store)
+        reading.moveOn(at: morning, in: store)
+        #expect(session(morning).index == 0)
     }
 
     @Test func aNewPrayerDuringThePauseCancelsTheMove() throws {
@@ -149,7 +148,7 @@ final class AdhkarReadingTests {
         while !count(last, at: morning) {}
         reading.back(at: morning, in: store)
         #expect(!reading.isFinished(at: morning, in: store))
-        #expect(session(morning).index == 24)
+        #expect(session(morning).index == 23)
         reading.forward(at: morning, in: store)
         #expect(session(morning).current?.id == last)
         #expect(!reading.isFinished(at: morning, in: store))
@@ -160,7 +159,7 @@ final class AdhkarReadingTests {
     @Test func forwardStopsAtTheLastStepOfAnUnfinishedSet() throws {
         let morning = try place(.morning, .dhuhr)
         for _ in 1...40 { reading.forward(at: morning, in: store) }
-        #expect(session(morning).index == 25)
+        #expect(session(morning).index == 24)
         #expect(!reading.isFinished(at: morning, in: store))
     }
 

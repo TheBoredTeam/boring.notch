@@ -95,7 +95,10 @@ def small_plan():
         "CHOICES": (),
         "CHANGES": ("تقسيم [[afterPrayer-1-salam]]",),
         "UNUSED_ERRORS": (),
-        "UNUSUAL_SURAH_NAMES": (),
+        "REMOVED": (),
+        "VOWELS": {},
+        "SOURCES": {},
+        "SURAH_NAMES": {},
     }
 
 
@@ -349,6 +352,30 @@ class SecondCopy(unittest.TestCase):
         self.assertEqual(len(bc.compare("سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "سُبْحَانَ اللَّهِ").letters), 1)
 
 
+class Decisions(unittest.TestCase):
+    def test_only_the_vowels_change(self):
+        text = "خَلَقْتَنِي وَأَنَا عَبْدُك، وَأَنَا"
+        self.assertEqual(bc.revowel(text, "عَبْدُك،", "عَبْدُكَ،"), "خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا")
+
+    def test_a_changed_letter_is_refused(self):
+        with self.assertRaisesRegex(bc.ContentError, "more than vowels"):
+            bc.revowel("بِسْمِ اللَّهِ الذِي", "الذِي", "الَّتِي")
+
+    def test_a_word_that_is_missing_or_repeated_is_refused(self):
+        for text in ("بِسْمِ اللَّهِ", "الذِي الذِي"):
+            with self.assertRaisesRegex(bc.ContentError, "once"):
+                bc.revowel(text, "الذِي", "الَّذِي")
+
+    def test_a_decision_on_an_unknown_step_is_refused(self):
+        with mock.patch.object(bc, "REMOVED", ("morning-99-none",)):
+            with self.assertRaisesRegex(bc.ContentError, "unknown steps"):
+                bc.with_decisions({}, {})
+
+    def test_a_surah_to_respell_must_be_in_the_file(self):
+        with self.assertRaisesRegex(bc.ContentError, "not in the file"):
+            bc.usual_names([{"ar": "الفاتحة", "en": "Al-Faatiha"}])
+
+
 class QuranPages(unittest.TestCase):
     def test_the_sentinel_after_the_last_page_is_dropped(self):
         surahs, pages = bc.parse_quran_data(quran_data_source([("ا", "A'a")] * 114, [1] * 603 + [112, 115]))
@@ -414,9 +441,11 @@ class CommittedPage(unittest.TestCase):
     def test_the_general_approval_leaves_out_the_points_only_the_book_settles(self):
         self.assertEqual([n for n, p in enumerate(bc.DECISIONS + bc.CHOICES, start=1) if p.question], [4, 5, 8])
         intro = self.part("<h1>", "<nav>")
-        self.assertIn("«موافق على كل الاقتراحات» لا تشمل النقاط 4 و5 و8", intro)
-        for number in (4, 5, 8):
-            self.assertIn("السؤال", self.part(f'id="p{number}"', "</article>"))
+        self.assertIn("إلا النقاط 4 و5 و8", intro)
+        for number in range(1, 17):
+            card = self.part(f'id="p{number}"', "</article>")
+            self.assertEqual("السؤال، وجوابه" in card, number in bc.OPEN_POINTS)
+            self.assertEqual("مفتوحة، تنتظر" in card, number in bc.OPEN_POINTS)
 
     def test_every_step_without_a_second_copy_is_in_point_4(self):
         point = self.part('id="p4"', "</article>")
@@ -445,14 +474,20 @@ class CommittedPage(unittest.TestCase):
         for note in ("بعد السلام من صلاة الفجر", "وأبو موقوف 4/ 321", "و«انظر…»"):
             self.assertIn(note, changes)
 
-    def test_both_vowels_of_point_2_are_marked(self):
+    def test_both_vowels_of_point_2_are_corrected(self):
         step = nfc(self.part('id="evening-4-mulk"', "<dl"))
-        self.assertIn(nfc("<mark>وَشَرَّ</mark>"), step)
-        self.assertIn(nfc("<mark>رَبَّ</mark>"), step)
+        self.assertIn(nfc("وَشَرِّ مَا بَعْدَهَا"), step)
+        self.assertIn(nfc("رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ"), step)
+        self.assertNotIn(nfc("وَشَرَّ"), step)
+        self.assertNotIn(nfc("رَبَّ"), step)
+
+    def test_the_removed_opening_is_nowhere(self):
+        self.assertNotIn('id="morning-1-opening"', self.page)
+        self.assertNotIn("#morning-1-opening", self.page)
 
     def test_the_page_counts_and_numbers_steps_one_way(self):
         self.assertIn("14 خطوة من 8 أذكار", self.page)
-        self.assertIn("26 خطوة من 24 ذكرًا", self.page)
+        self.assertIn("25 خطوة من 23 ذكرًا", self.page)
         self.assertNotRegex(self.page, r"رقم 4 في|ذكر المساء رقم|الذكر \d")
         self.assertNotIn("[[", self.page)
 
@@ -547,7 +582,7 @@ class WholeBuild(unittest.TestCase):
     def test_the_sets_have_the_planned_sizes(self):
         path = "Packages/SakinaKit/Sources/SakinaKit/Resources/adhkar.json"
         sets = json.loads(self.build("1")[path])["sets"]
-        self.assertEqual({k: len(v) for k, v in sets.items()}, {"morning": 26, "evening": 24, "afterPrayer": 14})
+        self.assertEqual({k: len(v) for k, v in sets.items()}, {"morning": 25, "evening": 23, "afterPrayer": 14})
 
 
 if __name__ == "__main__":

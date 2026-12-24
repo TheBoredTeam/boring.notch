@@ -11,7 +11,7 @@ import json
 import re
 import sys
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 PINNED = {
@@ -34,7 +34,8 @@ REVIEW_PATH = "docs/content-review/2026-12-adhkar.html"
 HISN_NOTICE = "Adhkar: https://github.com/asellam/HisnElMuslim, Copyright (c) 2021 Abdellah SELLAM, MIT License"
 METADATA_NOTICE = (
     "Quran Metadata (ver 1.0), Copyright (C) 2008-2009 Tanzil.info, "
-    "License: Creative Commons Attribution 3.0, https://tanzil.net"
+    "License: Creative Commons Attribution 3.0, https://tanzil.net. "
+    "Sakina respells six surah names for display."
 )
 
 QURAN_PAGE_COUNT = 604
@@ -465,13 +466,35 @@ CHOICES = (
     ),
 )
 
+OPEN_POINTS = (4, 5, 8)
+REMOVED = ("morning-1-opening", "evening-1-opening")
+VOWELS = {
+    "evening-4-mulk": (
+        ("وَشَرَّ مَا بَعْدَهَا", "وَشَرِّ مَا بَعْدَهَا"),
+        ("رَبَّ أَعُوذُ بِكَ مِنْ عَذَابٍ", "رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ"),
+    ),
+    "morning-6-sayyid-istighfar": (("عَبْدُك،", "عَبْدُكَ،"),),
+    "evening-6-sayyid-istighfar": (("عَبْدُك،", "عَبْدُكَ،"),),
+    "morning-9-afini": (("إِلَه إِلَّا", "إِلَهَ إِلَّا"),),
+    "evening-9-afini": (("إِلَه إِلَّا", "إِلَهَ إِلَّا"),),
+    "morning-13-bismillah": (("الذِي", "الَّذِي"),),
+    "evening-13-bismillah": (("الذِي", "الَّذِي"),),
+    "afterPrayer-8-ilm-nafi": (("وعَمَلًا", "وَعَمَلًا"),),
+}
+SOURCES = {
+    step_id: "ابن السني برقم 71 وأبو داود 4/ 321" for step_id in ("morning-10-hasbi", "evening-10-hasbi")
+}
+
 NOTES = {
     step_id: "هذا آخر الآية 129 من سورة التوبة. بقي بإملاء الكتاب، ولم يُؤخذ من ملف تنزيل."
     for step_id in ("morning-10-hasbi", "evening-10-hasbi")
 }
 
 CHANGES = (
-    "تصحيح واحد في النص: «سُبْحَانَ اللَّهُ» صارت «سُبْحَانَ اللَّهِ» في [[afterPrayer-4-subhanallah]].",
+    "حُذفت جملة الافتتاح «الحمد لله وحده…» من أول الصباح والمساء (النقطة 1).",
+    "تصحيحات الحركات: «سُبْحَانَ اللَّهُ» صارت «سُبْحَانَ اللَّهِ» في [[afterPrayer-4-subhanallah]] (النقطة 4)،"
+    " و«وَشَرَّ» و«رَبَّ» صارتا «وَشَرِّ» و«رَبِّ» في [[evening-4-mulk]] (النقطة 2)،"
+    " واكتملت حركات «عَبْدُكَ» و«إِلَهَ» و«الَّذِي» و«وَعَمَلًا» (النقطة 3).",
     "تقسيم: السور الثلاث في المجموعات الثلاث، والاستغفار مع «اللهم أنت السلام» في [[afterPrayer-1-istighfar]]"
     " و[[afterPrayer-1-salam]]، والتسبيح من [[afterPrayer-4-subhanallah]] إلى [[afterPrayer-4-tahlil]]."
     " كل جزء صار خطوة لها عددها.",
@@ -480,7 +503,8 @@ CHANGES = (
     " أو شرطًا للظهور («بعد صلاة المغرب والصبح» و«بعد السلام من صلاة الفجر»).",
     "القرآن: آية الكرسي والسور الثلاث من ملف تنزيل كما هي، والبسملة مع الآية الأولى كما في الملف.",
     "المصدر: بقيت أسماء الكتب وأرقامها، وبقي الفضل والحكم على الحديث و«انظر…» في هذه الصفحة فقط.",
-    "جزء ناقص من مصدر [[morning-10-hasbi]] و[[evening-10-hasbi]] لم يُكتب: «وأبو موقوف 4/ 321».",
+    "«وأبو موقوف 4/ 321» في مصدر [[morning-10-hasbi]] و[[evening-10-hasbi]] صارت «وأبو داود 4/ 321» (النقطة 6).",
+    "ستة أسماء سور كُتبت بالإملاء المعتاد بدل إملاء ملف تنزيل (النقطة 15).",
     "مسافة ناقصة في نسخة الكتاب بعد «موارد» أُضيفت في مصدر [[morning-8-nimah]] و[[evening-8-nimah]].",
 )
 UNUSED_ERRORS = (
@@ -488,7 +512,14 @@ UNUSED_ERRORS = (
     "في كلام الكتاب عن [[afterPrayer-6-kursi]] مكتوب «وصححه الجامع»، ويبدو أن كلمات سقطت منه.",
 )
 
-UNUSUAL_SURAH_NAMES = ("ابراهيم", "سبإ", "الانسان", "النبإ", "الإنفطار", "الإنشقاق")
+SURAH_NAMES = {
+    "ابراهيم": "إبراهيم",
+    "سبإ": "سبأ",
+    "الانسان": "الإنسان",
+    "النبإ": "النبأ",
+    "الإنفطار": "الانفطار",
+    "الإنشقاق": "الانشقاق",
+}
 
 LETTER_NAMES = {
     "ء": "الهمزة", "آ": "الألف", "أ": "الألف", "ؤ": "الواو", "إ": "الألف", "ئ": "الياء", "ا": "الألف",
@@ -592,10 +623,23 @@ def drop_prefix(text: str, prefix: str) -> str:
     return text.removeprefix(prefix)
 
 
+def shadda_first(text: str) -> str:
+    return re.sub(f"([\u064b-\u0650]){SHADDA}", rf"{SHADDA}\1", nfc(text))
+
+
 def correct(text: str, wrong: str, right: str) -> str:
     if nfc(text) != nfc(wrong):
         raise ContentError(f"expected {wrong} to correct, found {text}")
-    return re.sub(f"([\u064b-\u0650]){SHADDA}", rf"{SHADDA}\1", nfc(right))
+    return shadda_first(right)
+
+
+def revowel(text: str, wrong: str, right: str) -> str:
+    old, new = shadda_first(wrong), shadda_first(right)
+    if skeleton(old) != skeleton(new):
+        raise ContentError(f"«{wrong}» and «{right}» differ in more than vowels")
+    if text.count(old) != 1:
+        raise ContentError(f"expected «{wrong}» once in: {text}")
+    return text.replace(old, new)
 
 
 def spelling_changes(book: str, tanzil: str) -> tuple[str, ...]:
@@ -852,6 +896,46 @@ def check(content: dict[str, list[BookEntry]], second: dict[int, dict]) -> None:
                 raise ContentError(f"«{point.title}» marks «{word}», which is not in {step_id}")
 
 
+def approved_step(step: Step, second_text: str | None) -> Step:
+    piece, source = step.piece, step.source
+    for wrong, right in VOWELS.get(step.id, ()):
+        note = f"صُححت الحركات بموافقتك: «{wrong.strip('،')}» صارت «{right.strip('،')}»."
+        piece = replace(piece, text=revowel(piece.text, wrong, right), changes=(*piece.changes, note))
+    if step.id in SOURCES:
+        source = source_pair((SOURCES[step.id],), SOURCES[step.id])
+    comparison = compare(piece.text, second_text) if second_text is not None else None
+    return Step(step.id, piece, source, comparison)
+
+
+def with_decisions(content: dict[str, list[BookEntry]], second: dict[int, dict]) -> dict[str, list[BookEntry]]:
+    step_ids = {step.id for entries in content.values() for entry in entries for step in entry.steps}
+    unknown = {*REMOVED, *VOWELS, *SOURCES} - step_ids
+    if unknown:
+        raise ContentError(f"decisions name unknown steps: {unknown}")
+    if set(REMOVED) & set(REMINDERS):
+        raise ContentError("a removed step is a reminder phrase")
+    result = {}
+    for chapter in CHAPTERS:
+        entries = []
+        for entry, listed in zip(content[chapter.set_id], chapter.entries, strict=True):
+            steps = tuple(
+                approved_step(step, second[order]["content"] if order else None)
+                for step, order in zip(entry.steps, listed.second, strict=True)
+                if step.id not in REMOVED
+            )
+            if steps:
+                entries.append(replace(entry, steps=steps))
+        result[chapter.set_id] = entries
+    return result
+
+
+def usual_names(surahs: list[dict[str, str]]) -> list[dict[str, str]]:
+    missing = set(SURAH_NAMES) - {name["ar"] for name in surahs}
+    if missing:
+        raise ContentError(f"surahs to respell are not in the file: {missing}")
+    return [{**name, "ar": SURAH_NAMES.get(name["ar"], name["ar"])} for name in surahs]
+
+
 def to_json(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2) + "\n"
 
@@ -966,7 +1050,10 @@ def counted_adhkar(count: int) -> str:
 
 
 def point_card(number: int, point: Point, kind: str, labels: dict[str, str]) -> str:
-    links = "".join(f'<a href="#{step_id}">{labels[step_id]}</a>' for step_id in point.steps)
+    links = "".join(f'<a href="#{step_id}">{labels[step_id]}</a>' for step_id in point.steps if step_id in labels)
+    is_open = number in OPEN_POINTS
+    before = "الموجود في التطبيق الآن" if is_open else "الموجود قبل قرارك"
+    answer = "مفتوحة، تنتظر الكتاب المطبوع." if is_open else "موافق على الاقتراح، ونُفّذ."
     question = ""
     if point.question:
         question = (
@@ -975,9 +1062,9 @@ def point_card(number: int, point: Point, kind: str, labels: dict[str, str]) -> 
     where = f'<div class="where">{links}</div>' if links else ""
     return (
         f'<article class="card {kind}" id="p{number}"><h3>{number}. {linked(point.title, labels)}</h3><dl>'
-        f"<dt>الموجود في التطبيق الآن</dt><dd>{linked(point.now, labels)}</dd>"
+        f"<dt>{before}</dt><dd>{linked(point.now, labels)}</dd>"
         f"<dt>السبب</dt><dd>{linked(point.why, labels)}</dd>"
-        f'<dt>اقتراحي</dt><dd class="proposal">{linked(point.proposal, labels)}</dd>{question}</dl>{where}</article>'
+        f'<dt>اقتراحي</dt><dd class="proposal">{linked(point.proposal, labels)}</dd>{question}<dt>القرار</dt><dd class="proposal">{answer}</dd></dl>{where}</article>'
     )
 
 
@@ -1080,7 +1167,7 @@ def review_html(content: dict[str, list[BookEntry]], surahs: list[dict[str, str]
                 position += 1
         sections.append(
             f'<h2 id="{set_id}">{titles[set_id]}</h2>'
-            f'<p class="soft">{totals[set_id]} خطوة من {counted_adhkar(len(entries))} في الكتاب.</p>{"".join(cards)}'
+            f'<p class="soft">{totals[set_id]} خطوة من {counted_adhkar(len(entries))}.</p>{"".join(cards)}'
         )
     decisions = "".join(point_card(n, p, "point", labels) for n, p in enumerate(DECISIONS, start=1))
     choices = "".join(point_card(n, p, "choice", labels) for n, p in enumerate(CHOICES, start=len(DECISIONS) + 1))
@@ -1091,7 +1178,7 @@ def review_html(content: dict[str, list[BookEntry]], surahs: list[dict[str, str]
     )
     tasbeeh = "".join(f'<li><span class="phrase">{escaped(text)}</span></li>' for text in TASBEEH)
     names = "".join(f'<li>{escaped(name["ar"])} <span class="ltr soft">{escaped(name["en"])}</span></li>' for name in surahs)
-    asked = " و".join(str(number) for number, point in enumerate(points, start=1) if point.question)
+    asked = " و".join(str(number) for number in OPEN_POINTS)
     compared = [step for set_id in ("morning", "evening") for entry in content[set_id] for step in entry.steps]
     same_letters = sum(not step.comparison.letters for step in compared if step.comparison)
     return f"""<!DOCTYPE html>
@@ -1108,15 +1195,15 @@ def review_html(content: dict[str, list[BookEntry]], surahs: list[dict[str, str]
 <main>
 <h1>مراجعة أذكار سكينة</h1>
 <p>هنا كل نص ديني سيظهر في التطبيق: {totals["morning"]} خطوة للصباح، و{totals["evening"]} للمساء، و{totals["afterPrayer"]} بعد الصلاة. لن يصدر التطبيق قبل موافقتك.</p>
-<p>ابدأ بالنقاط من 1 إلى {len(points)}، ثم قارن الخطوات بكتاب «حصن المسلم» المطبوع. المطبوع يجمع الصباح والمساء غالبًا في باب واحد ويذكر لفظ المساء في الهامش، وأرقام الخطوات هنا ترتيب التطبيق، لا أرقام الكتاب.</p>
-<p>رد برقم النقطة وقرارك. عبارة «موافق على كل الاقتراحات» لا تشمل النقاط {asked}: في كل منها سؤال لا يجيب عنه إلا الكتاب المطبوع، فأجب عنه وحده.</p>
-<nav><a href="#decisions">نقاط تحتاج قرارك</a><a href="#changes">ما تغيّر</a><a href="#morning">الصباح</a><a href="#evening">المساء</a><a href="#afterPrayer">بعد الصلاة</a><a href="#phrases">العبارات القصيرة</a><a href="#surahs">السور</a></nav>
+<p>وافقتَ يوم 24 ديسمبر 2026 على اقتراحات النقاط كلها من 1 إلى {len(points)}، إلا النقاط {asked}: في كل منها سؤال لا يجيب عنه إلا الكتاب المطبوع.</p>
+<p>الباقي عليك: أجب عن هذه الأسئلة برقم النقطة، وقارن الخطوات بكتاب «حصن المسلم» المطبوع. المطبوع يجمع الصباح والمساء غالبًا في باب واحد ويذكر لفظ المساء في الهامش، وأرقام الخطوات هنا ترتيب التطبيق، لا أرقام الكتاب.</p>
+<nav><a href="#decisions">النقاط والقرارات</a><a href="#changes">ما تغيّر</a><a href="#morning">الصباح</a><a href="#evening">المساء</a><a href="#afterPrayer">بعد الصلاة</a><a href="#phrases">العبارات القصيرة</a><a href="#surahs">السور</a></nav>
 
-<h2 id="decisions">نقاط تحتاج قرارك</h2>
-<p>في هذه النقاط خطأ محتمل أو أمر لم أستطع التحقق منه. ما يبدو خطأ متروك كما في نسخة الكتاب حتى تقرر، إلا كلمة صُححت (النقطة 4)، وجزءًا ناقصًا من مصدر لم يُكتب (النقطة 6)، ومسافة أُضيفت في مصدر آخر. وكل ما تغيّر عن الكتاب مجموع في قسم <a href="#changes">ما تغيّر عن نسخة الكتاب</a>.</p>
+<h2 id="decisions">النقاط والقرارات</h2>
+<p>في هذه النقاط خطأ محتمل أو أمر لم أستطع التحقق منه. وكل ما تغيّر عن الكتاب مجموع في قسم <a href="#changes">ما تغيّر عن نسخة الكتاب</a>.</p>
 {decisions}
-<h2 id="choices">اختيارات يمكنك تغييرها</h2>
-<p>هذه نفذتها بطريقة معينة، ولا أرى فيها خطأ.</p>
+<h2 id="choices">اختيارات</h2>
+<p>هذه نفذتها بطريقة معينة، ولا أرى فيها خطأ. يمكنك تغييرها في أي وقت.</p>
 {choices}
 <h2 id="changes">ما تغيّر عن نسخة الكتاب</h2>
 <ul>
@@ -1144,7 +1231,7 @@ def review_html(content: dict[str, list[BookEntry]], surahs: list[dict[str, str]
 <ul>
 <li>نسخة الكتاب: <a href="https://github.com/asellam/HisnElMuslim">HisnElMuslim</a>، كتبها عبد الله سلام من الكتاب المطبوع. رخصة MIT.</li>
 <li>النسخة الثانية، للمقارنة فقط: <a href="https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB">Morning-And-Evening-Adhkar-DB</a>. رخصة MIT.</li>
-<li>نص القرآن وأسماء السور وبدايات الصفحات: <a href="https://tanzil.net">مشروع تنزيل</a>. رخصة CC BY 3.0.</li>
+<li>نص القرآن وأسماء السور وبدايات الصفحات: <a href="https://tanzil.net">مشروع تنزيل</a>. رخصة CC BY 3.0. غيّرنا إملاء ستة أسماء سور للعرض.</li>
 </ul>
 <pre class="notice">{escaped(notice)}</pre>
 </main>
@@ -1159,11 +1246,10 @@ def build(texts: dict[str, str]) -> dict[str, str]:
     quran = parse_quran(texts["quran"])
     notice = quran_notice(texts["quran"])
     surahs, pages = parse_quran_data(texts["quran-data"])
-    missing = set(UNUSUAL_SURAH_NAMES) - {name["ar"] for name in surahs}
-    if missing:
-        raise ContentError(f"the review page names surahs that are not in the file: {missing}")
+    surahs = usual_names(surahs)
     content = {chapter.set_id: build_entries(chapter, book, second, quran) for chapter in CHAPTERS}
     check(content, second)
+    content = with_decisions(content, second)
     return {
         ADHKAR_PATH: adhkar_json(content, notice),
         PAGES_PATH: pages_json(surahs, pages),

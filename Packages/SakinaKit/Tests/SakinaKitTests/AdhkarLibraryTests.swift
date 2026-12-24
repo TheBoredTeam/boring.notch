@@ -27,7 +27,7 @@ struct AdhkarLibraryTests {
         text.unicodeScalars.map(\.value)
     }
 
-    @Test(arguments: [(AdhkarSetID.morning, 26), (.evening, 24)])
+    @Test(arguments: [(AdhkarSetID.morning, 25), (.evening, 23)])
     func setsAreComplete(set: AdhkarSetID, steps: Int) {
         #expect(AdhkarLibrary.steps(in: set, after: nil).count == steps)
         #expect(AdhkarLibrary.steps(in: set, after: .dhuhr).count == steps)
@@ -55,8 +55,8 @@ struct AdhkarLibraryTests {
             let source = try #require(step.source, "\(step.id)")
             #expect(!source.ar.isEmpty && !source.en.isEmpty, "\(step.id)")
         }
-        #expect(Set(allSteps.map(\.id)).count == 64)
-        #expect(allSteps.count == 64)
+        #expect(Set(allSteps.map(\.id)).count == 62)
+        #expect(allSteps.count == 62)
     }
 
     @Test(arguments: ["morning-8-nimah", "evening-8-nimah"])

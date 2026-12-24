@@ -41,7 +41,7 @@ The Prayer tab has four pages. Icons on its side switch between them, and the ta
 
 - The adhkar come from Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani, through [HisnElMuslim](https://github.com/asellam/HisnElMuslim) by Abdellah Sellam (MIT).
 - The morning and evening adhkar were compared with a second copy, [Morning-And-Evening-Adhkar-DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) by Seen Arabic (MIT). That copy does not have 8 of the 14 after-prayer adhkar, so those 8 were not compared.
-- In the adhkar, Ayat al-Kursi and the last three surahs of the Quran are identical to the text of the [Tanzil Project](https://tanzil.net) (CC BY 3.0). The surah names and page numbers are from Tanzil too.
+- In the adhkar, Ayat al-Kursi and the last three surahs of the Quran are identical to the text of the [Tanzil Project](https://tanzil.net) (CC BY 3.0). The surah names and page numbers are from Tanzil too, with six names respelled for display.
 - The adhkar are shown in the IBM Plex Sans Arabic font (OFL 1.1).
 - The adhkar are in Arabic in both languages of the app. There is no English translation yet, because the ones we found come from sites that do not state their terms of reuse. We will add one when we have permission.
 
