@@ -37,6 +37,10 @@ jobs:
         persist-credentials: false
     - name: Test the adhkar content
       run: python3 -m unittest discover -s tools/worship
+    - name: Test the release scripts
+      run: |
+        python3 -m unittest discover -s scripts/release/tests
+        python3 -m unittest discover -s .github/scripts/tests
     - name: Test SakinaKit
       run: swift test --package-path Packages/SakinaKit
     - # TODO: pin to immutable SHA

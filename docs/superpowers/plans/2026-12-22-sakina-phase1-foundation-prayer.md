@@ -219,6 +219,13 @@ Defaults (already in upstream), Core Location, AVFoundation.
 
 ### Task 8: Signed, notarized release with auto-update
 
+> **Updated 2026-12-24.** The steps below are the original plan. What was built is described in `docs/release.md`. The differences:
+> - The workflow is `.github/workflows/release.yml`, and its scripts are in `scripts/release/`, so the same build runs on a Mac.
+> - Signing settings are passed at build time. The Xcode project keeps ad-hoc signing, so builds without a certificate still work.
+> - The team is `KM569NM77P`. It is in the script, so `APPLE_TEAM_ID` is not a secret. `KEYCHAIN_PASSWORD` is not needed either.
+> - The app and the DMG are both notarized and stapled.
+> - Tags are `vX.Y.Z` only. The app has no beta channel, so a beta tag would be offered to everyone. The first release is `v0.1.0`, and the update check needs `v0.1.1`.
+
 **Prerequisite:** the user's Apple Developer Program membership is active. This task doesn't depend on Tasks 2–7.
 
 **Files:**

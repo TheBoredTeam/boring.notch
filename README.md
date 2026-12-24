@@ -82,6 +82,8 @@ xcodebuild -project boringNotch.xcodeproj -scheme boringNotch -configuration Deb
 
 The app is built at `build/dd/Build/Products/Debug/Sakina.app`.
 
+To publish a version, see [Releasing Sakina](docs/release.md).
+
 ## Based on Boring Notch
 
 Sakina is a fork of [Boring Notch](https://github.com/TheBoredTeam/boring.notch) by TheBoredTeam and its contributors. Most of the app is their work.
