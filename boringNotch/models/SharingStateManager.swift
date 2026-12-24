@@ -63,6 +63,10 @@ final class SharingStateManager: ObservableObject {
 		return delegate
 	}
 
+	func endPickers() {
+		Array(activeDelegates.values).forEach { $0.endPicker() }
+	}
+
 	private func unregisterDelegate(id: UUID) {
 		activeDelegates.removeValue(forKey: id)
 	}
@@ -103,6 +107,12 @@ final class SharingLifecycleDelegate: NSObject, NSSharingServiceDelegate, NSShar
 		startTimeoutFallback()
 	}
 	
+	func endPicker() {
+		if pickerActive && !serviceInProgress {
+			finishIfNeeded()
+		}
+	}
+
 	private func startTimeoutFallback() {
 		timeoutTask?.cancel()
 		timeoutTask = Task { @MainActor [weak self] in
@@ -126,9 +136,7 @@ final class SharingLifecycleDelegate: NSObject, NSSharingServiceDelegate, NSShar
 
 	func sharingServicePicker(_ sharingServicePicker: NSSharingServicePicker, didChoose service: NSSharingService?) {
 		if service == nil {
-			if pickerActive && !serviceInProgress {
-				finishIfNeeded()
-			}
+			endPicker()
 			return
 		}
 

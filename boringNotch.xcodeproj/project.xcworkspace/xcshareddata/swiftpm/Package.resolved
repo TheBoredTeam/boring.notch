@@ -1,5 +1,5 @@
 {
-  "originHash" : "acdfa2d2d0ec56705c47ab56339545b7b2cf454a89b4b83a8dc540bce04fb326",
+  "originHash" : "afa41aa1878abd6501deab30dd776f6de65cb8e6179fe46d5a857b8d41113d42",
   "pins" : [
     {
       "identity" : "adhan-swift",
@@ -71,15 +71,6 @@
       "state" : {
         "revision" : "a504eb6d144bcf49f4f33029a2795345cb39e6b4",
         "version" : "1.0.5"
-      }
-    },
-    {
-      "identity" : "skylightwindow",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Lakr233/SkyLightWindow",
-      "state" : {
-        "revision" : "b7bd99f62a0673a99bed4bfd31098ca1dcdd10eb",
-        "version" : "1.0.0"
       }
     },
     {

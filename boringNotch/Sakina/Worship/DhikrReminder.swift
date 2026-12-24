@@ -20,7 +20,6 @@ final class DhikrReminder {
     @ObservationIgnored private var hideTask: Task<Void, Never>?
     @ObservationIgnored private var lastShown: DhikrStep?
     @ObservationIgnored private var isAsleep = false
-    @ObservationIgnored private var isLocked = false
     @ObservationIgnored private var scheduleObserver: AnyCancellable?
 
     private init() {}
@@ -65,15 +64,9 @@ final class DhikrReminder {
             TimeZone.ReferenceType.resetSystemTimeZone()
             $0.arm()
         }
-        let session = DistributedNotificationCenter.default()
-        observe(Notification.Name("com.apple.screenIsLocked"), in: session) { $0.screenLocked() }
-        observe(Notification.Name("com.apple.screenIsUnlocked"), in: session) { $0.isLocked = false }
-        isLocked = Self.isScreenLocked
-    }
-
-    private static var isScreenLocked: Bool {
-        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
-        return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
+        ScreenLock.shared.onChange { [weak self] isLocked in
+            if isLocked { self?.hide() }
+        }
     }
 
     private func observe(
@@ -109,11 +102,6 @@ final class DhikrReminder {
         arm()
     }
 
-    private func screenLocked() {
-        isLocked = true
-        hide()
-    }
-
     private func arm() {
         timer?.cancel()
         timer = nil
@@ -139,7 +127,7 @@ final class DhikrReminder {
     }
 
     private func show() {
-        guard !isLocked, AdhanController.shared.currentAlert == nil,
+        guard !ScreenLock.shared.isLocked, AdhanController.shared.currentAlert == nil,
               let phrase = AdhkarLibrary.reminderPhrases.filter({ $0 != lastShown }).randomElement()
         else { return }
         current = phrase

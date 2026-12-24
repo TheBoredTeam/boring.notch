@@ -160,8 +160,10 @@ final class ShelfItemViewModel: ObservableObject {
             let picker = NSSharingServicePicker(items: itemsToShare)
             picker.delegate = lifecycle
             lifecycle.markPickerBegan()
-            if let view {
+            if let view, view.window != nil {
                 picker.show(relativeTo: .zero, of: view, preferredEdge: .minY)
+            } else {
+                lifecycle.endPicker()
             }
         }
     }

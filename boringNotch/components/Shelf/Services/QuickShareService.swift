@@ -133,8 +133,10 @@ class QuickShareService: ObservableObject {
             let picker = NSSharingServicePicker(items: items)
             picker.delegate = delegate
             delegate.markPickerBegan()
-            if let view {
+            if let view, view.window != nil {
                 picker.show(relativeTo: .zero, of: view, preferredEdge: .minY)
+            } else {
+                delegate.endPicker()
             }
         }
     }
