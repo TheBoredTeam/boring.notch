@@ -1293,6 +1293,22 @@
         }
       }
     },
+    "Restart to Update to Sakina %@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة التشغيل للتحديث إلى سكينة %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart to Update to Sakina %@"
+          }
+        }
+      }
+    },
     "Restart Sakina" : {
       "localizations" : {
         "ar" : {

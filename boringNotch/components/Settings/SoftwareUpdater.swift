@@ -19,6 +19,7 @@ final class CheckForUpdatesViewModel: ObservableObject {
 
 struct CheckForUpdatesView: View {
     @ObservedObject private var checkForUpdatesViewModel: CheckForUpdatesViewModel
+    @ObservedObject private var readyUpdate = ReadyUpdate.shared
     private let updater: SPUUpdater
     
     init(updater: SPUUpdater) {
@@ -29,8 +30,12 @@ struct CheckForUpdatesView: View {
     }
     
     var body: some View {
-        Button("Check for Updates…", action: updater.checkForUpdates)
-            .disabled(!checkForUpdatesViewModel.canCheckForUpdates)
+        if let version = readyUpdate.version {
+            Button("Restart to Update to Sakina \(version)", action: readyUpdate.restart)
+        } else {
+            Button("Check for Updates…", action: updater.checkForUpdates)
+                .disabled(!checkForUpdatesViewModel.canCheckForUpdates)
+        }
     }
 }
 
