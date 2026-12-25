@@ -180,8 +180,17 @@ struct LyricsBlurTransition: Transition {
     func body(content: Content, phase: TransitionPhase) -> some View {
         content
             .environment(\.isOutgoingLyric, phase == .didDisappear)
-            .blur(radius: isBlurred && !phase.isIdentity ? 6 : 0)
+            .blur(radius: isBlurred ? radius(in: phase) : 0)
             .opacity(phase.isIdentity ? 1 : 0)
+    }
+
+    /// The old line dissolves further than the new one starts out.
+    private func radius(in phase: TransitionPhase) -> CGFloat {
+        switch phase {
+        case .willAppear: 8
+        case .identity: 0
+        case .didDisappear: 16
+        }
     }
 }
 

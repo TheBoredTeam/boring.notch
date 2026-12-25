@@ -74,7 +74,7 @@ private struct SyncedLyricsStrip: View {
             }
         }
         .frame(width: width, height: LiveLyricsView.height, alignment: .leading)
-        .animation(.easeOut(duration: 0.3), value: activeIndex)
+        .animation(.easeOut(duration: 0.45), value: activeIndex)
         .task(id: clock) {
             await followPlayback()
         }
@@ -84,8 +84,8 @@ private struct SyncedLyricsStrip: View {
     private var transition: some Transition {
         let fade = LyricsBlurTransition(isBlurred: !reduceMotion)
         return AsymmetricTransition(
-            insertion: fade.animation(.easeOut(duration: 0.3).delay(0.05)),
-            removal: fade.animation(.easeOut(duration: 0.25))
+            insertion: fade.animation(.easeOut(duration: 0.35).delay(0.1)),
+            removal: fade.animation(.easeInOut(duration: 0.45))
         )
     }
 
