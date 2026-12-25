@@ -15,6 +15,6 @@ written when the phase before them is done, against the code as it is then.
 | 5 | Utilities: clipboard + link cleaning, system monitor, keep-awake, one-tap shortcuts, selective alerts | 11, 14, 17, 18 |
 | 6 | Look: island styles, 11 clock styles, companion, YouTube panel | 2, 3, 12, 22 |
 | 7 | Lock screen: extend upstream's SkyLightWindow lock-screen support to radio, timer, headphones, charging | 13 |
-| 8 | Release 1.0: "adhan respects Focus" (after checking the INFocusStatusCenter entitlement), Arabic/English pass, performance budget, Homebrew cask, religious-content review by the user | — |
+| 8 | Release 1.0 (`2026-12-24-sakina-phase8-release.md`): "adhan respects Focus" (after checking the INFocusStatusCenter entitlement), Arabic/English pass, performance budget, Homebrew cask, religious-content review by the user | — |
 
 Feature 16 (files + AirDrop) already exists upstream.

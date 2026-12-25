@@ -41,6 +41,12 @@ jobs:
       run: |
         python3 -m unittest discover -s scripts/release/tests
         python3 -m unittest discover -s .github/scripts/tests
+    - name: Test the project checks
+      run: |
+        python3 -m unittest discover -s scripts/localization/tests
+        python3 -m unittest discover -s scripts/performance/tests
+    - name: List strings that still need Arabic
+      run: python3 scripts/localization/check_arabic.py
     - name: Test SakinaKit
       run: swift test --package-path Packages/SakinaKit
     - # TODO: pin to immutable SHA
