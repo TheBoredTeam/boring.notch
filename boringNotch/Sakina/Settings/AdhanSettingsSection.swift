@@ -5,7 +5,7 @@ import SwiftUI
 
 struct AdhanSettingsSection: View {
     @Default(.adhanVolume) private var volume
-    @Default(.fajrRecording) private var fajrRecording
+    @Default(.adhanVoice) private var voice
 
     private let controller = AdhanController.shared
     private let prayers: [SakinaPrayer] = [.fajr, .dhuhr, .asr, .maghrib, .isha]
@@ -28,25 +28,19 @@ struct AdhanSettingsSection: View {
                 }
                 .environment(\.layoutDirection, .leftToRight)
             }
-            LabeledContent("Fajr adhan") {
-                HStack(spacing: 8) {
-                    Picker("Fajr adhan", selection: $fajrRecording) {
-                        ForEach(AdhanRecording.fajrChoices, id: \.self) { recording in
-                            Text(recording.title).tag(recording)
-                        }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                    AdhanTestButton(recording: fajrRecording)
+            Picker("Adhan voice", selection: $voice) {
+                ForEach(AdhanVoice.allCases, id: \.self) { voice in
+                    Text(voice.title).tag(voice)
                 }
             }
-            .onChange(of: fajrRecording) { previous, _ in
-                if controller.isTesting(previous) {
-                    controller.stopSoundTest()
-                }
+            .onChange(of: voice) { _, _ in
+                controller.stopSoundTest()
+            }
+            LabeledContent("Fajr adhan") {
+                AdhanTestButton(recording: AdhanRecording(voice: voice, prayer: .fajr))
             }
             LabeledContent("Adhan for other prayers") {
-                AdhanTestButton(recording: .standard)
+                AdhanTestButton(recording: AdhanRecording(voice: voice, prayer: .dhuhr))
             }
             LaunchAtLogin.Toggle {
                 Text("Launch at login")

@@ -4,7 +4,7 @@ import SakinaKit
 extension PrayerPreferences: @retroactive Defaults.Serializable {}
 extension PrayerLocation: @retroactive Defaults.Serializable {}
 extension PrayerAlertMode: @retroactive Defaults.Serializable {}
-extension AdhanRecording: Defaults.Serializable {}
+extension AdhanVoice: Defaults.Serializable {}
 extension TasbeehTarget: @retroactive Defaults.Serializable {}
 extension ReminderSchedule: @retroactive Defaults.Serializable {}
 
@@ -15,7 +15,7 @@ extension Defaults.Keys {
     static let useAutomaticLocation = Key<Bool>("useAutomaticLocation", default: true)
     static let hijriDayOffset = Key<Int>("hijriDayOffset", default: 0)
     static let adhanVolume = Key<Double>("adhanVolume", default: 1)
-    static let fajrRecording = Key<AdhanRecording>("fajrRecording", default: .ahmedBukhari)
+    static let adhanVoice = Key<AdhanVoice>("adhanVoice", default: .ahmedBukhari)
     static let worshipPage = Key<WorshipPage>("worshipPage", default: .times)
     static let showsSunnah = Key<Bool>("showsSunnah", default: true)
     static let quranDailyPages = Key<Int>("quranDailyPages", default: 4)

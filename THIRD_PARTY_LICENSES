@@ -439,28 +439,39 @@ This Source Code Form is "Incompatible With Secondary Licenses", as
 defined by the Mozilla Public License, v. 2.0.
 
 -----------------------------------------------------------------------------
-                        CC0 1.0 Universal
-        applies to:
-        - boringNotch/Sakina/Resources/Adhan/adhan.mp3
------------------------------------------------------------------------------
-
-Title:    The Adhan - Muslim Call to Prayer - Aaqib Azeez
-Author:   Atcovi (https://commons.wikimedia.org/wiki/User:Atcovi)
-Reciter:  Aaqib Azeez
-Source:   https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3
-License:  CC0 1.0 Universal Public Domain Dedication
-          https://creativecommons.org/publicdomain/zero/1.0/
-Changes:  renamed, otherwise unmodified
-
-The author has dedicated this recording to the public domain and waived all
-copyright and related rights worldwide, to the extent allowed by law.
-
------------------------------------------------------------------------------
                 Creative Commons Attribution 3.0 Unported
         applies to:
+        - boringNotch/Sakina/Resources/Adhan/adhan-ahmed-bukhari.mp3
+        - boringNotch/Sakina/Resources/Adhan/adhan-anas-sahloul.mp3
         - boringNotch/Sakina/Resources/Adhan/adhan-fajr-ahmed-bukhari.mp3
         - boringNotch/Sakina/Resources/Adhan/adhan-fajr-anas-sahloul.mp3
 -----------------------------------------------------------------------------
+
+adhan-ahmed-bukhari.mp3
+Title:    أذان العصر الجمعة 28 4 1448هـ # المؤذن   أحمد بخاري
+          (Asr adhan, Quba Mosque, 28 Rabi al-Thani 1448 AH)
+Author:   مسجد قباء (https://www.youtube.com/channel/UCi2aCI-kpYZofsttYA0eaDw)
+Reciter:  Ahmed Bukhari
+Source:   https://www.youtube.com/watch?v=TFiLs7T5oNY
+License:  Creative Commons Attribution 3.0 Unported, as marked on YouTube
+          ("Creative Commons Attribution license (reuse allowed)"),
+          checked on 25 December 2026
+          https://creativecommons.org/licenses/by/3.0/
+Changes:  audio extracted from the video, volume lowered, faded at both ends,
+          converted to mono MP3
+
+adhan-anas-sahloul.mp3
+Title:    أذان العشاء الخميس 21-3-1448هـ # المؤذن . انس سحلول
+          (Isha adhan, Quba Mosque, 21 Rabi al-Awwal 1448 AH)
+Author:   مسجد قباء (https://www.youtube.com/channel/UCi2aCI-kpYZofsttYA0eaDw)
+Reciter:  Anas Sahloul
+Source:   https://www.youtube.com/watch?v=4XypSd8I4kY
+License:  Creative Commons Attribution 3.0 Unported, as marked on YouTube
+          ("Creative Commons Attribution license (reuse allowed)"),
+          checked on 25 December 2026
+          https://creativecommons.org/licenses/by/3.0/
+Changes:  audio extracted from the video, volume lowered, faded at both ends,
+          converted to mono MP3
 
 adhan-fajr-ahmed-bukhari.mp3
 Title:    أذان الفجر السبت 4-6-1448هـ # المؤذن . أحمد بخاري

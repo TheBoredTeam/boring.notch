@@ -232,7 +232,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     }
 
     private func beginAdhan(_ event: PrayerEvent) {
-        startSound(.adhan, recording: event.prayer == .fajr ? Defaults[.fajrRecording] : .standard)
+        startSound(.adhan, recording: AdhanRecording(voice: Defaults[.adhanVoice], prayer: event.prayer))
         NSLog("Adhan started: \(event.prayer.rawValue), muted: \(isMuted), file: \(player?.url?.lastPathComponent ?? "none")")
         if player == nil {
             silentAdhanTask = Task { [weak self] in
@@ -252,8 +252,8 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
 
     private func makePlayer(recording: AdhanRecording) -> AVAudioPlayer? {
         let systemSound = URL(fileURLWithPath: "/System/Library/Sounds/Glass.aiff")
-        let bundled = [recording, .standard].map { Bundle.main.url(forResource: $0.fileName, withExtension: "mp3") }
-        for url in (bundled + [systemSound]).compactMap({ $0 }) {
+        let bundled = Bundle.main.url(forResource: recording.fileName, withExtension: "mp3")
+        for url in [bundled, systemSound].compactMap({ $0 }) {
             guard let player = try? AVAudioPlayer(contentsOf: url) else { continue }
             player.delegate = self
             player.isMeteringEnabled = true

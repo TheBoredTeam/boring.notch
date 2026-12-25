@@ -24099,6 +24099,22 @@
         }
       }
     },
+    "Adhan voice" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صوت الأذان"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adhan voice"
+          }
+        }
+      }
+    },
     "Adhan for other prayers" : {
       "localizations" : {
         "ar" : {
