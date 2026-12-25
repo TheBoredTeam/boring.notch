@@ -151,6 +151,7 @@ struct LyricsWordTiming {
     /// A line appears this much before its time, so it has faded in when the singing starts.
     static let lineLead = 0.25
     /// The estimated playback position trails the player by about this much.
+    /// Real word times need no correction, since LRCLIB's run early by a similar amount.
     static let fillAdvance = 0.15
     /// How long a filled line should stay before it fades.
     private static let minimumHold = 0.45
@@ -158,6 +159,8 @@ struct LyricsWordTiming {
     static let rest = lineLead + fillAdvance + minimumHold
     /// With real word times the finished line rests at least this long, if there is room.
     private static let minimumWordRest = 0.3
+    /// Without that room, the last word fills this much sooner instead.
+    private static let tightWordRest = 0.2
     /// The fill waits at the end of a word and crosses the space just before the next one.
     private static let spaceCrossing = 0.08
     /// Quick lines cannot spare the whole rest, so they keep at least this share of their time.
@@ -180,10 +183,12 @@ struct LyricsWordTiming {
     let words: [Word]
     /// How long the line takes to sing.
     let duration: Double
+    /// How far the fill runs ahead of the estimated playback position.
+    let advance: Double
 
     /// How early the next row may appear when the last word's time is known.
     static func lead(before nextStart: Double, after lastWordEnd: Double) -> Double {
-        min(max(nextStart - lastWordEnd + fillAdvance - minimumWordRest, 0), lineLead)
+        min(max(nextStart - lastWordEnd - minimumWordRest, 0), lineLead)
     }
 
     /// Where each timed word sits in the line. Words can be syllables, with no space
@@ -208,18 +213,23 @@ struct LyricsWordTiming {
     /// Timing from real word times. Nil when they cannot be mapped onto the line.
     init?(text: String, words timed: [Lyricsfile.Word], lineStart: Double, gap: Double?) {
         guard let ranges = Self.ranges(of: timed, in: text) else { return nil }
-        // Even with no lead, the line is gone this long after the next one starts.
-        let latest = gap.map { $0 + Self.fillAdvance } ?? .infinity
+        // Without a lead, the line leaves when the next one starts.
+        let latest = gap ?? .infinity
         func relative(_ time: Double) -> Double {
             min(max(time - lineStart, 0), latest)
         }
 
         words = ranges.indices.map { index in
             let start = relative(timed[index].start)
-            let next = index + 1 < timed.count ? relative(timed[index + 1].start) : latest
-            return Word(range: ranges[index], start: start, end: max(min(relative(timed[index].end), next), start))
+            let isLast = index == timed.count - 1
+            let limit = isLast ? latest - Self.tightWordRest : relative(timed[index + 1].start)
+            let end = relative(timed[index].end)
+            // The last word keeps at least half its time.
+            let earliest = isLast ? (start + end) / 2 : start
+            return Word(range: ranges[index], start: start, end: max(min(end, limit), earliest))
         }
         duration = words.last?.end ?? 0
+        advance = 0
     }
 
     /// `gap` is the time until the next row and `sungLength` the time until the
@@ -256,6 +266,7 @@ struct LyricsWordTiming {
             length = usual
         }
         duration = length
+        advance = Self.fillAdvance
 
         let unit = total > 0 ? length / total : 0
         words = spans.map { Word(range: $0.range, start: $0.start * unit, end: $0.end * unit) }

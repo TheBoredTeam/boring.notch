@@ -71,7 +71,7 @@ struct KaraokeLine: View {
         let layout = layout
 
         TimelineView(.animation(paused: !clock.isPlaying || isFilled || isOutgoing)) { context in
-            line(layout, elapsed: elapsed(at: context.date, duration: layout.timing.duration))
+            line(layout, elapsed: elapsed(at: context.date, timing: layout.timing))
         }
         .task(id: clock) {
             await stopTickingWhenFilled()
@@ -80,21 +80,22 @@ struct KaraokeLine: View {
         .accessibilityLabel(Text(verbatim: text))
     }
 
-    /// Time into the line as the fill sees it, which runs a little ahead of the estimate.
-    private func fillTime(at date: Date = Date()) -> Double {
-        MusicManager.shared.estimatedPlaybackPosition(at: date) + LyricsWordTiming.fillAdvance - start
+    /// Time into the line as the fill sees it.
+    private func fillTime(at date: Date = Date(), timing: LyricsWordTiming) -> Double {
+        MusicManager.shared.estimatedPlaybackPosition(at: date) + timing.advance - start
     }
 
-    private func elapsed(at date: Date, duration: Double) -> Double {
+    private func elapsed(at date: Date, timing: LyricsWordTiming) -> Double {
         // A line on its way out stays complete.
-        if isOutgoing || isFilled { return duration }
-        return max(fillTime(at: date), 0)
+        if isOutgoing || isFilled { return timing.duration }
+        return max(fillTime(at: date, timing: timing), 0)
     }
 
     private func stopTickingWhenFilled() async {
         isFilled = false
         guard clock.isPlaying, clock.playbackRate > 0 else { return }
-        let remaining = timing.duration - fillTime()
+        let timing = timing
+        let remaining = timing.duration - fillTime(timing: timing)
         do {
             try await Task.sleep(for: .seconds(max(remaining, 0) / clock.playbackRate))
         } catch {
