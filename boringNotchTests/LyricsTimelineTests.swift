@@ -88,6 +88,20 @@ final class LyricsTimelineTests: XCTestCase {
         XCTAssertEqual(best([300, 500]), 300)
     }
 
+    func testMatchingDurationPicksThePlayingEdit() {
+        let results: [[String: Any]] = [
+            ["trackName": "t", "duration": 240.0],
+            ["trackName": "t", "duration": 201.0]
+        ]
+        func best(duration: Double) -> Double? {
+            let match = LyricsService.findBestMatch(in: results, title: "t", artist: "", duration: duration)
+            return match?["duration"] as? Double
+        }
+
+        XCTAssertEqual(best(duration: 199), 201)
+        XCTAssertEqual(best(duration: 0), 240)
+    }
+
     // MARK: - LRC parsing
 
     func testBlankLRCLinesBecomeBreakTimes() {

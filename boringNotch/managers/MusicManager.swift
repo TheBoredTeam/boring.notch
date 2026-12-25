@@ -536,7 +536,12 @@ final class MusicManager: ObservableObject {
             }
 
             // Fetch lyrics on content change
-            self.fetchLyricsIfAvailable(bundleIdentifier: state.bundleIdentifier, title: state.title, artist: state.artist)
+            self.fetchLyricsIfAvailable(
+                bundleIdentifier: state.bundleIdentifier,
+                title: state.title,
+                artist: state.artist,
+                duration: state.duration
+            )
         }
 
         let timeChanged = state.currentTime != self.elapsedTime
@@ -564,6 +569,17 @@ final class MusicManager: ObservableObject {
 
         if durationChanged {
             self.songDuration = state.duration
+
+            // The duration can trail the title, leaving the lookup with a stale one.
+            if !hasContentChange,
+               lyricsService.needsRefetch(title: state.title, artist: state.artist, duration: state.duration) {
+                self.fetchLyricsIfAvailable(
+                    bundleIdentifier: state.bundleIdentifier,
+                    title: state.title,
+                    artist: state.artist,
+                    duration: state.duration
+                )
+            }
         }
 
         if playbackRateChanged {
@@ -644,13 +660,14 @@ final class MusicManager: ObservableObject {
                     self.fetchLyricsIfAvailable(
                         bundleIdentifier: self.bundleIdentifier,
                         title: self.songTitle,
-                        artist: self.artistName
+                        artist: self.artistName,
+                        duration: self.songDuration
                     )
                 }
             }
     }
 
-    private func fetchLyricsIfAvailable(bundleIdentifier: String?, title: String, artist: String) {
+    private func fetchLyricsIfAvailable(bundleIdentifier: String?, title: String, artist: String, duration: Double) {
         guard Defaults[.enableLyrics] || Defaults[.showLiveLyrics], !title.isEmpty else {
             Task { @MainActor in
                 lyricsService.clearLyrics()
@@ -659,7 +676,12 @@ final class MusicManager: ObservableObject {
         }
 
         Task { @MainActor in
-            await lyricsService.fetchLyrics(bundleIdentifier: bundleIdentifier, title: title, artist: artist)
+            await lyricsService.fetchLyrics(
+                bundleIdentifier: bundleIdentifier,
+                title: title,
+                artist: artist,
+                duration: duration
+            )
         }
     }
 
