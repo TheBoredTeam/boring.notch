@@ -737,6 +737,7 @@ struct ContentView: View {
                 )
                 .frame(width: musicActivityCenterWidth)
 
+            let visualizerSide = max(0, displayClosedNotchHeight - 12)
             HStack {
                 MusicVisualizer(
                     isPlaying: musicManager.isPlaying,
@@ -744,7 +745,10 @@ struct ContentView: View {
                     ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.5)
                     : Color.gray
                 )
-                .frame(width: 18, height: 12)
+                .frame(
+                    width: min(18, visualizerSide),
+                    height: min(12, visualizerSide)
+                )
             }
             .frame(
                 width: max(
@@ -752,10 +756,7 @@ struct ContentView: View {
                     displayClosedNotchHeight - 12
                         + gestureProgress / 2
                 ),
-                height: max(
-                    0,
-                    displayClosedNotchHeight - 12
-                ),
+                height: visualizerSide,
                 alignment: .center
             )
         }
