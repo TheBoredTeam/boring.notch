@@ -103,6 +103,12 @@ struct MediaSettingsView: View {
                         customBadge(text: "Beta")
                     }
                 }
+                Defaults.Toggle(key: .showLiveLyrics) {
+                    HStack {
+                        Text("Show live lyrics beside the player")
+                        customBadge(text: "Beta")
+                    }
+                }
                 Defaults.Toggle(key: .showRemainingTime) {
                     Text("Show remaining time instead of duration")
                 }

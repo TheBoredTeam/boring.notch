@@ -16,15 +16,19 @@ final class LyricsService: ObservableObject {
     @Published var currentLyrics: String = ""
     @Published var isFetchingLyrics: Bool = false
     @Published var syncedLyrics: [(time: Double, text: String)] = []
+    /// Times of the blank LRC lines, which mark instrumental breaks.
+    @Published var breakTimes: [Double] = []
 
     // Cache to avoid redundant fetches; NSCache evicts under memory pressure
     // instead of growing for the whole session.
     private final class LyricsEntry {
         let plain: String
         let synced: [(time: Double, text: String)]
-        init(plain: String, synced: [(time: Double, text: String)]) {
+        let breakTimes: [Double]
+        init(plain: String, synced: [(time: Double, text: String)], breakTimes: [Double]) {
             self.plain = plain
             self.synced = synced
+            self.breakTimes = breakTimes
         }
     }
     private let lyricsCache = NSCache<NSString, LyricsEntry>()
@@ -49,6 +53,7 @@ final class LyricsService: ObservableObject {
         if let cached = lyricsCache.object(forKey: cacheKey as NSString) {
             currentLyrics = cached.plain
             syncedLyrics = cached.synced
+            breakTimes = cached.breakTimes
             isFetchingLyrics = false
             return
         }
@@ -56,6 +61,7 @@ final class LyricsService: ObservableObject {
         isFetchingLyrics = true
         currentLyrics = ""
         syncedLyrics = []
+        breakTimes = []
 
         let task = Task { [weak self] in
             guard let self = self else { return }
@@ -67,8 +73,9 @@ final class LyricsService: ObservableObject {
                     await MainActor.run {
                         self.currentLyrics = lyrics
                         self.syncedLyrics = []
+                        self.breakTimes = []
                         self.isFetchingLyrics = false
-                        self.lyricsCache.setObject(LyricsEntry(plain: lyrics, synced: []), forKey: cacheKey as NSString)
+                        self.lyricsCache.setObject(LyricsEntry(plain: lyrics, synced: [], breakTimes: []), forKey: cacheKey as NSString)
                     }
                     return
                 }
@@ -82,9 +89,10 @@ final class LyricsService: ObservableObject {
             await MainActor.run {
                 self.currentLyrics = webResult.plain
                 self.syncedLyrics = webResult.synced
+                self.breakTimes = webResult.breakTimes
                 self.isFetchingLyrics = false
                 if !webResult.plain.isEmpty {
-                    self.lyricsCache.setObject(LyricsEntry(plain: webResult.plain, synced: webResult.synced), forKey: cacheKey as NSString)
+                    self.lyricsCache.setObject(LyricsEntry(plain: webResult.plain, synced: webResult.synced, breakTimes: webResult.breakTimes), forKey: cacheKey as NSString)
                 }
             }
         }
@@ -99,6 +107,7 @@ final class LyricsService: ObservableObject {
         currentFetchTask = nil
         currentLyrics = ""
         syncedLyrics = []
+        breakTimes = []
         isFetchingLyrics = false
     }
 
@@ -175,12 +184,12 @@ final class LyricsService: ObservableObject {
         return nil
     }
 
-    private func fetchLyricsFromWeb(title: String, artist: String) async -> (plain: String, synced: [(time: Double, text: String)]) {
+    private func fetchLyricsFromWeb(title: String, artist: String) async -> (plain: String, synced: [(time: Double, text: String)], breakTimes: [Double]) {
         let cleanTitle = normalizedQuery(title)
         let cleanArtist = normalizedQuery(artist)
 
         guard let encodedTitle = cleanTitle.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
-            return ("", [])
+            return ("", [], [])
         }
 
         // Try with artist first, then without if no results
@@ -218,8 +227,8 @@ final class LyricsService: ObservableObject {
 
                     if !plain.isEmpty || !synced.isEmpty {
                         let resolvedPlain = plain.isEmpty ? synced : plain
-                        let parsedSynced = synced.isEmpty ? [] : parseLRC(synced)
-                        return (resolvedPlain, parsedSynced)
+                        let parsed = Self.parseLRC(synced)
+                        return (resolvedPlain, parsed.lines, parsed.breakTimes)
                     }
                 }
             } catch {
@@ -227,7 +236,7 @@ final class LyricsService: ObservableObject {
             }
         }
 
-        return ("", [])
+        return ("", [], [])
     }
 
     /// Find the best matching result from the search results based on title similarity
@@ -284,10 +293,11 @@ final class LyricsService: ObservableObject {
 
     // MARK: - Synced lyrics helpers
 
-    private func parseLRC(_ lrc: String) -> [(time: Double, text: String)] {
+    nonisolated static func parseLRC(_ lrc: String) -> (lines: [(time: Double, text: String)], breakTimes: [Double]) {
         var result: [(Double, String)] = []
+        var breakTimes: [Double] = []
         let pattern = #"\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return ([], []) }
 
         for lineSub in lrc.split(separator: "\n") {
             let line = String(lineSub)
@@ -311,12 +321,14 @@ final class LyricsService: ObservableObject {
 
             let textStart = match.range.location + match.range.length
             let text = nsLine.substring(from: textStart).trimmingCharacters(in: .whitespaces)
-            if !text.isEmpty {
+            if text.isEmpty {
+                breakTimes.append(time)
+            } else {
                 result.append((time, text))
             }
         }
 
-        return result.sorted { $0.0 < $1.0 }
+        return (result.sorted { $0.0 < $1.0 }, breakTimes.sorted())
     }
 
     private func normalizedQuery(_ string: String) -> String {

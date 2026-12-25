@@ -632,10 +632,15 @@ final class MusicManager: ObservableObject {
     /// Lyrics are otherwise fetched only on track change, so a setting turned
     /// on mid-song would show nothing until the next track.
     private func observeLyricsSetting() {
-        lyricsSettingCancellable = Defaults.publisher(.enableLyrics, options: [])
+        lyricsSettingCancellable = Defaults.publisher(keys: .enableLyrics, .showLiveLyrics, options: [])
             .sink { [weak self] _ in
                 Task { @MainActor in
                     guard let self, !self.isDestroyed else { return }
+                    // The live lyrics panel is tinted with the album color,
+                    // which may not have been computed for the current artwork.
+                    if Defaults[.showLiveLyrics] {
+                        self.calculateAverageColor()
+                    }
                     self.fetchLyricsIfAvailable(
                         bundleIdentifier: self.bundleIdentifier,
                         title: self.songTitle,
@@ -646,7 +651,7 @@ final class MusicManager: ObservableObject {
     }
 
     private func fetchLyricsIfAvailable(bundleIdentifier: String?, title: String, artist: String) {
-        guard Defaults[.enableLyrics], !title.isEmpty else {
+        guard Defaults[.enableLyrics] || Defaults[.showLiveLyrics], !title.isEmpty else {
             Task { @MainActor in
                 lyricsService.clearLyrics()
             }
@@ -711,7 +716,7 @@ final class MusicManager: ObservableObject {
         averageColorTask?.cancel()
         withAnimation(.smooth) {
             self.albumArt = newAlbumArt
-            if Defaults[.coloredSpectrogram] {
+            if Defaults[.coloredSpectrogram] || Defaults[.showLiveLyrics] {
                 self.calculateAverageColor()
             }
         }

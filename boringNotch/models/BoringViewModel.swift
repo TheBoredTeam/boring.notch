@@ -25,6 +25,8 @@ final class BoringViewModel: NSObject, ObservableObject {
 
     @Published var edgeAutoOpenActive: Bool = false
     @Published var isHoveringCalendar: Bool = false
+    /// Scrolling the lyrics must not count as the swipe that closes the notch.
+    @Published var isHoveringLyrics: Bool = false
     /// Keeps the open notch alive while a popover is showing.
     @Published var isPopoverActive: Bool = false
 

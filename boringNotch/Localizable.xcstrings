@@ -26837,6 +26837,9 @@
         }
       }
     },
+    "Show live lyrics beside the player" : {
+      "comment" : "A toggle to show scrolling, time-synced lyrics next to the music player in the open notch."
+    },
     "Show lyrics below artist name" : {
       "localizations" : {
         "de" : {
