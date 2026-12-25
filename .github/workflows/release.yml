@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     name: Build, sign and notarize
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 120
     outputs:
       version: ${{ steps.version.outputs.version }}
