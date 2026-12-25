@@ -90,8 +90,9 @@ private struct SyncedLyricsView: View {
 
     /// Where the active row rests, slightly above the middle.
     private static let anchor = UnitPoint(x: 0.5, y: 0.4)
-    /// Absorbs timer and seek rounding right at a line boundary.
-    private static let boundaryTolerance: TimeInterval = 0.05
+    /// A line becomes active slightly before it is sung, so the spring settles on time.
+    /// It also keeps a clicked line selected when the seek lands a little short.
+    private static let lead: TimeInterval = 0.25
     private static let minimumSleep: TimeInterval = 0.02
     private static let browsingTimeout: Duration = .seconds(3)
 
@@ -106,7 +107,7 @@ private struct SyncedLyricsView: View {
         self.timeline = timeline
         self.accent = accent
         // Start on the right row so opening the notch does not animate to it.
-        let position = MusicManager.shared.estimatedPlaybackPosition() + Self.boundaryTolerance
+        let position = MusicManager.shared.estimatedPlaybackPosition() + Self.lead
         _activeIndex = State(initialValue: timeline.activeIndex(at: position))
     }
 
@@ -167,7 +168,7 @@ private struct SyncedLyricsView: View {
     /// Sleeps from one row to the next instead of polling.
     private func followPlayback() async {
         while !Task.isCancelled {
-            let position = musicManager.estimatedPlaybackPosition() + Self.boundaryTolerance
+            let position = musicManager.estimatedPlaybackPosition() + Self.lead
             activeIndex = timeline.activeIndex(at: position)
 
             // The estimate stops at the duration, so later rows are never reached.
