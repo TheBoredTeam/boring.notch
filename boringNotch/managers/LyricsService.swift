@@ -22,12 +22,18 @@ final class LyricsService: ObservableObject {
     @Published var breakTimes: [Double] = [] {
         didSet { cachedTimeline = nil }
     }
+    /// Lines with word times, empty when LRCLIB has none for the song.
+    @Published var timedLines: [Lyricsfile.Line] = [] {
+        didSet { cachedTimeline = nil }
+    }
     private var cachedTimeline: LyricsTimeline?
 
     /// Built once per set of lyrics, since views ask for it on every update.
     var timeline: LyricsTimeline {
         if let cachedTimeline { return cachedTimeline }
-        let timeline = LyricsTimeline(lines: syncedLyrics, breakTimes: breakTimes)
+        let timeline = timedLines.isEmpty
+            ? LyricsTimeline(lines: syncedLyrics, breakTimes: breakTimes)
+            : LyricsTimeline(lines: timedLines)
         cachedTimeline = timeline
         return timeline
     }
@@ -38,7 +44,14 @@ final class LyricsService: ObservableObject {
         let plain: String
         let synced: [(time: Double, text: String)]
         let breakTimes: [Double]
-        init(plain: String, synced: [(time: Double, text: String)], breakTimes: [Double]) {
+        let timedLines: [Lyricsfile.Line]
+        init(
+            plain: String,
+            synced: [(time: Double, text: String)],
+            breakTimes: [Double],
+            timedLines: [Lyricsfile.Line]
+        ) {
+            self.timedLines = timedLines
             self.plain = plain
             self.synced = synced
             self.breakTimes = breakTimes
@@ -81,6 +94,7 @@ final class LyricsService: ObservableObject {
             currentLyrics = cached.plain
             syncedLyrics = cached.synced
             breakTimes = cached.breakTimes
+            timedLines = cached.timedLines
             isFetchingLyrics = false
             return
         }
@@ -89,6 +103,7 @@ final class LyricsService: ObservableObject {
         currentLyrics = ""
         syncedLyrics = []
         breakTimes = []
+        timedLines = []
 
         let task = Task { [weak self] in
             guard let self = self else { return }
@@ -101,8 +116,10 @@ final class LyricsService: ObservableObject {
                         self.currentLyrics = lyrics
                         self.syncedLyrics = []
                         self.breakTimes = []
+                        self.timedLines = []
                         self.isFetchingLyrics = false
-                        self.lyricsCache.setObject(LyricsEntry(plain: lyrics, synced: [], breakTimes: []), forKey: cacheKey as NSString)
+                        let entry = LyricsEntry(plain: lyrics, synced: [], breakTimes: [], timedLines: [])
+                        self.lyricsCache.setObject(entry, forKey: cacheKey as NSString)
                     }
                     return
                 }
@@ -117,9 +134,16 @@ final class LyricsService: ObservableObject {
                 self.currentLyrics = webResult.plain
                 self.syncedLyrics = webResult.synced
                 self.breakTimes = webResult.breakTimes
+                self.timedLines = webResult.timedLines
                 self.isFetchingLyrics = false
                 if !webResult.plain.isEmpty {
-                    self.lyricsCache.setObject(LyricsEntry(plain: webResult.plain, synced: webResult.synced, breakTimes: webResult.breakTimes), forKey: cacheKey as NSString)
+                    let entry = LyricsEntry(
+                        plain: webResult.plain,
+                        synced: webResult.synced,
+                        breakTimes: webResult.breakTimes,
+                        timedLines: webResult.timedLines
+                    )
+                    self.lyricsCache.setObject(entry, forKey: cacheKey as NSString)
                 }
             }
         }
@@ -136,6 +160,7 @@ final class LyricsService: ObservableObject {
         currentLyrics = ""
         syncedLyrics = []
         breakTimes = []
+        timedLines = []
         isFetchingLyrics = false
     }
 
@@ -220,12 +245,17 @@ final class LyricsService: ObservableObject {
         return nil
     }
 
-    private func fetchLyricsFromWeb(title: String, artist: String, duration: Double) async -> (plain: String, synced: [(time: Double, text: String)], breakTimes: [Double]) {
+    private func fetchLyricsFromWeb(title: String, artist: String, duration: Double) async -> (
+        plain: String,
+        synced: [(time: Double, text: String)],
+        breakTimes: [Double],
+        timedLines: [Lyricsfile.Line]
+    ) {
         let cleanTitle = normalizedQuery(title)
         let cleanArtist = normalizedQuery(artist)
 
         guard let encodedTitle = cleanTitle.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
-            return ("", [], [])
+            return ("", [], [], [])
         }
 
         // Try with artist first, then without if no results
@@ -264,7 +294,8 @@ final class LyricsService: ObservableObject {
                     if !plain.isEmpty || !synced.isEmpty {
                         let resolvedPlain = plain.isEmpty ? synced : plain
                         let parsed = Self.parseLRC(synced)
-                        return (resolvedPlain, parsed.lines, parsed.breakTimes)
+                        let timedLines = (first["lyricsfile"] as? String).flatMap(Lyricsfile.parse) ?? []
+                        return (resolvedPlain, parsed.lines, parsed.breakTimes, timedLines)
                     }
                 }
             } catch {
@@ -272,7 +303,7 @@ final class LyricsService: ObservableObject {
             }
         }
 
-        return ("", [], [])
+        return ("", [], [], [])
     }
 
     /// Find the best matching result from the search results based on title similarity
@@ -293,6 +324,35 @@ final class LyricsService: ObservableObject {
         // Score each result and pick the best
         var bestResult: [String: Any]?
         var bestScore = 0
+
+        /// Distance in duration of a usable word-timed entry of the right length, else nil.
+        func wordSyncDistance(of result: [String: Any]) -> Double? {
+            guard result["hasWordSync"] as? Bool == true,
+                  (result["lyricsfile"] as? String)?.isEmpty == false
+            else {
+                return nil
+            }
+            guard duration > 0 else { return 0 }
+            guard let resultDuration = result["duration"] as? Double,
+                  abs(resultDuration - duration) <= durationTolerance
+            else {
+                return nil
+            }
+            return abs(resultDuration - duration)
+        }
+
+        /// Decides between entries that match the track equally well.
+        func isBetter(_ result: [String: Any], than best: [String: Any]) -> Bool {
+            // LRCLIB also holds truncated entries. Length decides only when it is clearly off,
+            // since a plain "longest wins" could pick another edit with different timing.
+            let length = lyricsLength(of: result)
+            let bestLength = lyricsLength(of: best)
+            if length > 2 * bestLength { return true }
+            if bestLength > 2 * length { return false }
+
+            guard let distance = wordSyncDistance(of: result) else { return false }
+            return wordSyncDistance(of: best).map { distance < $0 } ?? true
+        }
 
         for result in results {
             var score = 0
@@ -328,13 +388,9 @@ final class LyricsService: ObservableObject {
                 score += 3
             }
 
-            // LRCLIB also holds truncated entries that tie with complete ones. Length only
-            // decides a tie when it is clearly off, since a plain "longest wins" could pick
-            // another edit of the song with different timing.
-            let isFarMoreComplete = score == bestScore
-                && bestResult.map { lyricsLength(of: result) > 2 * lyricsLength(of: $0) } == true
+            let winsTie = score == bestScore && bestResult.map { isBetter(result, than: $0) } == true
 
-            if score > bestScore || isFarMoreComplete {
+            if score > bestScore || winsTie {
                 bestScore = score
                 bestResult = result
             }

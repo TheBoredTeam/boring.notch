@@ -27,6 +27,7 @@ struct KaraokeLine: View {
     let start: Double
     let gap: Double?
     let sungLength: Double?
+    let words: [Lyricsfile.Word]
     let isEnglish: Bool
     let width: CGFloat
     let clock: PlaybackClock
@@ -45,7 +46,8 @@ struct KaraokeLine: View {
     }
 
     private var timing: LyricsWordTiming {
-        LyricsWordTiming(text: text, gap: gap, sungLength: sungLength, isEnglish: isEnglish)
+        LyricsWordTiming(text: text, words: words, lineStart: start, gap: gap)
+            ?? LyricsWordTiming(text: text, gap: gap, sungLength: sungLength, isEnglish: isEnglish)
     }
 
     private var layout: Layout {

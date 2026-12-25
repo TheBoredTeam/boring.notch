@@ -60,7 +60,7 @@ private struct SyncedLyricsStrip: View {
         self.timeline = timeline
         self.width = width
         // Start on the right line so opening the notch does not animate to it.
-        let position = MusicManager.shared.estimatedPlaybackPosition() + LyricsWordTiming.lineLead
+        let position = MusicManager.shared.estimatedPlaybackPosition()
         _activeIndex = State(initialValue: timeline.activeIndex(at: position))
     }
 
@@ -74,7 +74,7 @@ private struct SyncedLyricsStrip: View {
             }
         }
         .frame(width: width, height: LiveLyricsView.height, alignment: .leading)
-        .animation(.easeOut(duration: 0.45), value: activeIndex)
+        .animation(.easeOut(duration: 0.3), value: activeIndex)
         .task(id: clock) {
             await followPlayback()
         }
@@ -84,8 +84,8 @@ private struct SyncedLyricsStrip: View {
     private var transition: some Transition {
         let fade = LyricsBlurTransition(isBlurred: !reduceMotion)
         return AsymmetricTransition(
-            insertion: fade.animation(.easeOut(duration: 0.45).delay(0.1)),
-            removal: fade.animation(.easeOut(duration: 0.35))
+            insertion: fade.animation(.easeOut(duration: 0.3).delay(0.05)),
+            removal: fade.animation(.easeOut(duration: 0.25))
         )
     }
 
@@ -98,6 +98,7 @@ private struct SyncedLyricsStrip: View {
                 start: row.start,
                 gap: row.end.map { $0 - row.start },
                 sungLength: row.sungEnd.map { $0 - row.start },
+                words: row.words,
                 isEnglish: timeline.isEnglish,
                 width: width,
                 clock: clock
@@ -120,7 +121,7 @@ private struct SyncedLyricsStrip: View {
     /// Sleeps from one row to the next instead of polling.
     private func followPlayback() async {
         while !Task.isCancelled {
-            let position = musicManager.estimatedPlaybackPosition() + LyricsWordTiming.lineLead
+            let position = musicManager.estimatedPlaybackPosition()
             activeIndex = timeline.activeIndex(at: position)
 
             // The estimate stops at the duration, so later rows are never reached.

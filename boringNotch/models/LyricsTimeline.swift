@@ -20,8 +20,12 @@ struct LyricsTimeline: Hashable {
         let start: Double
         /// Start of the following row, nil for the last one.
         let end: Double?
-        /// When a line stops being sung, nil unless a break marker says so.
+        /// When a line stops being sung, nil unless word times or a break marker say so.
         let sungEnd: Double?
+        /// Real word times, empty when they have to be estimated.
+        let words: [Lyricsfile.Word]
+        /// Playback position at which the row takes over, a little before `start`.
+        let showsAt: Double
     }
 
     /// Shorter instrumental stretches are not worth a row of their own.
@@ -37,40 +41,71 @@ struct LyricsTimeline: Hashable {
 
     var hasLines: Bool { !rows.isEmpty }
 
-    /// Both inputs must be sorted by time. Lines made only of notes count as break markers.
-    init(lines: [(time: Double, text: String)], breakTimes: [Double]) {
-        let sung = lines.filter { !Self.isBreakMarker($0.text) }
-        let markers = (breakTimes + lines.filter { Self.isBreakMarker($0.text) }.map(\.time)).sorted()
+    private struct Entry {
+        let kind: Kind
+        let start: Double
+        var sungEnd: Double?
+        var words: [Lyricsfile.Word] = []
+    }
 
-        var entries: [(kind: Kind, start: Double, sungEnd: Double?)] = []
+    /// Both inputs must be sorted by time.
+    init(lines: [(time: Double, text: String)], breakTimes: [Double]) {
+        self.init(timedLines: lines.map { ($0.time, $0.text, []) }, breakTimes: breakTimes)
+    }
+
+    init(lines: [Lyricsfile.Line]) {
+        let sorted = lines.sorted { $0.start < $1.start }
+        self.init(timedLines: sorted.map { ($0.start, $0.text, $0.words) }, breakTimes: [])
+    }
+
+    /// Lines made only of notes, or of nothing, count as break markers.
+    private init(timedLines: [(time: Double, text: String, words: [Lyricsfile.Word])], breakTimes: [Double]) {
+        let sung = timedLines.filter { !Self.isBreakMarker($0.text) }
+        let markers = (breakTimes + timedLines.filter { Self.isBreakMarker($0.text) }.map(\.time)).sorted()
+
+        var entries: [Entry] = []
         if let first = sung.first, first.time >= Self.minimumBreak {
-            entries.append((.interlude, 0, nil))
+            entries.append(Entry(kind: .interlude, start: 0))
         }
 
         for (index, line) in sung.enumerated() {
             let next = index + 1 < sung.count ? sung[index + 1].time : nil
-            let marker = markers.first { $0 > line.time && $0 < next ?? .infinity }
-            entries.append((.line(line.text), line.time, marker))
+            // Words that do not spell out the line are no use.
+            let isMapped = LyricsWordTiming.ranges(of: line.words, in: line.text) != nil
+            let words = isMapped ? line.words : []
+            let sungEnd = words.map(\.end).max()
+                ?? markers.first { $0 > line.time && $0 < next ?? .infinity }
+            entries.append(Entry(kind: .line(line.text), start: line.time, sungEnd: sungEnd, words: words))
 
             guard let next else { break }
 
-            if let marker {
-                if next - marker >= Self.minimumBreak {
+            if let sungEnd {
+                if next - sungEnd >= Self.minimumBreak {
                     // The finished line rests for a moment before the dots replace it.
-                    entries.append((.interlude, marker + LyricsWordTiming.rest, nil))
+                    entries.append(Entry(kind: .interlude, start: sungEnd + LyricsWordTiming.rest))
                 }
             } else if next - line.time >= Self.estimatedBreakGap {
-                entries.append((.interlude, line.time + Self.estimatedLineLength, nil))
+                entries.append(Entry(kind: .interlude, start: line.time + Self.estimatedLineLength))
             }
         }
 
+        var showsAt = -Double.infinity
         rows = entries.enumerated().map { index, entry in
-            Row(
+            var lead = LyricsWordTiming.lineLead
+            // A line with real word times is not taken away before its last word.
+            if index > 0, let lastWordEnd = entries[index - 1].words.map(\.end).max() {
+                lead = LyricsWordTiming.lead(before: entry.start, after: lastWordEnd)
+            }
+            // Never earlier than the row before, which the search relies on.
+            showsAt = max(entry.start - lead, showsAt)
+            return Row(
                 id: index,
                 kind: entry.kind,
                 start: entry.start,
                 end: index + 1 < entries.count ? entries[index + 1].start : nil,
-                sungEnd: entry.sungEnd
+                sungEnd: entry.sungEnd,
+                words: entry.words,
+                showsAt: showsAt
             )
         }
 
@@ -78,13 +113,13 @@ struct LyricsTimeline: Hashable {
         isEnglish = NLLanguageRecognizer.dominantLanguage(for: text) == .english
     }
 
-    /// Last row that has started by `time`, nil before the first one.
+    /// Row on screen at a playback position, nil before the first one.
     func activeIndex(at time: Double) -> Int? {
         var low = 0
         var high = rows.count
         while low < high {
             let mid = (low + high) / 2
-            if rows[mid].start <= time {
+            if rows[mid].showsAt <= time {
                 low = mid + 1
             } else {
                 high = mid
@@ -96,7 +131,7 @@ struct LyricsTimeline: Hashable {
     /// When the active row next changes, nil once the last row has started.
     func nextChange(after time: Double) -> Double? {
         let next = activeIndex(at: time).map { $0 + 1 } ?? 0
-        return next < rows.count ? rows[next].start : nil
+        return next < rows.count ? rows[next].showsAt : nil
     }
 
     private static func isBreakMarker(_ text: String) -> Bool {
@@ -121,6 +156,10 @@ struct LyricsWordTiming {
     private static let minimumHold = 0.45
     /// Room to leave between the end of the fill and the start of the next row.
     static let rest = lineLead + fillAdvance + minimumHold
+    /// With real word times the finished line rests at least this long, if there is room.
+    private static let minimumWordRest = 0.3
+    /// The fill waits at the end of a word and crosses the space just before the next one.
+    private static let spaceCrossing = 0.08
     /// Quick lines cannot spare the whole rest, so they keep at least this share of their time.
     private static let minimumShareOfGap = 0.55
     /// Where the end of the line has to be guessed, it does not run right up to the next one.
@@ -141,6 +180,47 @@ struct LyricsWordTiming {
     let words: [Word]
     /// How long the line takes to sing.
     let duration: Double
+
+    /// How early the next row may appear when the last word's time is known.
+    static func lead(before nextStart: Double, after lastWordEnd: Double) -> Double {
+        min(max(nextStart - lastWordEnd + fillAdvance - minimumWordRest, 0), lineLead)
+    }
+
+    /// Where each timed word sits in the line. Words can be syllables, with no space
+    /// between them. Nil unless together they spell out the whole line.
+    static func ranges(of words: [Lyricsfile.Word], in text: String) -> [Range<String.Index>]? {
+        var cursor = text.startIndex
+        var ranges: [Range<String.Index>] = []
+        for word in words {
+            let part = word.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !part.isEmpty,
+                  let range = text.range(of: part, options: .literal, range: cursor..<text.endIndex),
+                  text[cursor..<range.lowerBound].allSatisfy(\.isWhitespace)
+            else {
+                return nil
+            }
+            ranges.append(range)
+            cursor = range.upperBound
+        }
+        return !ranges.isEmpty && text[cursor...].allSatisfy(\.isWhitespace) ? ranges : nil
+    }
+
+    /// Timing from real word times. Nil when they cannot be mapped onto the line.
+    init?(text: String, words timed: [Lyricsfile.Word], lineStart: Double, gap: Double?) {
+        guard let ranges = Self.ranges(of: timed, in: text) else { return nil }
+        // Even with no lead, the line is gone this long after the next one starts.
+        let latest = gap.map { $0 + Self.fillAdvance } ?? .infinity
+        func relative(_ time: Double) -> Double {
+            min(max(time - lineStart, 0), latest)
+        }
+
+        words = ranges.indices.map { index in
+            let start = relative(timed[index].start)
+            let next = index + 1 < timed.count ? relative(timed[index + 1].start) : latest
+            return Word(range: ranges[index], start: start, end: max(min(relative(timed[index].end), next), start))
+        }
+        duration = words.last?.end ?? 0
+    }
 
     /// `gap` is the time until the next row and `sungLength` the time until the
     /// line is known to end. Either is nil when unknown.
@@ -234,6 +314,7 @@ struct LyricsWordTiming {
 
         for (word, span) in zip(words, spans) {
             if elapsed < word.start {
+                time = max(time, word.start - Self.spaceCrossing)
                 return travel(to: span.lowerBound, by: word.start)
             }
             (time, edge) = (word.start, span.lowerBound)
