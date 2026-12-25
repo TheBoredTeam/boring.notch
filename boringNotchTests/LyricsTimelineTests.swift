@@ -75,6 +75,19 @@ final class LyricsTimelineTests: XCTestCase {
         XCTAssertEqual(rows.map(\.start), [1, 3, 9])
     }
 
+    // MARK: - Search result choice
+
+    func testTiedScoreSkipsOnlyClearlyTruncatedLyrics() {
+        func best(_ lengths: [Int]) -> Int? {
+            let results: [[String: Any]] = lengths.map { ["syncedLyrics": String(repeating: "a", count: $0)] }
+            let match = LyricsService.findBestMatch(in: results, title: "t", artist: "")
+            return (match?["syncedLyrics"] as? String)?.count
+        }
+
+        XCTAssertEqual(best([100, 500]), 500)
+        XCTAssertEqual(best([300, 500]), 300)
+    }
+
     // MARK: - LRC parsing
 
     func testBlankLRCLinesBecomeBreakTimes() {

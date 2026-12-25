@@ -221,7 +221,7 @@ final class LyricsService: ObservableObject {
                 }
 
                 if let jsonArray = try JSONSerialization.jsonObject(with: data) as? [[String: Any]],
-                   let first = findBestMatch(in: jsonArray, title: cleanTitle, artist: cleanArtist) {
+                   let first = Self.findBestMatch(in: jsonArray, title: cleanTitle, artist: cleanArtist) {
                     let plain = (first["plainLyrics"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                     let synced = (first["syncedLyrics"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
@@ -240,7 +240,7 @@ final class LyricsService: ObservableObject {
     }
 
     /// Find the best matching result from the search results based on title similarity
-    private func findBestMatch(in results: [[String: Any]], title: String, artist: String) -> [String: Any]? {
+    nonisolated static func findBestMatch(in results: [[String: Any]], title: String, artist: String) -> [String: Any]? {
         guard !results.isEmpty else { return nil }
 
         // If only one result, use it
@@ -282,13 +282,24 @@ final class LyricsService: ObservableObject {
                 score += 3
             }
 
-            if score > bestScore {
+            // LRCLIB also holds truncated entries that tie with complete ones. Length only
+            // decides a tie when it is clearly off, since a plain "longest wins" could pick
+            // another edit of the song with different timing.
+            let isFarMoreComplete = score == bestScore
+                && bestResult.map { lyricsLength(of: result) > 2 * lyricsLength(of: $0) } == true
+
+            if score > bestScore || isFarMoreComplete {
                 bestScore = score
                 bestResult = result
             }
         }
 
         return bestResult ?? results.first
+    }
+
+    private nonisolated static func lyricsLength(of result: [String: Any]) -> Int {
+        let synced = result["syncedLyrics"] as? String ?? ""
+        return synced.isEmpty ? (result["plainLyrics"] as? String ?? "").count : synced.count
     }
 
     // MARK: - Synced lyrics helpers
