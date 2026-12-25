@@ -42,6 +42,13 @@ final class LyricsService: ObservableObject {
 
     // MARK: - Public API
 
+    /// True when there are lyrics to show, or they are on the way.
+    var hasContent: Bool {
+        isFetchingLyrics
+            || !syncedLyrics.isEmpty
+            || !currentLyrics.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     /// Fetches lyrics for the given track, preferring native Apple Music lyrics when available.
     func fetchLyrics(bundleIdentifier: String?, title: String, artist: String, duration: Double) async {
         // Cancel any pending fetch

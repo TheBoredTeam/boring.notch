@@ -122,23 +122,29 @@ struct MusicControlsView: View {
     @Default(.musicControlSlotLimit) private var slotLimit
     @Default(.showRemainingTime) private var showRemainingTime
     @Default(.showLiveLyrics) private var showLiveLyrics
+    @ObservedObject private var lyricsService = LyricsService.shared
 
     var body: some View {
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: showsLyricsStrip ? 2 : nil) {
             songInfoAndSlider
             slotToolbar
         }
         .buttonStyle(PlainButtonStyle())
     }
 
+    private var showsLyricsStrip: Bool {
+        showLiveLyrics && !musicManager.songTitle.isEmpty && lyricsService.hasContent
+    }
+
     private var songInfoAndSlider: some View {
         GeometryReader { geo in
-            VStack(alignment: .leading, spacing: 4) {
+            // The lyrics strip is taller than a text line, so the rest moves closer together.
+            VStack(alignment: .leading, spacing: showsLyricsStrip ? 2 : 4) {
                 songInfo(width: geo.size.width)
                 musicSlider
             }
         }
-        .padding(.top, 10)
+        .padding(.top, showsLyricsStrip ? 2 : 10)
         .padding(.leading, 5)
     }
 
@@ -154,7 +160,9 @@ struct MusicControlsView: View {
                 frameWidth: width
             )
             .fontWeight(.medium)
-            if Defaults[.enableLyrics] && !showLiveLyrics {
+            if showsLyricsStrip {
+                LiveLyricsView(width: width)
+            } else if Defaults[.enableLyrics] && !showLiveLyrics {
                 TimelineView(.animation(minimumInterval: 0.25)) { timeline in
                     let currentElapsed: Double = {
                         guard musicManager.isPlaying else { return musicManager.elapsedTime }
@@ -554,10 +562,6 @@ struct NotchHomeView: View {
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
-    @ObservedObject var musicManager = MusicManager.shared
-    @ObservedObject var lyricsService = LyricsService.shared
-    @Default(.showLiveLyrics) private var showLiveLyrics
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let albumArtNamespace: Namespace.ID
     let horizontalMediaGestureFeedback: CGFloat
     @Binding var isHoveringMusicArea: Bool
@@ -571,14 +575,6 @@ struct NotchHomeView: View {
         Defaults[.showMirror] && vm.camera.cameraAvailable && vm.camera.isSessionRunning
     }
 
-    /// The lyrics take the calendar's place. With the camera running there is no room for them.
-    private var shouldShowLyrics: Bool {
-        guard showLiveLyrics, !shouldShowCamera, !musicManager.songTitle.isEmpty else { return false }
-        return lyricsService.isFetchingLyrics
-            || !lyricsService.syncedLyrics.isEmpty
-            || !lyricsService.currentLyrics.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
     private var mainContent: some View {
         HStack(alignment: .top, spacing: (shouldShowCamera && Defaults[.showCalendar]) ? 10 : 15) {
             MusicPlayerView(
@@ -587,21 +583,11 @@ struct NotchHomeView: View {
                 isHoveringMusicArea: $isHoveringMusicArea
             )
 
-            if shouldShowLyrics {
-                LiveLyricsView()
-                    // Same height as the calendar, so the notch never grows.
-                    .frame(width: 230, height: 130)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 12)))
-            } else if Defaults[.showCalendar] {
+            if Defaults[.showCalendar] {
                 CalendarView()
                     .frame(width: shouldShowCamera ? 170 : 215)
                     .onHover { isHovering in
                         vm.isHoveringCalendar = isHovering
-                    }
-                    // Hover does not end by itself when the lyrics replace
-                    // the calendar under the pointer.
-                    .onDisappear {
-                        vm.isHoveringCalendar = false
                     }
                     .environmentObject(vm)
                     .transition(.opacity)
@@ -615,7 +601,6 @@ struct NotchHomeView: View {
                 
             }
         }
-        .animation(.smooth, value: shouldShowLyrics)
         .transition(.opacity)
         .blur(radius: vm.notchState == .closed ? 30 : 0)
     }

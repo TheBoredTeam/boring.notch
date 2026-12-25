@@ -92,3 +92,38 @@ struct LyricsTimeline: Hashable {
         text.allSatisfy { $0 == "♪" || $0 == "♫" || $0.isWhitespace }
     }
 }
+
+/// How a line that does not fit travels past the strip while it is sung.
+struct LyricsPan: Equatable {
+    /// Width of the faded right edge, which the end of a line has to clear.
+    static let trailingFade: CGFloat = 24
+    /// Used when the line has no known end.
+    private static let openEndedSpeed: CGFloat = 50
+    private static let openEndedHold: Double = 1.5
+
+    let distance: CGFloat
+    /// Seconds into the line at which the travel starts and ends.
+    let hold: Double
+    let finish: Double
+
+    /// Nil when the line fits.
+    init?(textWidth: CGFloat, stripWidth: CGFloat, start: Double, end: Double?) {
+        let distance = textWidth - (stripWidth - Self.trailingFade)
+        guard textWidth > stripWidth, distance > 0 else { return nil }
+        self.distance = distance
+
+        if let end, end > start {
+            // Arriving a little early leaves time to read the end.
+            hold = (end - start) * 0.2
+            finish = (end - start) * 0.9
+        } else {
+            hold = Self.openEndedHold
+            finish = Self.openEndedHold + Double(distance / Self.openEndedSpeed)
+        }
+    }
+
+    func offset(at elapsed: Double) -> CGFloat {
+        guard finish > hold else { return distance }
+        return distance * CGFloat(min(max((elapsed - hold) / (finish - hold), 0), 1))
+    }
+}

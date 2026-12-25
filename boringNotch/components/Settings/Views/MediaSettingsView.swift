@@ -105,7 +105,7 @@ struct MediaSettingsView: View {
                 }
                 Defaults.Toggle(key: .showLiveLyrics) {
                     HStack {
-                        Text("Show live lyrics beside the player")
+                        Text("Show flowing lyrics below artist name")
                         customBadge(text: "Beta")
                     }
                 }

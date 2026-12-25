@@ -5,15 +5,23 @@
 
 import SwiftUI
 
-/// Flowing lyrics shown beside the player in the open notch.
+/// One row of lyrics under the artist name, sliding along with playback.
 struct LiveLyricsView: View {
+    static let height: CGFloat = 20
+    /// Room left of the text for the fade, so the first letter stays aligned and undimmed.
+    static let leadingInset: CGFloat = 6
+
+    /// Width of the song title column, which the sung line lines up with.
+    let width: CGFloat
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var musicManager = MusicManager.shared
     @ObservedObject var lyricsService = LyricsService.shared
 
     var body: some View {
         content
+            .frame(width: width + Self.leadingInset, height: Self.height, alignment: .leading)
             .mask(edgeFade)
+            .clipped()
             .contentShape(Rectangle())
             .onHover { hovering in
                 vm.isHoveringLyrics = hovering
@@ -21,38 +29,36 @@ struct LiveLyricsView: View {
             .onDisappear {
                 vm.isHoveringLyrics = false
             }
+            .padding(.leading, -Self.leadingInset)
     }
 
     @ViewBuilder
     private var content: some View {
         if lyricsService.isFetchingLyrics {
-            InterludeDots(color: .white, isBreathing: false)
+            LyricsDots(color: .white, isBreathing: false)
                 .opacity(0.3)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.leading, Self.leadingInset)
         } else {
             let timeline = LyricsTimeline(lines: lyricsService.syncedLyrics, breakTimes: lyricsService.breakTimes)
             if timeline.hasLines {
-                // A new identity per song resets the scroll position and browsing.
-                SyncedLyricsView(timeline: timeline, accent: accent)
+                // A new identity per song resets the position and browsing.
+                SyncedLyricsStrip(timeline: timeline, width: width, accent: accent)
                     .id(timeline)
             } else {
-                PlainLyricsView(text: lyricsService.currentLyrics)
+                PlainLyricsStrip(text: lyricsService.currentLyrics, width: width)
                     .id(lyricsService.currentLyrics)
             }
         }
     }
 
     private var edgeFade: some View {
-        LinearGradient(
-            stops: [
-                .init(color: .clear, location: 0),
-                .init(color: .black, location: 0.18),
-                .init(color: .black, location: 0.82),
-                .init(color: .clear, location: 1)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        HStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: Self.leadingInset)
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: LyricsPan.trailingFade)
+        }
     }
 
     /// The album color, adjusted to stay readable on the black notch.
@@ -78,7 +84,7 @@ struct LiveLyricsView: View {
     }
 }
 
-private struct SyncedLyricsView: View {
+private struct SyncedLyricsStrip: View {
     /// Everything the playback position is extrapolated from.
     private struct PlaybackClock: Equatable {
         let isPlaying: Bool
@@ -88,61 +94,95 @@ private struct SyncedLyricsView: View {
         let duration: TimeInterval
     }
 
-    /// Where the active row rests, slightly above the middle.
-    private static let anchor = UnitPoint(x: 0.5, y: 0.4)
+    private struct PanKey: Equatable {
+        let activeIndex: Int?
+        let clock: PlaybackClock
+        let isBrowsing: Bool
+        let width: CGFloat
+    }
+
     /// A line becomes active slightly before it is sung, so the spring settles on time.
     /// It also keeps a clicked line selected when the seek lands a little short.
     private static let lead: TimeInterval = 0.25
     private static let minimumSleep: TimeInterval = 0.02
     private static let browsingTimeout: Duration = .seconds(3)
+    private static let slide = Animation.spring(response: 0.55, dampingFraction: 0.85)
+    private static let spacing: CGFloat = 14
+    private static let itemPadding: CGFloat = 4
 
     let timeline: LyricsTimeline
+    let width: CGFloat
     let accent: Color
+    /// Text widths and leading edges of the items, measured up front so both slides are exact.
+    private let textWidths: [CGFloat]
+    private let positions: [CGFloat]
+
     @ObservedObject var musicManager = MusicManager.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var activeIndex: Int?
     @State private var lastScrollDate: Date?
+    /// Position of the row while the user scrolls it by hand, nil while it follows playback.
+    @State private var browsedPosition: CGFloat?
+    /// Extra travel through a line that is longer than the strip.
+    @State private var pan: CGFloat = 0
+    @State private var panAnimation: Animation?
+    @State private var pannedIndex: Int?
+    /// When the current linear run is over.
+    @State private var panEndDate = Date.distantPast
+    /// Replacing the row is the one dependable way to stop a running linear animation.
+    @State private var panGeneration = 0
 
-    init(timeline: LyricsTimeline, accent: Color) {
+    init(timeline: LyricsTimeline, width: CGFloat, accent: Color) {
         self.timeline = timeline
+        self.width = width
         self.accent = accent
-        // Start on the right row so opening the notch does not animate to it.
+
+        let textWidths = timeline.rows.map { row -> CGFloat in
+            switch row.kind {
+            case .line(let text): LyricsFont.width(of: text, font: LyricsFont.synced)
+            case .interlude: LyricsDots.width
+            }
+        }
+        var positions: [CGFloat] = []
+        var x: CGFloat = 0
+        for textWidth in textWidths {
+            positions.append(x)
+            x += textWidth + 2 * Self.itemPadding + Self.spacing
+        }
+        self.textWidths = textWidths
+        self.positions = positions
+
+        // Start on the right line so opening the notch does not animate to it.
         let position = MusicManager.shared.estimatedPlaybackPosition() + Self.lead
         _activeIndex = State(initialValue: timeline.activeIndex(at: position))
     }
 
-    /// True while the user is scrolling through the lyrics by hand.
-    private var isBrowsing: Bool { lastScrollDate != nil }
+    private var isBrowsing: Bool { browsedPosition != nil }
+
+    private var restingPosition: CGFloat { positions[activeIndex ?? 0] }
 
     var body: some View {
-        GeometryReader { geometry in
-            ScrollViewReader { proxy in
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(timeline.rows) { row in
-                            rowView(row)
-                                .id(row.id)
-                        }
-                    }
-                    // Lets the first and last rows reach the anchor.
-                    .padding(.top, geometry.size.height * Self.anchor.y)
-                    .padding(.bottom, geometry.size.height * (1 - Self.anchor.y))
-                }
-                // Momentum events count too, which keeps browsing alive until the scroll settles.
-                .background(LyricsScrollMonitor { lastScrollDate = Date() })
-                .onAppear {
-                    scroll(proxy, animated: false)
-                }
-                .onChange(of: activeIndex) {
-                    if !isBrowsing { scroll(proxy, animated: true) }
-                }
-                .onChange(of: isBrowsing) {
-                    if !isBrowsing { scroll(proxy, animated: true) }
-                }
+        let position = browsedPosition ?? restingPosition
+
+        HStack(spacing: Self.spacing) {
+            ForEach(timeline.rows) { row in
+                item(row, rowPosition: position + pan)
             }
         }
+        // Text, not the hover padding around it, lines up with the title.
+        .offset(x: LiveLyricsView.leadingInset - Self.itemPadding - position)
+        .animation(reduceMotion || isBrowsing ? nil : Self.slide, value: position)
+        .offset(x: -pan)
+        .animation(panAnimation, value: pan)
+        .id(panGeneration)
+        .transition(.identity)
+        .frame(width: width + LiveLyricsView.leadingInset, alignment: .leading)
+        .background(LyricsScrollMonitor(onScroll: browse))
         .task(id: clock) {
             await followPlayback()
+        }
+        .task(id: PanKey(activeIndex: activeIndex, clock: clock, isBrowsing: isBrowsing, width: width)) {
+            await panActiveLine()
         }
         .task(id: lastScrollDate) {
             guard lastScrollDate != nil else { return }
@@ -151,7 +191,7 @@ private struct SyncedLyricsView: View {
             } catch {
                 return
             }
-            lastScrollDate = nil
+            endBrowsing()
         }
     }
 
@@ -165,10 +205,14 @@ private struct SyncedLyricsView: View {
         )
     }
 
+    private var playbackPosition: TimeInterval {
+        musicManager.estimatedPlaybackPosition() + Self.lead
+    }
+
     /// Sleeps from one row to the next instead of polling.
     private func followPlayback() async {
         while !Task.isCancelled {
-            let position = musicManager.estimatedPlaybackPosition() + Self.lead
+            let position = playbackPosition
             activeIndex = timeline.activeIndex(at: position)
 
             // The estimate stops at the duration, so later rows are never reached.
@@ -188,38 +232,114 @@ private struct SyncedLyricsView: View {
         }
     }
 
-    private func scroll(_ proxy: ScrollViewProxy, animated: Bool) {
-        let animation: Animation? = animated && !reduceMotion
-            ? .spring(response: 0.55, dampingFraction: 0.85)
-            : nil
-        withTransaction(Transaction(animation: animation)) {
-            proxy.scrollTo(activeIndex ?? 0, anchor: Self.anchor)
-        }
+    private func activePan() -> LyricsPan? {
+        guard !reduceMotion, let index = activeIndex else { return nil }
+        let row = timeline.rows[index]
+        return LyricsPan(textWidth: textWidths[index], stripWidth: width, start: row.start, end: row.end)
     }
 
-    private func rowView(_ row: LyricsTimeline.Row) -> some View {
+    /// Puts a long line where the elapsed time says it should be, then lets it run to its end.
+    private func panActiveLine() async {
+        guard !isBrowsing else { return }
+        let isSameLine = pannedIndex == activeIndex
+        // The first placement and corrections within a line jump, a new line slides.
+        panAnimation = isSameLine || pannedIndex == nil || reduceMotion ? nil : Self.slide
+        stopRunningPan()
+        pannedIndex = activeIndex
+
+        guard let plan = activePan(), let index = activeIndex else {
+            pan = 0
+            return
+        }
+        let elapsed = playbackPosition - timeline.rows[index].start
+        pan = plan.offset(at: elapsed)
+
+        let rate = musicManager.playbackRate
+        guard musicManager.isPlaying, rate > 0, elapsed < plan.finish else { return }
+
+        // Even without a hold, the jump above has to be drawn before the linear run starts.
+        let wait = max((plan.hold - elapsed) / rate, Self.minimumSleep)
+        do {
+            try await Task.sleep(for: .seconds(wait))
+        } catch {
+            return
+        }
+        let resumed = max(playbackPosition - timeline.rows[index].start, plan.hold)
+        let duration = max(plan.finish - resumed, 0) / rate
+        panAnimation = .linear(duration: duration)
+        pan = plan.distance
+        panEndDate = Date().addingTimeInterval(duration)
+    }
+
+    private func stopRunningPan() {
+        guard Date() < panEndDate else { return }
+        panGeneration += 1
+        panEndDate = .distantPast
+    }
+
+    private func browse(by delta: CGFloat) {
+        if browsedPosition == nil {
+            var panned: CGFloat = 0
+            if let plan = activePan(), let index = activeIndex {
+                panned = plan.offset(at: playbackPosition - timeline.rows[index].start)
+            }
+            browsedPosition = restingPosition + panned
+            panAnimation = nil
+            pan = 0
+            stopRunningPan()
+        }
+
+        // Far enough to bring the end of the last line into view.
+        let lastWidth = textWidths.last ?? 0
+        let end = (positions.last ?? 0) + max(lastWidth - width + LyricsPan.trailingFade, 0)
+        browsedPosition = min(max((browsedPosition ?? 0) - delta, 0), end)
+        lastScrollDate = Date()
+    }
+
+    private func endBrowsing() {
+        lastScrollDate = nil
+        browsedPosition = nil
+        // Lets the pan task treat the active line as newly arrived.
+        pannedIndex = -1
+    }
+
+    private func item(_ row: LyricsTimeline.Row, rowPosition: CGFloat) -> some View {
         let isActive = row.id == activeIndex
         let distance = abs(row.id - (activeIndex ?? -1))
+        let itemWidth = textWidths[row.id] + 2 * Self.itemPadding
+        // Clipping does not limit clicks, so only the part inside the strip accepts them.
+        let left = positions[row.id] - rowPosition + LiveLyricsView.leadingInset - Self.itemPadding
+        let hitStart = max(-left, 0)
+        let hitWidth = max(min(itemWidth, width + LiveLyricsView.leadingInset - left) - hitStart, 0)
 
         return Group {
             switch row.kind {
             case .line(let text):
-                LyricLineButton(text: text, color: isActive ? accent : .white, isActive: isActive) {
+                LyricLineButton(
+                    text: text,
+                    color: isActive ? accent : .white,
+                    isActive: isActive,
+                    hitArea: CGRect(x: hitStart, y: 0, width: hitWidth, height: LiveLyricsView.height)
+                ) {
                     activeIndex = row.id
-                    lastScrollDate = nil
+                    endBrowsing()
                     MusicManager.shared.seek(to: row.start)
                 }
             case .interlude:
-                InterludeDots(
+                LyricsDots(
                     color: isActive ? accent : .white,
                     isBreathing: isActive && musicManager.isPlaying && !reduceMotion
                 )
+                // Scrolled past the strip they would lie over the album art.
+                .allowsHitTesting(false)
             }
         }
-        .scaleEffect(isActive || reduceMotion ? 1 : 0.88, anchor: .leading)
+        .frame(width: itemWidth, height: LiveLyricsView.height, alignment: .leading)
+        .scaleEffect(isActive ? 1 : 0.92, anchor: .leading)
         .opacity(opacity(isActive: isActive, distance: distance))
-        .blur(radius: isActive || isBrowsing ? 0 : min(CGFloat(distance) * 0.6, 2.5))
-        .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.85), value: activeIndex)
+        // Rows further out are outside the strip, so they are not worth blurring.
+        .blur(radius: isActive || isBrowsing || distance > 4 ? 0 : min(CGFloat(distance) * 0.6, 2.5))
+        .animation(reduceMotion ? nil : Self.slide, value: activeIndex)
         .animation(reduceMotion ? nil : .smooth, value: isBrowsing)
     }
 
@@ -227,144 +347,9 @@ private struct SyncedLyricsView: View {
         if isActive { return 1 }
         if isBrowsing { return 0.65 }
         switch distance {
-        case ...1: return 0.45
+        case ...1: return 0.4
         case 2: return 0.3
         default: return 0.2
-        }
-    }
-}
-
-/// Reports wheel events over its bounds. Hover state is not reliable enough in the notch window to gate on.
-private struct LyricsScrollMonitor: NSViewRepresentable {
-    let onScroll: () -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeNSView(context: Context) -> NSView {
-        let view = PassthroughView()
-        context.coordinator.onScroll = onScroll
-        context.coordinator.install(on: view)
-        return view
-    }
-
-    func updateNSView(_ nsView: NSView, context: Context) {
-        context.coordinator.onScroll = onScroll
-    }
-
-    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
-        coordinator.remove()
-    }
-
-    private final class PassthroughView: NSView {
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-    }
-
-    @MainActor
-    final class Coordinator {
-        var onScroll: () -> Void = {}
-        private var monitor: Any?
-
-        func install(on view: NSView) {
-            remove()
-            monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self, weak view] event in
-                if let view, event.window === view.window,
-                   view.bounds.contains(view.convert(event.locationInWindow, from: nil)),
-                   abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX) {
-                    self?.onScroll()
-                }
-                return event
-            }
-        }
-
-        func remove() {
-            if let monitor {
-                NSEvent.removeMonitor(monitor)
-                self.monitor = nil
-            }
-        }
-    }
-}
-
-private struct LyricLineButton: View {
-    let text: String
-    let color: Color
-    let isActive: Bool
-    let action: () -> Void
-    @State private var isHovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Text(verbatim: text)
-                .font(.system(size: 17, weight: .bold, design: .rounded))
-                .foregroundStyle(color)
-                .lineLimit(3)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(.white.opacity(isHovering ? 0.12 : 0))
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering in
-            isHovering = hovering
-        }
-        .accessibilityAddTraits(isActive ? .isSelected : [])
-    }
-}
-
-/// Stands for an instrumental stretch, and for lyrics still loading.
-private struct InterludeDots: View {
-    let color: Color
-    let isBreathing: Bool
-
-    var body: some View {
-        Group {
-            // The animator is only in the tree while breathing, so nothing keeps animating otherwise.
-            if isBreathing {
-                PhaseAnimator([false, true]) { isExpanded in
-                    dots
-                        .scaleEffect(isExpanded ? 1 : 0.75, anchor: .leading)
-                        .opacity(isExpanded ? 1 : 0.5)
-                } animation: { _ in
-                    .easeInOut(duration: 1.1)
-                }
-            } else {
-                dots
-            }
-        }
-        .frame(height: 22)
-        .padding(.horizontal, 6)
-        .accessibilityHidden(true)
-    }
-
-    private var dots: some View {
-        HStack(spacing: 5) {
-            ForEach(0..<3, id: \.self) { _ in
-                Circle()
-                    .fill(color)
-                    .frame(width: 7, height: 7)
-            }
-        }
-    }
-}
-
-private struct PlainLyricsView: View {
-    let text: String
-
-    var body: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            Text(verbatim: text)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.white.opacity(0.75))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 6)
-                // Keeps the first and last lines clear of the edge fade.
-                .padding(.vertical, 24)
         }
     }
 }

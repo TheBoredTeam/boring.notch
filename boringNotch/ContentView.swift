@@ -953,7 +953,8 @@ extension ContentView {
         feedback: CGFloat,
         action: () -> Void
     ) {
-        guard isHorizontalMediaGestureContext else {
+        // Scrolling the lyrics strip must not skip the track.
+        guard isHorizontalMediaGestureContext, !vm.isHoveringLyrics else {
             resetHorizontalMediaGesture()
             return
         }

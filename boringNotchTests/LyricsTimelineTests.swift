@@ -75,6 +75,17 @@ final class LyricsTimelineTests: XCTestCase {
         XCTAssertEqual(rows.map(\.start), [1, 3, 9])
     }
 
+    // MARK: - Long lines
+
+    func testOnlyLinesWiderThanTheStripPan() throws {
+        XCTAssertNil(LyricsPan(textWidth: 200, stripWidth: 200, start: 0, end: 10))
+
+        let pan = try XCTUnwrap(LyricsPan(textWidth: 300, stripWidth: 200, start: 10, end: 20))
+        XCTAssertEqual(pan.offset(at: 1), 0)
+        XCTAssertEqual(pan.offset(at: 5.5), pan.distance / 2, accuracy: 0.001)
+        XCTAssertEqual(pan.offset(at: 10), pan.distance)
+    }
+
     // MARK: - Search result choice
 
     func testTiedScoreSkipsOnlyClearlyTruncatedLyrics() {
