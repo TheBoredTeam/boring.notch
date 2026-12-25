@@ -27,11 +27,28 @@ final class DragDetector {
     private var isContentDragging: Bool = false
     private var hasEnteredNotchRegion: Bool = false
 
+    private var dragStartLocation: CGPoint = .zero
+
     private let notchRegion: CGRect
+    private let screenFrame: CGRect
     private let dragPasteboard = NSPasteboard(name: .drag)
 
-    init(notchRegion: CGRect) {
+    init(notchRegion: CGRect, screenFrame: CGRect) {
         self.notchRegion = notchRegion
+        self.screenFrame = screenFrame
+    }
+
+    /// Whether a drag may trigger the expanded detection region.
+    ///
+    /// Links and text picked up level with the region are usually bookmarks or tabs being
+    /// rearranged in a browser toolbar, so they must reach the closed notch itself instead.
+    /// File drags are always allowed.
+    func canTriggerNotchRegion(dragStart: CGPoint, containsFiles: Bool) -> Bool {
+        guard !containsFiles else { return true }
+
+        let startedOnScreen = dragStart.x >= screenFrame.minX && dragStart.x < screenFrame.maxX
+        let startedLevelWithRegion = dragStart.y >= notchRegion.minY && dragStart.y <= notchRegion.maxY
+        return !(startedOnScreen && startedLevelWithRegion)
     }
 
     // MARK: - Private Helpers
@@ -51,6 +68,10 @@ final class DragDetector {
         }
     }
 
+    private func dragContainsFiles() -> Bool {
+        dragPasteboard.pasteboardItems?.contains { $0.types.contains(.fileURL) } ?? false
+    }
+
     func startMonitoring() {
         stopMonitoring()
 
@@ -58,6 +79,7 @@ final class DragDetector {
         mouseDownMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
             guard let self = self else { return }
             self.pasteboardChangeCount = self.dragPasteboard.changeCount
+            self.dragStartLocation = NSEvent.mouseLocation
             self.isDragging = true
             self.isContentDragging = false
             self.hasEnteredNotchRegion = false
@@ -71,7 +93,11 @@ final class DragDetector {
             let newContent = self.dragPasteboard.changeCount != self.pasteboardChangeCount
 
             // Detect if actual content is being dragged AND it's valid content
-            if newContent && !self.isContentDragging && self.hasValidDragContent() {
+            if newContent && !self.isContentDragging && self.hasValidDragContent()
+                && self.canTriggerNotchRegion(
+                    dragStart: self.dragStartLocation,
+                    containsFiles: self.dragContainsFiles()
+                ) {
                 self.isContentDragging = true
             }
 
