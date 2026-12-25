@@ -13,9 +13,9 @@ final class FaceActivity: NotchActivityContent {
         let isWanted = Defaults.publisher(.showNotHumanFace)
             .map(\.newValue)
             .receive(on: DispatchQueue.main)
-        source = Publishers.CombineLatest3(music.$isPlaying, music.$isPlayerIdle, isWanted)
-            .map { isPlaying, isPlayerIdle, isWanted in
-                isWanted && !isPlaying && isPlayerIdle
+        source = Publishers.CombineLatest4(music.$isPlaying, music.$isConnecting, music.$isPlayerIdle, isWanted)
+            .map { isPlaying, isConnecting, isPlayerIdle, isWanted in
+                isWanted && !isPlaying && !isConnecting && isPlayerIdle
             }
             .removeDuplicates()
             .receive(on: DispatchQueue.main)

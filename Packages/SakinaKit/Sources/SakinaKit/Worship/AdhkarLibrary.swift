@@ -81,6 +81,8 @@ public struct QuranPages: Sendable {
 
     public static let count = 604
 
+    public static var surahNames: [LocalizedPair] { content.surahs }
+
     public static func surah(onPage page: Int) -> (number: Int, name: LocalizedPair) {
         let number = content.pages[min(max(page, 1), count) - 1]
         return (number, content.surahs[number - 1])
@@ -94,7 +96,7 @@ func bundledJSON(_ name: String) throws -> Data {
     return try Data(contentsOf: url)
 }
 
-private func bundledContent<Content: Decodable>(_ name: String) -> Content {
+func bundledContent<Content: Decodable>(_ name: String) -> Content {
     do {
         return try JSONDecoder().decode(Content.self, from: bundledJSON(name))
     } catch {

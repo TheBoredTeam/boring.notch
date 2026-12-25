@@ -45,6 +45,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Worship") {
                     Label("Worship", systemImage: "checklist")
                 }
+                NavigationLink(value: "Quran") {
+                    Label("Quran and lyrics", systemImage: "book")
+                }
                 NavigationLink(value: "HUD") {
                     Label("HUDs", systemImage: "dial.medium.fill")
                 }
@@ -89,6 +92,8 @@ struct SettingsView: View {
                     PrayerSettingsView()
                 case "Worship":
                     WorshipSettingsView()
+                case "Quran":
+                    QuranSettingsView()
                 case "HUD":
                     HUD()
                 case "Battery":
@@ -611,8 +616,6 @@ struct Media: View {
     @Default(.enableSneakPeek) private var enableSneakPeek
     @Default(.sneakPeekStyles) var sneakPeekStyles
 
-    @Default(.enableLyrics) var enableLyrics
-
     var body: some View {
         Form {
             Section {
@@ -691,12 +694,6 @@ struct Media: View {
             
             Section {
                 MusicSlotConfigurationView()
-                Defaults.Toggle(key: .enableLyrics) {
-                    HStack {
-                        Text("Show lyrics below artist name")
-                        customBadge(text: "Beta")
-                    }
-                }
             } header: {
                 Text("Media controls")
             }  footer: {

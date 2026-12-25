@@ -43,6 +43,12 @@ public struct PrayerTimeText: Sendable {
             .formatted(.time(pattern: .hourMinuteSecond(padHourToLength: 2)).locale(locale))
     }
 
+    public func playbackTime(_ place: TimeInterval) -> String {
+        let seconds = place.isFinite ? max(0, place.rounded(.down)) : 0
+        return Duration.seconds(seconds)
+            .formatted(.time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond).locale(locale))
+    }
+
     public func number(_ value: Int) -> String {
         value.formatted(.number.grouping(.never).locale(locale))
     }

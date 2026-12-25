@@ -7,6 +7,7 @@
 import AppKit
 import Combine
 import Defaults
+import SakinaKit
 import SwiftUI
 
 let defaultImage: NSImage = .init(
@@ -14,6 +15,7 @@ let defaultImage: NSImage = .init(
     accessibilityDescription: "Album Art"
 )!
 
+@MainActor
 class MusicManager: ObservableObject {
     // MARK: - Properties
     static let shared = MusicManager()
@@ -22,11 +24,17 @@ class MusicManager: ObservableObject {
     private var debounceIdleTask: Task<Void, Never>?
 
     // Helper to check if macOS has removed support for NowPlayingController
-    public private(set) var isNowPlayingDeprecated: Bool = false
+    nonisolated(unsafe) public private(set) var isNowPlayingDeprecated: Bool = false
     private let mediaChecker = MediaChecker()
 
     // Active controller
-    private var activeController: (any MediaControllerProtocol)?
+    private var sourceController: (any MediaControllerProtocol)?
+    private(set) var quranPlayer: QuranPlayer?
+    private var sourceState: PlaybackState?
+    private var quranStates: AnyCancellable?
+    private var activeController: (any MediaControllerProtocol)? {
+        quranPlayer ?? sourceController
+    }
 
     // Published properties for UI
     @Published var songTitle: String = "I'm Handsome"
@@ -48,11 +56,11 @@ class MusicManager: ObservableObject {
     @Published var volumeControlSupported: Bool = true
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @Published var usingAppIconForArtwork: Bool = false
-    @Published var currentLyrics: String = ""
-    @Published var isFetchingLyrics: Bool = false
-    @Published var syncedLyrics: [(time: Double, text: String)] = []
     @Published var canFavoriteTrack: Bool = false
     @Published var isFavoriteTrack: Bool = false
+    @Published var isLive = false
+    @Published var isConnecting = false
+    @Published private(set) var positionJump = 0
 
     private var artworkData: Data? = nil
 
@@ -93,7 +101,7 @@ class MusicManager: ObservableObject {
     }
 
     deinit {
-        destroy()
+        MainActor.assumeIsolated { destroy() }
     }
     
     public func destroy() {
@@ -103,16 +111,20 @@ class MusicManager: ObservableObject {
         flipWorkItem?.cancel()
         transitionWorkItem?.cancel()
 
+        quranStates = nil
+        quranPlayer?.quit()
+        quranPlayer = nil
+
         // Release active controller
-        activeController = nil
+        sourceController = nil
     }
 
     // MARK: - Setup Methods
     private func createController(for type: MediaControllerType) -> (any MediaControllerProtocol)? {
         // Cleanup previous controller
-        if activeController != nil {
+        if sourceController != nil {
             controllerCancellables.removeAll()
-            activeController = nil
+            sourceController = nil
         }
 
         let newController: (any MediaControllerProtocol)?
@@ -139,8 +151,8 @@ class MusicManager: ObservableObject {
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] state in
                     guard let self = self,
-                          self.activeController === controller else { return }
-                    self.updateFromPlaybackState(state)
+                          self.sourceController === controller else { return }
+                    self.sourceReported(state)
                 }
                 .store(in: &controllerCancellables)
         }
@@ -170,17 +182,85 @@ class MusicManager: ObservableObject {
         flipWorkItem?.cancel()
 
         // Set new active controller
-        activeController = controller
+        sourceController = controller
+        sourceState = nil
         
-        self.canFavoriteTrack = controller.supportsFavorite
+        if quranPlayer == nil {
+            self.canFavoriteTrack = controller.supportsFavorite
+        }
 
-        // Get current state from active controller
-        forceUpdate()
+        quranPlayer?.sourceChanged(isRunning: controller.isActive())
+
+        update(controller)
+    }
+
+    // MARK: - Quran player
+    var sourceIsPlaying: Bool {
+        sourceState?.isPlaying == true
+    }
+
+    func pauseSource() async {
+        await sourceController?.pause()
+    }
+
+    func showQuranPlayer(_ player: QuranPlayer) {
+        quranPlayer = player
+        canFavoriteTrack = false
+        quranStates = player.playbackStatePublisher.sink { [weak self] state in
+            self?.updateFromPlaybackState(state)
+        }
+    }
+
+    func hideQuranPlayer() {
+        guard quranPlayer != nil else { return }
+        quranPlayer = nil
+        quranStates = nil
+        canFavoriteTrack = sourceController?.supportsFavorite ?? false
+        if sourceState?.artwork == nil {
+            albumArt = defaultImage
+        }
+        updateFromPlaybackState(sourceState ?? PlaybackState(bundleIdentifier: ""))
+    }
+
+    func positionJumped() {
+        positionJump += 1
+    }
+
+    private func sourceReported(_ state: PlaybackState) {
+        let isOwn = state.bundleIdentifier == Bundle.main.bundleIdentifier
+        if !isOwn {
+            var state = state
+            if state.artwork == nil, let sourceState, state.isSameTrack(as: sourceState) {
+                state.artwork = sourceState.artwork
+            }
+            sourceState = state
+        }
+        if let quranPlayer {
+            quranPlayer.sourceReported(state)
+        } else if !isOwn {
+            updateFromPlaybackState(state)
+            let supportsFavorite = sourceController?.supportsFavorite ?? false
+            if supportsFavorite != canFavoriteTrack {
+                canFavoriteTrack = supportsFavorite
+            }
+            let supportsVolumeControl = sourceController?.supportsVolumeControl ?? false
+            if supportsVolumeControl != volumeControlSupported {
+                volumeControlSupported = supportsVolumeControl
+            }
+        }
     }
 
     // MARK: - Update Methods
     @MainActor
     private func updateFromPlaybackState(_ state: PlaybackState) {
+        let hasJumped = !state.isLive && abs(state.position(at: .now) - expectedPosition(at: .now)) > 0.5
+        if state.isConnecting, !isConnecting {
+            isConnecting = true
+        }
+        if state.isLive != isLive {
+            isLive = state.isLive
+        }
+
         // Check for playback state changes (playing/paused)
         if state.isPlaying != self.isPlaying {
             NSLog("Playback state changed: \(state.isPlaying ? "Playing" : "Paused")")
@@ -219,7 +299,7 @@ class MusicManager: ObservableObject {
             }
             self.artworkData = state.artwork
 
-            if artworkChanged || state.artwork == nil {
+            if artworkChanged || state.artwork == nil || quranPlayer != nil {
                 // Update last artwork change values
                 self.lastArtworkTitle = state.title
                 self.lastArtworkArtist = state.artist
@@ -231,9 +311,6 @@ class MusicManager: ObservableObject {
             if !state.title.isEmpty && !state.artist.isEmpty && state.isPlaying {
                 self.updateSneakPeek()
             }
-
-            // Fetch lyrics on content change
-            self.fetchLyricsIfAvailable(bundleIdentifier: state.bundleIdentifier, title: state.title, artist: state.artist)
         }
 
         let timeChanged = state.currentTime != self.elapsedTime
@@ -289,6 +366,16 @@ class MusicManager: ObservableObject {
         }
         
         self.timestampDate = state.lastUpdated
+        if !state.isConnecting, isConnecting {
+            isConnecting = false
+        }
+        if hasJumped {
+            positionJumped()
+        }
+        TrackText.shared.trackChanged(
+            TrackInfo(title: state.title, artist: state.artist, album: state.album, length: state.duration),
+            bundleID: state.bundleIdentifier, isPlaying: state.isPlaying
+        )
     }
 
     func toggleFavoriteTrack() {
@@ -338,172 +425,6 @@ class MusicManager: ObservableObject {
     /// Placeholder dislike function
     func dislikeCurrentTrack() {
         setFavorite(false)
-    }
-
-    // MARK: - Lyrics
-    private func fetchLyricsIfAvailable(bundleIdentifier: String?, title: String, artist: String) {
-        guard Defaults[.enableLyrics], !title.isEmpty else {
-            DispatchQueue.main.async {
-                self.isFetchingLyrics = false
-                self.currentLyrics = ""
-            }
-            return
-        }
-
-        // Prefer native Apple Music lyrics when available
-        if let bundleIdentifier = bundleIdentifier, bundleIdentifier.contains("com.apple.Music") {
-            Task { @MainActor in
-                let runningApps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Music")
-                guard !runningApps.isEmpty else {
-                    await self.fetchLyricsFromWeb(title: title, artist: artist)
-                    return
-                }
-
-                self.isFetchingLyrics = true
-                self.currentLyrics = ""
-                do {
-                    let script = """
-                    tell application \"Music\"
-                        if it is running then
-                            if player state is playing or player state is paused then
-                                try
-                                    set l to lyrics of current track
-                                    if l is missing value then
-                                        return \"\"
-                                    else
-                                        return l
-                                    end if
-                                on error
-                                    return \"\"
-                                end try
-                            else
-                                return \"\"
-                            end if
-                        else
-                            return \"\"
-                        end if
-                    end tell
-                    """
-                    if let result = try await AppleScriptHelper.execute(script), let lyricsString = result.stringValue, !lyricsString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        self.currentLyrics = lyricsString.trimmingCharacters(in: .whitespacesAndNewlines)
-                        self.isFetchingLyrics = false
-                        self.syncedLyrics = []
-                        return
-                    }
-                } catch {
-                    // fall through to web lookup
-                }
-                await self.fetchLyricsFromWeb(title: title, artist: artist)
-            }
-        } else {
-            Task { @MainActor in
-                self.isFetchingLyrics = true
-                self.currentLyrics = ""
-                await self.fetchLyricsFromWeb(title: title, artist: artist)
-            }
-        }
-    }
-
-    private func normalizedQuery(_ string: String) -> String {
-        string
-            .folding(options: .diacriticInsensitive, locale: .current)
-            .replacingOccurrences(of: "\u{FFFD}", with: "")
-    }
-
-    @MainActor
-    private func fetchLyricsFromWeb(title: String, artist: String) async {
-        let cleanTitle = normalizedQuery(title)
-        let cleanArtist = normalizedQuery(artist)
-        guard let encodedTitle = cleanTitle.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-              let encodedArtist = cleanArtist.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
-            self.currentLyrics = ""
-            self.isFetchingLyrics = false
-            return
-        }
-
-        // LRCLIB simple search (no auth): https://lrclib.net/api/search?track_name=...&artist_name=...
-        let urlString = "https://lrclib.net/api/search?track_name=\(encodedTitle)&artist_name=\(encodedArtist)"
-        guard let url = URL(string: urlString) else {
-            self.currentLyrics = ""
-            self.isFetchingLyrics = false
-            return
-        }
-        do {
-            let (data, response) = try await URLSession.shared.data(from: url)
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                self.currentLyrics = ""
-                self.isFetchingLyrics = false
-                return
-            }
-            if let jsonArray = try JSONSerialization.jsonObject(with: data) as? [[String: Any]],
-               let first = jsonArray.first {
-                // Prefer plain lyrics (syncedLyrics may also be present)
-                let plain = (first["plainLyrics"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                let synced = (first["syncedLyrics"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                let resolved = plain.isEmpty ? synced : plain
-                self.currentLyrics = resolved
-                self.isFetchingLyrics = false
-                if !synced.isEmpty {
-                    self.syncedLyrics = self.parseLRC(synced)
-                } else {
-                    self.syncedLyrics = []
-                }
-            } else {
-                self.currentLyrics = ""
-                self.isFetchingLyrics = false
-                self.syncedLyrics = []
-            }
-        } catch {
-            self.currentLyrics = ""
-            self.isFetchingLyrics = false
-            self.syncedLyrics = []
-        }
-    }
-
-    // MARK: - Synced lyrics helpers
-    private func parseLRC(_ lrc: String) -> [(time: Double, text: String)] {
-        var result: [(Double, String)] = []
-        lrc.split(separator: "\n").forEach { lineSub in
-            let line = String(lineSub)
-            // Match [mm:ss.xx] or [m:ss]
-            let pattern = #"\[(\d{1,2}):(\d{2})(?:\.(\d{1,2}))?\]"#
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
-            let nsLine = line as NSString
-            if let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: nsLine.length)) {
-                let minStr = nsLine.substring(with: match.range(at: 1))
-                let secStr = nsLine.substring(with: match.range(at: 2))
-                let csRange = match.range(at: 3)
-                let centiStr = csRange.location != NSNotFound ? nsLine.substring(with: csRange) : "0"
-                let minutes = Double(minStr) ?? 0
-                let seconds = Double(secStr) ?? 0
-                let centis = Double(centiStr) ?? 0
-                let time = minutes * 60 + seconds + centis / 100.0
-                let textStart = match.range.location + match.range.length
-                let text = nsLine.substring(from: textStart).trimmingCharacters(in: .whitespaces)
-                if !text.isEmpty {
-                    result.append((time, text))
-                }
-            }
-        }
-        return result.sorted { $0.0 < $1.0 }
-    }
-
-    func lyricLine(at elapsed: Double) -> String {
-        guard !syncedLyrics.isEmpty else { return currentLyrics }
-        // Binary search for last line with time <= elapsed
-        var low = 0
-        var high = syncedLyrics.count - 1
-        var idx = 0
-        while low <= high {
-            let mid = (low + high) / 2
-            if syncedLyrics[mid].time <= elapsed {
-                idx = mid
-                low = mid + 1
-            } else {
-                high = mid - 1
-            }
-        }
-        return syncedLyrics[idx].text
     }
 
     private func triggerFlipAnimation() {
@@ -570,6 +491,10 @@ class MusicManager: ObservableObject {
         let timeDifference = date.timeIntervalSince(timestampDate)
         let estimated = elapsedTime + (timeDifference * playbackRate)
         return min(max(0, estimated), songDuration)
+    }
+
+    private func expectedPosition(at date: Date) -> TimeInterval {
+        isPlaying ? elapsedTime + date.timeIntervalSince(timestampDate) * playbackRate : elapsedTime
     }
 
     func calculateAverageColor() {
@@ -642,12 +567,13 @@ class MusicManager: ObservableObject {
     }
 
     func seek(to position: TimeInterval) {
+        positionJumped()
         Task {
             await activeController?.seek(to: position)
         }
     }
     func skip(seconds: TimeInterval) {
-        let newPos = min(max(0, elapsedTime + seconds), songDuration)
+        let newPos = min(max(0, estimatedPlaybackPosition() + seconds), songDuration)
         seek(to: newPos)
     }
     
@@ -659,6 +585,7 @@ class MusicManager: ObservableObject {
         }
     }
     func openMusicApp() {
+        guard quranPlayer == nil else { return }
         guard let bundleID = bundleIdentifier else {
             print("Error: appBundleIdentifier is nil")
             return
@@ -681,13 +608,16 @@ class MusicManager: ObservableObject {
 
     func forceUpdate() {
         // Request immediate update from the active controller
-        Task { [weak self] in
-            if self?.activeController?.isActive() == true {
-                if let youtubeController = self?.activeController as? YouTubeMusicController {
-                    await youtubeController.pollPlaybackState()
-                } else {
-                    await self?.activeController?.updatePlaybackInfo()
-                }
+        if let activeController { update(activeController) }
+    }
+
+    private func update(_ controller: any MediaControllerProtocol) {
+        Task {
+            guard controller.isActive() else { return }
+            if let youtubeController = controller as? YouTubeMusicController {
+                await youtubeController.pollPlaybackState()
+            } else {
+                await controller.updatePlaybackInfo()
             }
         }
     }

@@ -16,9 +16,10 @@ final class MusicActivity: NotchActivityContent {
             .map { coordinator.musicLiveActivityEnabled }
             .prepend(coordinator.musicLiveActivityEnabled)
             .removeDuplicates()
-        source = Publishers.CombineLatest3(music.$isPlaying, music.$isPlayerIdle, isWanted)
-            .map { isPlaying, isPlayerIdle, isWanted in
-                isWanted && (isPlaying || !isPlayerIdle) ? NotchRequest.music(isPlaying: isPlaying) : nil
+        source = Publishers.CombineLatest4(music.$isPlaying, music.$isConnecting, music.$isPlayerIdle, isWanted)
+            .map { isPlaying, isConnecting, isPlayerIdle, isWanted in
+                let isActive = isPlaying || isConnecting
+                return isWanted && (isActive || !isPlayerIdle) ? NotchRequest.music(isPlaying: isActive) : nil
             }
             .removeDuplicates()
             .receive(on: DispatchQueue.main)

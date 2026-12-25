@@ -502,18 +502,20 @@ Changes:  audio extracted from the video, trimmed at the end, volume lowered,
 -----------------------------------------------------------------------------
                 Creative Commons Attribution 3.0 Unported
         applies to:
+        - Packages/SakinaKit/Sources/SakinaKit/Resources/quran-simple.txt
         - Quran passages in
           Packages/SakinaKit/Sources/SakinaKit/Resources/adhkar.json
         - Packages/SakinaKit/Sources/SakinaKit/Resources/quran-pages.json
 -----------------------------------------------------------------------------
 
-Quran passages (2:255, 112, 113 and 114)
+quran-simple.txt, and Quran passages (2:255, 112, 113 and 114) in adhkar.json
 Title:    Tanzil Quran Text (Simple, Version 1.1)
 Author:   Tanzil Project
 Source:   https://tanzil.net
 License:  Creative Commons Attribution 3.0 Unported
           https://creativecommons.org/licenses/by/3.0/
-Changes:  none to the text; only these passages are included
+Changes:  none to the text; quran-simple.txt is the whole file, unchanged, and
+          adhkar.json has only these passages
 
 # PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK
 #====================================================================
@@ -552,6 +554,26 @@ License:  Creative Commons Attribution 3.0 Unported
           https://creativecommons.org/licenses/by/3.0/
 Changes:  converted to JSON; only the surah names and the first surah of each
           page are included
+
+-----------------------------------------------------------------------------
+                mp3quran.net
+        applies to:
+        - Packages/SakinaKit/Sources/SakinaKit/Resources/recitations.json
+        - Packages/SakinaKit/Sources/SakinaKit/Resources/timing-*.json
+        - the reciters' stations in
+          Packages/SakinaKit/Sources/SakinaKit/Resources/stations.json
+-----------------------------------------------------------------------------
+
+Title:    Quran recitations, verse timings (release 2026.12.97) and radios
+Author:   mp3quran.net
+Source:   https://www.mp3quran.net and https://api.mp3quran.net/v4
+Terms:    "All rights are available to everyone, and we allow any visitor or
+          developer to copy any material or use any link on the websites"
+          https://www.mp3quran.net/eng/privacy, checked on 25 December 2026
+Changes:  converted to smaller JSON files; only the verse numbers and times, the
+          lengths, names and addresses of 25 reciters are included, and the
+          times of surahs that do not follow the text are left out. The audio
+          is not included.
 
 -----------------------------------------------------------------------------
                 SIL Open Font License, Version 1.1

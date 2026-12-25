@@ -22,6 +22,9 @@ extension Defaults.Keys {
     static let quranCurrentPage = Key<Int>("quranCurrentPage", default: 1)
     static let tasbeehPhrase = Key<String>("tasbeehPhrase", default: AdhkarLibrary.tasbeehPhrases[0])
     static let tasbeehTarget = Key<TasbeehTarget>("tasbeehTarget", default: .thirtyThree)
+    static let lastSurah = Key<Int>("lastSurah", default: 1)
+    static let defaultReciter = Key<Reciter.ID>("defaultReciter", default: "mahmoud-husary/r1")
+    static let showsVerses = Key<Bool>("showsVerses", default: true)
     static let dhikrReminder = Key<ReminderSchedule>("dhikrReminder", default: ReminderSchedule())
 
     static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {

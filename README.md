@@ -1,6 +1,6 @@
 # Sakina (سكينة)
 
-Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, music controls, calendar and reminders, a file shelf and system HUDs.
+Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, music controls, calendar and reminders, a file shelf and system HUDs.
 
 Sakina is in early development and has no published release yet.
 
@@ -26,7 +26,7 @@ The times were compared with official timetables for selected cities in Egypt, S
 
 ## Worship
 
-The Prayer tab has four pages. Icons on its side switch between them, and the tab remembers the last one.
+The Prayer tab has five pages. Four are for worship, and the fifth is the [Quran](#quran). Icons on its side switch between them, and the tab remembers the last one.
 
 - **Times** shows the prayer times. Once a prayer's time has come, click it to mark it as prayed. Click again to clear the mark.
 - **My day** has the regular sunnah prayers, Duha, Witr and any worship you add yourself. It also counts the Quran pages you read today and shows the page you are on.
@@ -45,9 +45,32 @@ The Prayer tab has four pages. Icons on its side switch between them, and the ta
 - The adhkar are shown in the IBM Plex Sans Arabic font (OFL 1.1).
 - The adhkar are in Arabic in both languages of the app. There is no English translation yet, because the ones we found come from sites that do not state their terms of reuse. We will add one when we have permission.
 
+## Quran
+
+The Prayer tab has a Quran page with two parts, Radio and Surahs. Nothing starts playing by itself.
+
+- **Radio** plays the national Quran stations of Cairo, Jordan, Algeria, Sharjah and Qatar, and 25 stations with one reciter each. Saudi Arabia and Kuwait open the station's official page instead. Live radio has no verses, because no station sends its place in the recitation.
+- **Surahs** plays any surah by one of 25 reciters and, for most of them, shows the verse being recited. You can pause, or go to the previous or next verse.
+- Starting a station or a surah pauses your music, and starting music in another app pauses the Quran. The adhan pauses it too, and it comes back after the adhan.
+- When a recitation plays in another app, such as Spotify or Music, its verses can show below the artist on Home. This needs a recording Sakina knows: one of the 25 reciters except Abdullah Al-Juhani, with a length within 1 second of the recording Sakina has times for. For any other recording it shows no verses. The same length is a strong sign of the same recording but not proof, so you can turn verses off in Settings.
+- **Lyrics** for songs can show in the same place. They are off until you turn them on in Settings, on the "Quran and lyrics" page. Quran text found in lyrics is not shown.
+
+### What leaves your Mac
+
+- When you play a station or a surah, your Mac connects to the server that streams it, as it does when you open a website.
+- When lyrics are on, the title, artist, album and length of the song that is playing go to [LRCLIB](https://lrclib.net), with the version of Sakina. With Now Playing as the music source, this covers anything that plays, even a video in a browser. A track recognised as a recitation is not sent.
+- Recitations are recognised on your Mac, and nothing is sent for it.
+
+### Sources
+
+- The whole Quran text is Tanzil's Simple text, version 1.1, bundled without changes. Every verse shown during a recitation comes from it.
+- The recordings, the times of their verses and the reciters' stations come from [mp3quran.net](https://www.mp3quran.net). Sakina bundles the times and streams the audio. The times are made automatically and can be wrong, so a surah plays without verses when its times do not follow the text or its recording has no exact position.
+- The national Quran radio stations belong to their broadcasters. Sakina links to them, and does not record or relay them.
+- The lyrics come from [LRCLIB](https://lrclib.net), where users add them. If it has none for a song playing in Music, Sakina shows the lyrics saved in Music. Lyrics are not part of the app.
+
 ## Languages
 
-Arabic is in progress. The prayer and worship screens are in English and Arabic, but many screens inherited from Boring Notch are not translated yet.
+Arabic is in progress. The prayer, worship and Quran screens are in English and Arabic, but many screens inherited from Boring Notch are not translated yet.
 
 If Sakina is in Arabic but your Mac is not, the Settings window stays left to right. The notch itself is right to left.
 
@@ -57,10 +80,10 @@ Done:
 
 1. Prayer times and the adhan
 2. Worship: adhkar, tasbeeh, the dhikr reminder, and prayer and Quran marks
+3. Quran radio, with verses and lyrics beside what is playing
 
 Next, in this order:
 
-3. Quran radio, with verses and lyrics beside what is playing
 4. One priority order for what the closed notch shows, and productivity: timed tasks, focus timers, habits, daily history and a Today view
 5. Utilities: clipboard history and link cleaning, a system monitor, keep-awake, one-tap shortcuts and selective alerts
 6. Look: island and clock styles, a companion and a YouTube panel

@@ -1,0 +1,185 @@
+{
+  "answers": {
+    "recitations-ar.json": "9220e666f9cb4fe884620064f34d8630d010b53ce9b9b18984e767de14f9119f",
+    "recitations-en.json": "64030e8e7156f5c8b5da8df324c28c47887c2f8fc8ba35f99c70492370693336",
+    "radios.json": "ae3fa6a8678c100d3b04a6afc43f41f2edaa398227d22987b3b0f664450a7e72"
+  },
+  "audio": "bcf7f74ebfbf997fb640fc037059d5737145b86619ef1ddf2fa0090c192df2e1",
+  "reciters": [
+    {
+      "id": "mahmoud-husary/r1",
+      "radio": 74,
+      "sha256": "76e25de9ef594c509370ceba21b0bdcc40dd542cac570fffc3714edf3082bacc",
+      "name": {"ar": "محمود خليل الحصري", "en": "Mahmoud Khalil Al-Hussary"},
+      "aliases": ["محمود الحصري", "الحصري", "Mahmoud Khalil Al-Husary", "Mahmoud Khaleel Al-Husary", "Mahmoud Khalil El-Hosary", "Mahmood Khaleel Al-Husaree", "Mahmoud Al-Hussary", "Mahmoud Al-Husary", "Mahmoud El Hosary", "Al Hussary", "Al Husary", "El Hussary", "El Husary", "El Hosary", "Al Hosary"]
+    },
+    {
+      "id": "mishary-alafasy/r1",
+      "radio": 79,
+      "sha256": "5e40e93f4f43b60e6e008c9a11e606103e6e4dcc97a5edf8258c32e947b57353",
+      "name": {"ar": "مشاري العفاسي", "en": "Mishary Alafasy"},
+      "aliases": ["Mishary Alafasi", "مشاري راشد العفاسي", "مشاري بن راشد العفاسي", "العفاسي", "Mishary Rashid Alafasy", "Mishary bin Rashid Alafasy", "Mishari Rashid Al-Afasy", "Mishary Rashed Alafasy", "Mishari Alafasy", "Meshary Alafasy", "Meshari Rashid Alafasi", "Mishary Al Afasy", "Alafasy", "Al Afasy", "Alafasi", "Al Afasi"]
+    },
+    {
+      "id": "muhammad-minshawi/r1",
+      "radio": 69,
+      "sha256": "70d1fe153200c080f898dc6338094b1b21a80d3bfd088d77832d8dd0751eab4f",
+      "name": {"ar": "محمد صديق المنشاوي", "en": "Mohammed Siddiq Al-Minshawi"},
+      "aliases": ["محمد المنشاوي", "Mohamed Siddiq El-Minshawi", "Mohamed Seddik El Menchaoui", "Muhammad Siddiq Al-Minshawi", "Mohamed Siddiq Al Minshawi", "Mohamed Sedik El Menshawy", "Muhammad Siddeeq Al-Minshawi", "Mohamed El Minshawi", "Mohamed Al Minshawi", "Mohamed El Menshawy", "Muhammad Al-Minshawi"]
+    },
+    {
+      "id": "abdulbasit-abdulsamad/r3",
+      "radio": 32,
+      "sha256": "175e669552316f043f76d10fb6041c854091e09d911afd4a98fe09c756a7a287",
+      "name": {"ar": "عبد الباسط عبد الصمد", "en": "Abdul Basit Abdul Samad"},
+      "aliases": ["عبدالباسط عبدالصمد", "عبد الباسط محمد عبد الصمد", "Abdul Basit Abdus Samad", "Abdul Basit Abd us-Samad", "Abdulbasit Abdulsamad", "Abdelbasset Abdessamad", "Abdel Basset Abdel Samad", "Abdul Basit Muhammad Abdus Samad", "Abdelbasset Mohamed Abdessamad", "Abd El Basit Abd El Samad", "AbdulBaset AbdulSamad"]
+    },
+    {
+      "id": "maher-muaiqly/r1",
+      "radio": 63,
+      "sha256": "e2ee92f241e537641a33b4b45e10d37ffe6afc0a17570e323a0b7a3294f99c71",
+      "name": {"ar": "ماهر المعيقلي", "en": "Maher Al-Muaiqly"},
+      "aliases": ["ماهر بن حمد المعيقلي", "ماهر حمد المعيقلي", "المعيقلي", "Maher Al Mueaqly", "Maher Al Muaiqly", "Maher Al Muaqily", "Maher Al Meaqli", "Maher Al Moaiqly", "Maher Almuaiqly", "Maher bin Hamad Al Muaiqly", "Maher Al Mu'aiqly", "Maher El Mouaiqly", "Al Muaiqly", "Al Mueaqly", "Al Muaqily"]
+    },
+    {
+      "id": "saad-ghamdi/r1",
+      "radio": 17,
+      "sha256": "5dafcd8def6f8034d7ca98ae3e9dbe2581ae6c5a27f22a2532ff82001eea693d",
+      "name": {"ar": "سعد الغامدي", "en": "Saad Al-Ghamdi"},
+      "aliases": ["سعد بن سعيد الغامدي", "سعد سعيد الغامدي", "Saad Al Ghamidi", "Saad El Ghamidi", "Saad El Ghamdi", "Sa'd Al-Ghamdi", "Saad Said Al Ghamdi", "Saad bin Said Al-Ghamdi", "Sa'ad Al Ghamdi", "Saad Alghamdi"]
+    },
+    {
+      "id": "abdulrahman-sudais/r1",
+      "radio": 33,
+      "sha256": "56c2aff82f6784a821bd833d08b399a73cc0f99a326cace9aa0ce62af087b80a",
+      "name": {"ar": "عبد الرحمن السديس", "en": "Abdul Rahman Al-Sudais"},
+      "aliases": ["عبدالرحمن السديس", "Abdulrahman Alsudaes", "عبد الرحمن بن عبد العزيز السديس", "السديس", "Abdulrahman Al-Sudais", "Abdurrahman As-Sudais", "Abdur-Rahman as-Sudais", "Abdul Rahman Alsudaes", "Abderrahman Soudais", "Abderrahmane Al Soudais", "Abdulrahman bin Abdulaziz Al-Sudais", "Abdel Rahman Al Sudais", "Al Sudais", "As Sudais", "Alsudais", "Al Sudays", "Al Soudais"]
+    },
+    {
+      "id": "saud-shuraim/r1",
+      "radio": 18,
+      "sha256": "8c55e6435312239cdb60c66987e8fc0ff9250b692427682b37b2a24db07d1019",
+      "name": {"ar": "سعود الشريم", "en": "Saud Al-Shuraim"},
+      "aliases": ["سعود بن إبراهيم الشريم", "الشريم", "Saud Ash-Shuraim", "Saood Ash-Shuraym", "Saoud Shuraim", "Saud Al Shuraym", "Saud Alshuraim", "Saoud Al Shuraim", "Saud bin Ibrahim Al-Shuraim", "Al Shuraim", "Ash Shuraim", "Ash Shuraym", "Alshuraim"]
+    },
+    {
+      "id": "mahmoud-banna/r1",
+      "radio": 77,
+      "sha256": "c1fda29e38d4c21d3423c6b3641e493f64c180c9cd1a95687223bceb38216263",
+      "name": {"ar": "محمود علي البنا", "en": "Mahmoud Ali Al-Banna"},
+      "aliases": ["محمود البنا", "Mahmoud Ali El Banna", "Mahmoud Ali Albanna", "Mahmood Ali Al-Bana", "Mahmoud Al Banna", "Mahmoud El Banna"]
+    },
+    {
+      "id": "mustafa-ismail/r1",
+      "radio": 80,
+      "sha256": "b67be69811127c8478ab842d737e7cb263786244acf9c456efa0df5b419e9eb0",
+      "name": {"ar": "مصطفى إسماعيل", "en": "Mustafa Ismail"},
+      "aliases": ["Mustapha Ismail", "Mostafa Ismail", "Moustafa Ismail", "Mustafa Ismaeel", "Mustafa Ismael", "Moustapha Ismail"]
+    },
+    {
+      "id": "muhammad-ayyub/r1",
+      "radio": 66,
+      "sha256": "cd040e4be874cf7d7b7bd3120729c3037868b61a936158e1241ac99e52890197",
+      "name": {"ar": "محمد أيوب", "en": "Mohammed Ayyub"},
+      "aliases": ["محمد أيوب يوسف", "Muhammad Ayyub", "Muhammad Ayyoub", "Mohammad Ayub", "Muhammad Ayyoob", "Mohamed Ayoub", "Mohammed Ayoub", "Muhammad Ayub"]
+    },
+    {
+      "id": "ali-hudhaifi/r1",
+      "radio": 46,
+      "sha256": "8e705dc788073a4260f688a4f81f2b5aca6d7cab74e292b4ef5b0852a121cbd5",
+      "name": {"ar": "علي بن عبد الرحمن الحذيفي", "en": "Ali Al-Hudhaify"},
+      "aliases": ["علي بن عبدالرحمن الحذيفي", "علي الحذيفي", "علي عبد الرحمن الحذيفي", "Ali Al-Huthaify", "Ali Al Hudhaifi", "Ali Al Huthaifi", "Ali Alhuthaifi", "Ali Al Houdaifi", "Ali Al Hudaify", "Ali Abdur-Rahman Al-Huthaify", "Ali bin Abdulrahman Al Hudhaify", "Ali Abdurrahman Al Huthaify"]
+    },
+    {
+      "id": "yasser-dosari/r1",
+      "radio": 58,
+      "sha256": "c7eaa4c8e5217079421d1d9db4b5cbf42ddd482dc28b39c7d9e8d43c373d49c5",
+      "name": {"ar": "ياسر الدوسري", "en": "Yasser Al-Dosari"},
+      "aliases": ["ياسر بن راشد الدوسري", "ياسر راشد الدوسري", "Yasser Al Dosary", "Yasser Ad-Dussary", "Yasser Al Dossari", "Yasser Al Dossary", "Yasir Al Dosari", "Yaser Al Dosari", "Yasser El Dossari", "Yasser bin Rashid Al Dosari", "Yasser Aldosari"]
+    },
+    {
+      "id": "nasser-qatami/r1",
+      "radio": 53,
+      "sha256": "dbbe783876ada0cf64947ff9c138a9181db426469a7dc234da3468fe8bb092ff",
+      "name": {"ar": "ناصر القطامي", "en": "Nasser Al-Qatami"},
+      "aliases": ["ناصر بن علي القطامي", "القطامي", "Nasser Al Qatami", "Nasser Alqatami", "Nasser Al Katami", "Nasir Al Qatami", "Naser Al Qatami", "Nasser Al Qatamy", "Al Qatami", "Alqatami"]
+    },
+    {
+      "id": "ahmad-ajmi/r1",
+      "radio": 3,
+      "sha256": "9f8f7f87efc5014f6ed7042f91979353407f2ba21bae2de07dfbcbc99bd021a7",
+      "name": {"ar": "أحمد بن علي العجمي", "en": "Ahmad Al-Ajmi"},
+      "aliases": ["Ahmad Al-Ajmy", "أحمد العجمي", "أحمد علي العجمي", "Ahmed Al Ajmi", "Ahmed Al Ajmy", "Ahmad Al Ajmy", "Ahmed El Ajmi", "Ahmed El Agamy", "Ahmed ibn Ali al-Ajamy", "Ahmad bin Ali Al-Ajmi", "Ahmed Ajmi"]
+    },
+    {
+      "id": "fares-abbad/r1",
+      "radio": 52,
+      "sha256": "7bb9d7899687710f75b61e1e88e817a5c09bfd31a1e27d18a439a10a6edc1479",
+      "name": {"ar": "فارس عباد", "en": "Fares Abbad"},
+      "aliases": ["Faris Abbad", "Fares Abad", "Fares Abbaad", "Faris Abbaad"]
+    },
+    {
+      "id": "abubakr-shatri/r1",
+      "radio": 2,
+      "sha256": "5d31eb30d6aa86e539500795aa7d5351ecc62889f045c9dce984c73dceaa91d7",
+      "name": {"ar": "أبو بكر الشاطري", "en": "Abu Bakr Al-Shatri"},
+      "aliases": ["شيخ أبو بكر الشاطري", "Shaik Abu Bakr Al Shatri", "أبو بكر بن محمد الشاطري", "الشاطري", "Abu Bakr Al Shatri", "Abu Bakr Ash-Shaatree", "Abu Bakr Al-Shatry", "Abou Bakr Al Shatiri", "Abu Bakr Ash-Shatri", "Abu Bakr Al Shatery", "Aboubakr Al Shatri", "Al Shatri", "Ash Shatri", "Ash Shaatree", "Al Shatry"]
+    },
+    {
+      "id": "hani-rifai/r1",
+      "radio": 56,
+      "sha256": "246879183fb4d4682e90e0a7b7d9e1a27f3e515e29b7223247894a1d16caac64",
+      "name": {"ar": "هاني الرفاعي", "en": "Hani Ar-Rifai"},
+      "aliases": ["هاني بن عبد الرحيم الرفاعي", "Hani Al Rifai", "Hani Arrifai", "Hani Rifai", "Hany Al Refai", "Hani Ar Refai", "Hani Al Rifaai", "Hani El Rifai"]
+    },
+    {
+      "id": "muhammad-jibreel/r1",
+      "radio": 68,
+      "sha256": "b06ab579b5fa8abc4380f97744431f46d92f41f3fc3c531b626c5b460e441ca0",
+      "name": {"ar": "محمد جبريل", "en": "Mohammed Jibreel"},
+      "aliases": ["Muhammad Jibreel", "Mohamed Gebril", "Mohamed Jibril", "Mohammad Jebril", "Muhammad Jibril", "Mohamed Gibril", "Mohammed Jebril"]
+    },
+    {
+      "id": "muhammad-tablawi/r1",
+      "radio": 64,
+      "sha256": "33c2ee93a4e4a0c069e7b1aa8cee34f2ff4e52ecff2e9ea9d656c9d65e218d6f",
+      "name": {"ar": "محمد الطبلاوي", "en": "Mohamed Al-Tablawi"},
+      "aliases": ["محمد محمود الطبلاوي", "الطبلاوي", "Mohamed El Tablawi", "Mohamed Al Tablawi", "Mohammad Al-Tablaway", "Mohammad Al Tablawi", "Muhammad At-Tablawi", "Mohamed Mahmoud El Tablawy", "Mohamed El Tablawy", "Mohamed Mahmoud Al Tablawi", "Al Tablawi", "El Tablawi", "El Tablawy", "At Tablawi"]
+    },
+    {
+      "id": "idrees-abkar/r1",
+      "radio": 8,
+      "sha256": "42431a2236241b653ea1ee4275c379768a25ae931b65ebe4c0e378ef14022c0c",
+      "name": {"ar": "إدريس أبكر", "en": "Idrees Abkar"},
+      "aliases": ["Idrees Abkr", "إدريس بن محمد أبكر", "Idris Abkar", "Edris Abkar", "Idriss Abkar", "Idris Abkr", "Idriss Abkr"]
+    },
+    {
+      "id": "khalid-jalil/r1",
+      "radio": 116,
+      "sha256": "2fb935b6a81fd4f3c9a22e38b00ba9068ce32488dcdf2bd1a8fed281d7263c2d",
+      "name": {"ar": "خالد الجليل", "en": "Khalid Al-Jalil"},
+      "aliases": ["خالد بن محمد الجليل", "Khalid Al Jaleel", "Khaled Al Jalil", "Khalid Al-Jileel", "Khaled Al Jaleel", "Khalid Aljalil", "Khaled El Jalil"]
+    },
+    {
+      "id": "bandar-baleela/r1",
+      "radio": 124,
+      "sha256": "62d422e56e1a22998e1ec44b117241ed9dd6b61018aaf9ced524330dbe8dc2cc",
+      "name": {"ar": "بندر بليلة", "en": "Bandar Balilah"},
+      "aliases": ["بندر بليله", "بندر بن عبد العزيز بليلة", "بليلة", "Bandar Baleela", "Bandar Balila", "Bandar Baleelah", "Bandar bin Abdulaziz Balila", "Baleela", "Balila", "Baleelah"]
+    },
+    {
+      "id": "abdullah-juhani/r1",
+      "radio": 38,
+      "sha256": "cefd2206b0e786e631b977ef0c6c7e5c43f0530d6a5a38261ca361aef1a915cf",
+      "name": {"ar": "عبد الله عواد الجهني", "en": "Abdullah Al-Juhani"},
+      "aliases": ["عبدالله عواد الجهني", "Abdullah Al-Johany", "عبد الله الجهني", "عبد الله بن عواد الجهني", "Abdullah Awad Al-Juhany", "Abdullah Al Juhany", "Abdullah Al Johany", "Abdullah Al Juhaynee", "Abdullah Awad Al Juhani", "Abdullah Aljuhani", "Abdallah Al Johani", "Abdullah Al Johani"]
+    },
+    {
+      "id": "ali-jaber/r1",
+      "radio": 48,
+      "sha256": "df4c32f8bc085aa0834d782cca186c326192c26d348d8af7c3234ac74226788a",
+      "name": {"ar": "علي جابر", "en": "Ali Jaber"},
+      "aliases": ["علي عبد الله جابر", "علي بن عبد الله جابر", "Ali Jabir", "Ali Gaber", "Ali Abdullah Jaber", "Ali Abdullah Jabir", "Ali bin Abdullah Jaber"]
+    }
+  ]
+}

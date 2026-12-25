@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import Foundation
+import SakinaKit
 
 final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     func updatePlaybackInfo() async {
@@ -66,8 +67,9 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     private let MRMediaRemoteSetRepeatModeFunction: @convention(c) (Int) -> Void
 
     private var process: Process?
-    private var pipeHandler: JSONLinesPipeHandler?
+    private var helperLifeline: FileHandle?
     private var streamTask: Task<Void, Never>?
+    private var clock = NowPlayingClock()
 
     // MARK: - Initialization
     init?() {
@@ -101,21 +103,11 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
 
     deinit {
         streamTask?.cancel()
-        
-        if let pipeHandler = self.pipeHandler {
-            Task { await pipeHandler.close()
-            }
-        }
-        
-        if let process = self.process {
-            if process.isRunning {
-                process.terminate()
-                process.waitUntilExit()
-            }
-        }
+        try? helperLifeline?.close()
 
-        self.process = nil
-        self.pipeHandler = nil
+        if let process, process.isRunning {
+            process.terminate()
+        }
     }
 
     // MARK: - Protocol Implementation
@@ -198,36 +190,37 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
         }
         
         process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
-        process.arguments = [scriptURL.path, frameworkPath, "stream"]
+        process.arguments = [scriptURL.path, frameworkPath, "stream", "--micros", "--end-with-stdin"]
         
         let pipeHandler = JSONLinesPipeHandler()
         process.standardOutput = await pipeHandler.getPipe()
+
+        let input = Pipe()
+        let lifeline = input.fileHandleForWriting
+        if fcntl(lifeline.fileDescriptor, F_SETFD, FD_CLOEXEC) == -1 {
+            NSLog("Failed to set close-on-exec on the now playing helper's input: \(String(cString: strerror(errno)))")
+        }
+        process.standardInput = input
+        helperLifeline = lifeline
         
         self.process = process
-        self.pipeHandler = pipeHandler
 
         do {
             try process.run()
             streamTask = Task { [weak self] in
-                await self?.processJSONStream()
+                await pipeHandler.readJSONLines(as: NowPlayingUpdate.self) { [weak self] update in
+                    await self?.handleAdapterUpdate(update)
+                }
             }
         } catch {
             assertionFailure("Failed to launch mediaremote-adapter.pl: \(error)")
         }
     }
 
-    // MARK: - Async Stream Processing
-    private func processJSONStream() async {
-        guard let pipeHandler = self.pipeHandler else { return }
-        
-        await pipeHandler.readJSONLines(as: NowPlayingUpdate.self) { [weak self] update in
-            await self?.handleAdapterUpdate(update)
-        }
-    }
-
     // MARK: - Update Methods
     private func handleAdapterUpdate(_ update: NowPlayingUpdate) async {
         let payload = update.payload
+        let times = update.times
         let diff = update.diff ?? false
 
         var newPlaybackState = PlaybackState(bundleIdentifier: playbackState.bundleIdentifier)
@@ -235,22 +228,16 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
         newPlaybackState.title = payload.title ?? (diff ? self.playbackState.title : "")
         newPlaybackState.artist = payload.artist ?? (diff ? self.playbackState.artist : "")
         newPlaybackState.album = payload.album ?? (diff ? self.playbackState.album : "")
-        newPlaybackState.duration = payload.duration ?? (diff ? self.playbackState.duration : 0)
+        newPlaybackState.duration = times.duration ?? (diff ? self.playbackState.duration : 0)
         
-        if let elapsedTime = payload.elapsedTime {
-            newPlaybackState.currentTime = elapsedTime
-        } else if diff {
-            if payload.playing == false {
-                let timeSinceLastUpdate = Date().timeIntervalSince(self.playbackState.lastUpdated)
-                newPlaybackState.currentTime = self.playbackState.currentTime + (self.playbackState.playbackRate * timeSinceLastUpdate)
-            } else {
-                newPlaybackState.currentTime = self.playbackState.currentTime
-            }
-        } else {
-            newPlaybackState.currentTime = 0
-        }
+        clock.update(
+            times, isPlaying: payload.playing, rate: payload.playbackRate, isPartial: diff, now: Date()
+        )
+        newPlaybackState.currentTime = clock.place
+        newPlaybackState.lastUpdated = clock.date
+        newPlaybackState.playbackRate = clock.rate
+        newPlaybackState.isPlaying = clock.isPlaying
 
-        
         if let shuffleMode = payload.shuffleMode {
             newPlaybackState.isShuffled = shuffleMode != 1
         } else if !diff {
@@ -274,17 +261,6 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
             newPlaybackState.artwork = nil
         }
 
-        if let dateString = payload.timestamp,
-           let date = ISO8601DateFormatter().date(from: dateString) {
-            newPlaybackState.lastUpdated = date
-        } else if !diff {
-            newPlaybackState.lastUpdated = Date()
-        } else {
-            newPlaybackState.lastUpdated = self.playbackState.lastUpdated
-        }
-
-        newPlaybackState.playbackRate = payload.playbackRate ?? (diff ? self.playbackState.playbackRate : 1.0)
-        newPlaybackState.isPlaying = payload.playing ?? (diff ? self.playbackState.isPlaying : false)
         newPlaybackState.bundleIdentifier = (
             payload.parentApplicationBundleIdentifier ??
             payload.bundleIdentifier ??
@@ -325,21 +301,30 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     
 }
 
-struct NowPlayingUpdate: Codable {
+struct NowPlayingUpdate: Decodable {
+    private enum CodingKeys: CodingKey {
+        case payload, diff
+    }
+
     let payload: NowPlayingPayload
+    let times: NowPlayingTimes
     let diff: Bool?
+
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        payload = try values.decode(NowPlayingPayload.self, forKey: .payload)
+        times = try values.decode(NowPlayingTimes.self, forKey: .payload)
+        diff = try values.decodeIfPresent(Bool.self, forKey: .diff)
+    }
 }
 
-struct NowPlayingPayload: Codable {
+struct NowPlayingPayload: Decodable {
     let title: String?
     let artist: String?
     let album: String?
-    let duration: Double?
-    let elapsedTime: Double?
     let shuffleMode: Int?
     let repeatMode: Int?
     let artworkData: String?
-    let timestamp: String?
     let playbackRate: Double?
     let playing: Bool?
     let parentApplicationBundleIdentifier: String?
@@ -350,7 +335,7 @@ struct NowPlayingPayload: Codable {
 actor JSONLinesPipeHandler {
     private let pipe: Pipe
     private let fileHandle: FileHandle
-    private var buffer = ""
+    private var lines = LineSplitter()
     
     init() {
         self.pipe = Pipe()
@@ -376,27 +361,15 @@ actor JSONLinesPipeHandler {
             let data = try await readData()
             guard !data.isEmpty else { break }
             
-            if let chunk = String(data: data, encoding: .utf8) {
-                buffer.append(chunk)
-                
-                while let range = buffer.range(of: "\n") {
-                    let line = String(buffer[..<range.lowerBound])
-                    buffer = String(buffer[range.upperBound...])
-                    
-                    if !line.isEmpty {
-                        await processJSONLine(line, as: type, onLine: onLine)
-                    }
-                }
+            for line in lines.append(data) {
+                await processJSONLine(line, as: type, onLine: onLine)
             }
         }
     }
     
-    private func processJSONLine<T: Decodable>(_ line: String, as type: T.Type, onLine: @escaping (T) async -> Void) async {
-        guard let data = line.data(using: .utf8) else {
-            return
-        }
+    private func processJSONLine<T: Decodable>(_ line: Data, as type: T.Type, onLine: @escaping (T) async -> Void) async {
         do {
-            let decodedObject = try JSONDecoder().decode(T.self, from: data)
+            let decodedObject = try JSONDecoder().decode(T.self, from: line)
             await onLine(decodedObject)
         } catch {
             // Ignore lines that can't be decoded
@@ -411,16 +384,6 @@ actor JSONLinesPipeHandler {
                 handle.readabilityHandler = nil
                 continuation.resume(returning: data)
             }
-        }
-    }
-    
-    func close() async {
-        do {
-            fileHandle.readabilityHandler = nil
-            try fileHandle.close()
-            try pipe.fileHandleForWriting.close()
-        } catch {
-            print("Error closing pipe handler: \(error)")
         }
     }
 }

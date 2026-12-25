@@ -32,6 +32,10 @@ struct WorshipTabView: View {
             AdhkarView(services: services, worshipState: worshipState, onScrollAreaHover: onScrollAreaHover)
         case .tasbeeh:
             TasbeehView(services: services, openings: worshipState.openings)
+        case .quran:
+            QuranPageView(
+                text: services.timeText, openings: worshipState.openings, onScrollAreaHover: onScrollAreaHover
+            )
         }
     }
 }
@@ -40,7 +44,7 @@ private struct WorshipRail: View {
     @Binding var selection: WorshipPage
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 2) {
             ForEach(WorshipPage.allCases, id: \.self) { page in
                 Button {
                     selection = page
@@ -48,10 +52,10 @@ private struct WorshipRail: View {
                     Image(systemName: page.icon)
                         .font(.system(size: 14))
                         .foregroundStyle(page == selection ? Color.prayerGold : Color.prayerSecondary)
-                        .frame(width: 32, height: 30)
+                        .frame(width: 32, height: 26)
                         .background(
                             page == selection ? Color.prayerControl : .clear,
-                            in: RoundedRectangle(cornerRadius: 9)
+                            in: RoundedRectangle(cornerRadius: 8)
                         )
                         .contentShape(Rectangle())
                 }

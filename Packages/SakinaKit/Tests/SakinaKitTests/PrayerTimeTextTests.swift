@@ -53,6 +53,13 @@ struct PrayerTimeTextTests {
         #expect(tokyo.time(afternoon) == "22:07")
     }
 
+    @Test func writesAPlaceInARecording() {
+        #expect([0, 31.9, 673.1, 7384, -1, .nan].map(text("en", "en_US").playbackTime)
+            == ["0:00", "0:31", "11:13", "2:03:04", "0:00", "0:00"])
+        #expect([31, 673, 7384].map(text("ar", "ar_EG").playbackTime) == ["٠:٣١", "١١:١٣", "٢:٠٣:٠٤"])
+        #expect(text("ar", "ar_AE").playbackTime(31) == "0:31")
+    }
+
     @Test func countsDown() {
         #expect(text("en", "en_US").countdown(6130) == "01:42:10")
         #expect(text("en", "en_US").countdown(0.4) == "00:00:01")

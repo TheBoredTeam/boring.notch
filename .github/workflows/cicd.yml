@@ -35,8 +35,10 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - name: Test the adhkar content
-      run: python3 -m unittest discover -s tools/worship
+    - name: Test the adhkar and Quran content
+      run: |
+        python3 -m unittest discover -s tools/worship
+        python3 -m unittest discover -s tools/quran
     - name: Test the release scripts
       run: |
         python3 -m unittest discover -s scripts/release/tests

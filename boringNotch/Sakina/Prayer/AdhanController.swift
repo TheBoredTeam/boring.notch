@@ -21,6 +21,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var silentAdhanTask: Task<Void, Never>?
     @ObservationIgnored private var pausedPlayer: NSRunningApplication?
+    @ObservationIgnored private var quranPlayer: QuranPlayer?
     @ObservationIgnored private var playbackObserver: AnyCancellable?
     @ObservationIgnored private var settingsTask: Task<Void, Never>?
     @ObservationIgnored private var volumeTask: Task<Void, Never>?
@@ -49,6 +50,10 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
 
     var isAdhanSounding: Bool {
         session.sound == .adhan
+    }
+
+    var isAudible: Bool {
+        session.sound != nil && !isMuted
     }
 
     func isTesting(_ recording: AdhanRecording) -> Bool {
@@ -110,6 +115,15 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         if player == nil {
             stopSoundTest()
         }
+    }
+
+    func stoppedByUser() {
+        session.stoppedByUser()
+    }
+
+    func startAfterwards(_ player: QuranPlayer) {
+        session.startAfterwards()
+        quranPlayer = player
     }
 
     func stopSoundTest() {
@@ -274,15 +288,22 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
 
     private func pausePlayback(for sound: AdhanSoundSession.Sound) {
         let music = MusicManager.shared
-        let shouldPause = session.start(sound, musicIsPlaying: music.isPlaying && !isMuted, at: .now)
+        let musicIsPlaying = music.isPlaying || music.isConnecting
+        let shouldPause = session.start(sound, musicIsPlaying: musicIsPlaying && !isMuted, at: .now)
         if playbackObserver == nil {
             playbackObserver = music.$isPlaying.dropFirst().sink { [weak self] isPlaying in
                 MainActor.assumeIsolated {
+                    guard MusicManager.shared.quranPlayer == nil else { return }
                     self?.session.playbackChanged(isPlaying: isPlaying)
                 }
             }
         }
-        if shouldPause {
+        if let player = music.quranPlayer {
+            guard !isMuted else { return }
+            quranPlayer = player
+            pausedPlayer = nil
+            player.adhanBegan()
+        } else if shouldPause {
             pausedPlayer = music.bundleIdentifier.flatMap {
                 NSRunningApplication.runningApplications(withBundleIdentifier: $0).first
             }
@@ -296,9 +317,13 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         player = nil
         playbackObserver = nil
         let playerHasQuit = pausedPlayer?.isTerminated == true
-        if session.end(resumesPlayback: resumesPlayback, playerHasQuit: playerHasQuit, at: .now) {
+        let resumes = session.end(resumesPlayback: resumesPlayback, playerHasQuit: playerHasQuit, at: .now)
+        let sakinaHasSlot = MusicManager.shared.quranPlayer != nil
+        quranPlayer?.adhanEnded(resume: resumes && sakinaHasSlot)
+        if resumes, !sakinaHasSlot {
             MusicManager.shared.play()
         }
+        quranPlayer = nil
         pausedPlayer = nil
     }
 

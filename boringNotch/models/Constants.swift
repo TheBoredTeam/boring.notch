@@ -190,7 +190,7 @@ extension Defaults.Keys {
     
     // Helper to determine the default media controller based on NowPlaying deprecation status
     static var defaultMediaController: MediaControllerType {
-        if MusicManager.shared.isNowPlayingDeprecated {
+        if MainActor.assumeIsolated({ MusicManager.shared.isNowPlayingDeprecated }) {
             return .appleMusic
         } else {
             return .nowPlaying

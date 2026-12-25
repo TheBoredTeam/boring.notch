@@ -28,6 +28,19 @@ struct PlaybackState {
     var artwork: Data?
     var volume: Double = 0.5
     var isFavorite: Bool = false
+    var isLive = false
+    var isConnecting = false
+}
+
+extension PlaybackState {
+    func isSameTrack(as other: PlaybackState) -> Bool {
+        bundleIdentifier == other.bundleIdentifier && title == other.title
+            && artist == other.artist && album == other.album
+    }
+
+    func position(at date: Date) -> TimeInterval {
+        isPlaying ? currentTime + date.timeIntervalSince(lastUpdated) * playbackRate : currentTime
+    }
 }
 
 extension PlaybackState: Equatable {
@@ -43,5 +56,7 @@ extension PlaybackState: Equatable {
             && lhs.repeatMode == rhs.repeatMode
             && lhs.artwork == rhs.artwork
             && lhs.isFavorite == rhs.isFavorite
+            && lhs.isLive == rhs.isLive
+            && lhs.isConnecting == rhs.isConnecting
     }
 }

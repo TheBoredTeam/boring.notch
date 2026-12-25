@@ -4,18 +4,38 @@ struct NotchMenu<Option: Hashable>: View {
     let options: [Option]
     let selection: Option
     let title: (Option) -> String
+    var alignment = Alignment.topLeading
+    var insets = EdgeInsets()
+    var onScrollAreaHover: (Bool) -> Void = { _ in }
     let choose: (Option) -> Void
     let close: () -> Void
 
     @State private var hoveredOption: Option?
+    @State private var isScrollable = false
 
     var body: some View {
         Color.clear
             .contentShape(Rectangle())
             .onTapGesture(perform: close)
             .accessibilityHidden(true)
-            .overlay(alignment: .topLeading) {
-                list
+            .overlay(alignment: alignment) {
+                ViewThatFits(in: .vertical) {
+                    list
+                    ScrollViewReader { proxy in
+                        ScrollArea(fadesBottom: false, onOverflowChange: { isScrollable = $0 }) {
+                            list
+                        }
+                        .onAppear { proxy.scrollTo(selection, anchor: .center) }
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                }
+                .background(Color.prayerControl, in: RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .onScrollAreaHover(whileScrollable: isScrollable, onScrollAreaHover)
+                .accessibilityElement(children: .contain)
+                .accessibilityAddTraits(.isModal)
+                .accessibilityAction(.escape, close)
+                .padding(insets)
             }
     }
 
@@ -52,9 +72,5 @@ struct NotchMenu<Option: Hashable>: View {
         }
         .padding(4)
         .fixedSize()
-        .background(Color.prayerControl, in: RoundedRectangle(cornerRadius: 10))
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape, close)
     }
 }

@@ -55,6 +55,7 @@ OPTIONS:
   stream
     --no-diff: Disable diffing and always dump all metadata
     --debounce=N: Delay in milliseconds to prevent spam (0 by default)
+    --end-with-stdin: Ends the stream when standard input is closed
   get, stream
     --micros: Replaces the following time keys with microsecond equivalents
       "duration" -> "durationMicros"
@@ -105,6 +106,42 @@ fail "Provided path is not a framework: $framework_path"
 
 my $framework = File::Spec->catfile($framework_path, $framework_basename);
 fail "Framework not found at $framework" unless -e $framework;
+
+my $lifeline;
+
+sub end_with_stdin {
+  require POSIX;
+  my $script = $$;
+  pipe(my $script_ended, $lifeline) or fail "Failed to create a pipe: $!";
+  my $watcher = fork();
+  fail "Failed to fork: $!" unless defined $watcher;
+  return if $watcher;
+
+  close $lifeline;
+  POSIX::close($_) for 1, 2;
+  my $watched = "";
+  vec($watched, fileno(STDIN), 1) = 1;
+  vec($watched, fileno($script_ended), 1) = 1;
+  while (1) {
+    next if select(my $ready = $watched, undef, undef, undef) < 1;
+    last if vec($ready, fileno($script_ended), 1);
+    my $count = sysread(STDIN, my $ignored, 4096);
+    next if defined $count ? $count > 0 : $! == POSIX::EINTR();
+    last if getppid() != $script;
+    kill "TERM", $script;
+    my $ending = "";
+    vec($ending, fileno($script_ended), 1) = 1;
+    last if select($ending, undef, undef, 1) > 0;
+    kill "KILL", $script if getppid() == $script;
+    last;
+  }
+  POSIX::_exit(0);
+}
+
+if (($ARGV[0] // "") eq "stream" && grep { $_ eq "--end-with-stdin" } @ARGV) {
+  @ARGV = grep { $_ ne "--end-with-stdin" } @ARGV;
+  end_with_stdin();
+}
 
 my $handle = DynaLoader::dl_load_file($framework, 0)
   or fail "Failed to load framework: $framework";

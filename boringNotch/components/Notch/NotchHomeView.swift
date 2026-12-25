@@ -20,7 +20,13 @@ struct MusicPlayerView: View {
         HStack {
             AlbumArtView(vm: vm, albumArtNamespace: albumArtNamespace).padding(.all, 5)
             MusicControlsView().drawingGroup().compositingGroup()
+                .overlayPreferenceValue(TrackTextFrame.self) { anchor in
+                    if let anchor {
+                        TrackTextOverlay(anchor: anchor)
+                    }
+                }
         }
+        .onAppear { TrackText.shared.notchOpened() }
     }
 }
 
@@ -58,7 +64,12 @@ struct AlbumArtView: View {
     private var albumArtButton: some View {
         ZStack {
             Button {
-                musicManager.openMusicApp()
+                if musicManager.quranPlayer != nil {
+                    Defaults[.worshipPage] = .quran
+                    BoringViewCoordinator.shared.currentView = .prayer
+                } else {
+                    musicManager.openMusicApp()
+                }
             } label: {
                 ZStack(alignment:.bottomTrailing) {
                     albumArtImage
@@ -97,7 +108,7 @@ struct AlbumArtView: View {
 
     @ViewBuilder
     private var appIconOverlay: some View {
-        if vm.notchState == .open && !musicManager.usingAppIconForArtwork {
+        if vm.notchState == .open && !musicManager.usingAppIconForArtwork && musicManager.quranPlayer == nil {
             AppIcon(for: musicManager.bundleIdentifier ?? "com.apple.Music")
                 .resizable()
                 .aspectRatio(contentMode: .fill)
@@ -118,6 +129,7 @@ struct MusicControlsView: View {
     @State private var lastDragged: Date = .distantPast
     @Default(.musicControlSlots) private var slotConfig
     @Default(.musicControlSlotLimit) private var slotLimit
+    private let trackText = TrackText.shared
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -130,8 +142,22 @@ struct MusicControlsView: View {
     private var songInfoAndSlider: some View {
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 4) {
-                songInfo(width: geo.size.width)
-                musicSlider
+                if let textHeight {
+                    songTitleRow(width: geo.size.width)
+                    Color.clear
+                        .frame(height: textHeight)
+                        .anchorPreference(key: TrackTextFrame.self, value: .bounds) { $0 }
+                    musicSlider(showsTimes: false)
+                } else {
+                    songInfo(width: geo.size.width)
+                    if musicManager.isLive {
+                        LiveMark()
+                            .padding(.top, 5)
+                            .frame(height: 36, alignment: .top)
+                    } else {
+                        musicSlider(showsTimes: true)
+                    }
+                }
             }
         }
         .padding(.top, 10)
@@ -147,49 +173,45 @@ struct MusicControlsView: View {
                 $musicManager.artistName,
                 font: .headline,
                 nsFont: .headline,
-                textColor: Defaults[.playerColorTinting]
-                    ? Color(nsColor: musicManager.avgColor)
-                        .ensureMinimumBrightness(factor: 0.6) : .gray,
+                textColor: artistColor,
                 frameWidth: width
             )
             .fontWeight(.medium)
-            if Defaults[.enableLyrics] {
-                TimelineView(.animation(minimumInterval: 0.25)) { timeline in
-                    let currentElapsed: Double = {
-                        guard musicManager.isPlaying else { return musicManager.elapsedTime }
-                        let delta = timeline.date.timeIntervalSince(musicManager.timestampDate)
-                        let progressed = musicManager.elapsedTime + (delta * musicManager.playbackRate)
-                        return min(max(progressed, 0), musicManager.songDuration)
-                    }()
-                    let line: String = {
-                        if musicManager.isFetchingLyrics { return "Loading lyrics…" }
-                        if !musicManager.syncedLyrics.isEmpty {
-                            return musicManager.lyricLine(at: currentElapsed)
-                        }
-                        let trimmed = musicManager.currentLyrics.trimmingCharacters(in: .whitespacesAndNewlines)
-                        return trimmed.isEmpty ? "No lyrics found" : trimmed.replacingOccurrences(of: "\n", with: " ")
-                    }()
-                    let isPersian = line.unicodeScalars.contains { scalar in
-                        let v = scalar.value
-                        return v >= 0x0600 && v <= 0x06FF
-                    }
-                    MarqueeText(
-                        .constant(line),
-                        font: .subheadline,
-                        nsFont: .subheadline,
-                        textColor: musicManager.isFetchingLyrics ? .gray.opacity(0.7) : .gray,
-                        frameWidth: width
-                    )
-                    .font(isPersian ? .custom("Vazirmatn-Regular", size: NSFont.preferredFont(forTextStyle: .subheadline).pointSize) : .subheadline)
-                    .lineLimit(1)
-                    .opacity(musicManager.isPlaying ? 1 : 0)
-                    .transition(NotchMotion.transition(.opacity.combined(with: .move(edge: .top))))
-                }
-            }
         }
     }
 
-    private var musicSlider: some View {
+    private var artistColor: Color {
+        Defaults[.playerColorTinting]
+            ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.6) : .gray
+    }
+
+    private var textHeight: CGFloat? {
+        switch trackText.content {
+        case .verses: 46
+        case .lyrics(.synced): 36
+        case .lyrics(.plain): 17
+        case .none, .loading: nil
+        }
+    }
+
+    private func songTitleRow(width: CGFloat) -> some View {
+        let artistFont = NSFont.systemFont(ofSize: 12)
+        let fullWidth = (musicManager.artistName as NSString).size(withAttributes: [.font: artistFont]).width
+        let artistWidth = min(fullWidth.rounded(.up) + 1, width * 0.4)
+        return HStack(spacing: 8) {
+            MarqueeText(
+                $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: .white,
+                frameWidth: max(width - artistWidth - 8, 0))
+            Text(musicManager.artistName)
+                .font(Font(artistFont))
+                .foregroundStyle(artistColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: artistWidth, alignment: .trailing)
+        }
+    }
+
+    private func musicSlider(showsTimes: Bool) -> some View {
         TimelineView(.animation(minimumInterval: musicManager.playbackRate > 0 ? 0.1 : nil)) { timeline in
             MusicSliderView(
                 sliderValue: $sliderValue,
@@ -201,12 +223,13 @@ struct MusicControlsView: View {
                 timestampDate: musicManager.timestampDate,
                 elapsedTime: musicManager.elapsedTime,
                 playbackRate: musicManager.playbackRate,
-                isPlaying: musicManager.isPlaying
+                isPlaying: musicManager.isPlaying,
+                showsTimes: showsTimes
             ) { newValue in
                 MusicManager.shared.seek(to: newValue)
             }
-            .padding(.top, 5)
-            .frame(height: 36)
+            .padding(.top, showsTimes ? 5 : 0)
+            .frame(height: showsTimes ? 36 : 10)
         }
     }
 
@@ -245,22 +268,28 @@ struct MusicControlsView: View {
             HoverButton(icon: "shuffle", iconColor: musicManager.isShuffled ? .red : .primary, scale: .medium) {
                 MusicManager.shared.toggleShuffle()
             }
+            .dimmed(quranPlayer != nil)
         case .previous:
             HoverButton(icon: "backward.fill", scale: .medium) {
                 MusicManager.shared.previousTrack()
             }
+            .dimmed(quranPlayer?.canGoBack == false)
         case .playPause:
-            HoverButton(icon: musicManager.isPlaying ? "pause.fill" : "play.fill", scale: .large) {
+            HoverButton(icon: playPauseIcon, scale: .large) {
                 MusicManager.shared.togglePlay()
             }
         case .next:
-            HoverButton(icon: "forward.fill", scale: .medium) {
-                MusicManager.shared.nextTrack()
+            PlaceFollower(player: quranPlayer, jump: musicManager.positionJump) {
+                HoverButton(icon: "forward.fill", scale: .medium) {
+                    MusicManager.shared.nextTrack()
+                }
+                .dimmed(quranPlayer?.canGoForward == false)
             }
         case .repeatMode:
             HoverButton(icon: repeatIcon, iconColor: repeatIconColor, scale: .medium) {
                 MusicManager.shared.toggleRepeat()
             }
+            .dimmed(quranPlayer != nil)
         case .volume:
             VolumeControlView()
         case .favorite:
@@ -269,13 +298,22 @@ struct MusicControlsView: View {
             HoverButton(icon: "gobackward.15", scale: .medium) {
                 MusicManager.shared.skip(seconds: -15)
             }
+            .dimmed(quranPlayer?.canSeek == false)
         case .goForward:
             HoverButton(icon: "goforward.15", scale: .medium) {
                 MusicManager.shared.skip(seconds: 15)
             }
+            .dimmed(quranPlayer?.canSeek == false)
         case .none:
             Color.clear.frame(height: 1)
         }
+    }
+
+    private var quranPlayer: QuranPlayer? { musicManager.quranPlayer }
+
+    private var playPauseIcon: String {
+        if musicManager.isConnecting || musicManager.isLive && musicManager.isPlaying { return "stop.fill" }
+        return musicManager.isPlaying ? "pause.fill" : "play.fill"
     }
 
     private var repeatIcon: String {
@@ -316,6 +354,13 @@ struct FavoriteControlButton: View {
 
     private var iconColor: Color {
         musicManager.isFavoriteTrack ? .red : .primary
+    }
+}
+
+private extension View {
+    func dimmed(_ isDimmed: Bool) -> some View {
+        disabled(isDimmed)
+            .opacity(isDimmed ? 0.35 : 1)
     }
 }
 
@@ -482,6 +527,7 @@ struct MusicSliderView: View {
     let elapsedTime: Double
     let playbackRate: Double
     let isPlaying: Bool
+    var showsTimes = true
     var onValueChange: (Double) -> Void
 
 
@@ -499,17 +545,19 @@ struct MusicSliderView: View {
             )
             .frame(height: 10, alignment: .center)
 
-            HStack {
-                Text(timeString(from: sliderValue))
-                Spacer()
-                Text(timeString(from: duration))
+            if showsTimes {
+                HStack {
+                    Text(timeString(from: sliderValue))
+                    Spacer()
+                    Text(timeString(from: duration))
+                }
+                .fontWeight(.medium)
+                .foregroundColor(
+                    Defaults[.playerColorTinting]
+                        ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.6) : .gray
+                )
+                .font(.caption)
             }
-            .fontWeight(.medium)
-            .foregroundColor(
-                Defaults[.playerColorTinting]
-                    ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.6) : .gray
-            )
-            .font(.caption)
         }
         .environment(\.layoutDirection, .leftToRight)
         .onChange(of: currentDate) {
@@ -519,6 +567,9 @@ struct MusicSliderView: View {
     }
 
     func timeString(from seconds: Double) -> String {
+        if MusicManager.shared.quranPlayer != nil {
+            return WorshipServices.shared.timeText.playbackTime(seconds)
+        }
         let totalMinutes = Int(seconds) / 60
         let remainingSeconds = Int(seconds) % 60
         let hours = totalMinutes / 60

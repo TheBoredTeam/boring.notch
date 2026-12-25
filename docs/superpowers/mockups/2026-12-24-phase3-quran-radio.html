@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- Quran text: Tanzil Quran Text (Simple, Version 1.1), Copyright (C) 2007-2026 Tanzil Project, CC BY 3.0, https://tanzil.net -->
+<html lang="ar"><head><meta charset="utf-8"><title>Sakina phase 3 mockup</title><style>
+:root{--n:#000;--t:#f5f5f7;--d:#9a9aa0;--g:#34c759;--a:#e8c36a;--c:#1c1c1e;--k:#2c2c2e;--r:#ff453a}
+body{margin:0;font-family:var(--font-sans),-apple-system,"SF Pro Text","SF Arabic",sans-serif;color:var(--foreground)}
+.bar{display:flex;gap:6px;margin:0 0 4px}
+.bar button{font:inherit;font-size:12px;border:1px solid var(--border);background:transparent;color:var(--foreground);border-radius:99px;padding:4px 14px;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--foreground);color:var(--background)}
+h2{font-size:14px;margin:22px 0 4px}
+.cap{font-size:12px;color:var(--muted-foreground);margin:0 0 8px;max-width:640px;line-height:1.6}
+.wrap{overflow-x:auto}
+.notch{background:var(--n);color:var(--t);border-radius:0 0 26px 26px;width:640px;height:190px;box-sizing:border-box;padding:0 18px 12px;display:flex;flex-direction:column;overflow:hidden}
+.head{height:34px;display:flex;align-items:center;flex:none}
+.tabs{display:flex;gap:2px}
+.tab{width:34px;height:24px;border-radius:99px;display:grid;place-items:center;color:var(--d)}
+.tab.on{background:var(--k);color:var(--t)}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:15px;height:15px;display:block}
+svg.f{fill:currentColor;stroke:none}
+.main{display:flex;gap:12px;flex:1;min-height:0}
+.rail{display:flex;flex-direction:column;gap:2px;justify-content:center;flex:none}
+.rail span{width:32px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--d)}
+.rail span.on{background:var(--k);color:var(--a)}
+.page{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.seg{display:flex;background:var(--c);border-radius:99px;padding:2px}
+.seg span{font-size:11.5px;padding:3px 13px;border-radius:99px;color:var(--d)}
+.seg .on{background:#3a3320;color:var(--a)}
+.now{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--d)}
+.now b{color:var(--t);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.st{background:var(--c);border-radius:11px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;min-width:0}
+.st small{display:block;font-weight:400;color:var(--d);font-size:10.5px}
+.st.on{background:#3a3320}.st.on small{color:var(--a)}
+.st .i{color:var(--d);flex:none}.st.on .i{color:var(--a)}
+.live{display:inline-flex;align-items:center;gap:4px;color:var(--r);font-size:10.5px;font-weight:600}
+.live:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--r)}
+.pick{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:stretch}
+.box{background:var(--c);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600}
+.box small{display:block;font-size:10.5px;font-weight:400;color:var(--d)}
+.go{background:var(--a);color:#000;border-radius:12px;width:56px;display:grid;place-items:center}
+.go svg{width:20px;height:20px}
+.note{font-size:10.5px;color:var(--d)}
+.ay{flex:1;display:grid;align-content:center;text-align:center;direction:rtl;font-size:20px;line-height:1.8;min-height:0;font-family:"IBM Plex Sans Arabic","SF Arabic",sans-serif}
+.track{flex:1;height:4px;border-radius:9px;background:#3a3a3c;overflow:hidden}.track i{display:block;height:100%;background:var(--a)}
+.ctl{display:flex;gap:12px;align-items:center}
+.art{width:104px;height:104px;border-radius:14px;flex:none;display:grid;place-items:center;align-self:center}
+.art svg{width:40px;height:40px;stroke-width:1.3}
+.q{background:linear-gradient(145deg,#4a3d18,#1f1a0c);color:var(--a)}
+.m{background:linear-gradient(145deg,#39516b,#171f29);color:#b9d3ee}
+.info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.ti{font-size:14px;font-weight:600}.ar{font-size:12.5px;color:var(--d)}
+.ly{font-size:13px;line-height:1.7;color:var(--t)}
+.ly.v{direction:rtl;font-family:"IBM Plex Sans Arabic","SF Arabic",sans-serif;font-size:15px;color:var(--a)}
+.btns{display:flex;gap:18px;justify-content:center;align-items:center;direction:ltr}
+.closed{background:var(--n);color:var(--t);border-radius:0 0 14px 14px;width:300px;height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;box-sizing:border-box}
+.closed .a{width:20px;height:20px;border-radius:5px;display:grid;place-items:center}.closed .a svg{width:12px;height:12px}
+.bars{display:flex;gap:2px;align-items:center;height:14px}.bars i{width:2.5px;border-radius:2px;background:var(--a)}
+.set{border:1px solid var(--border);border-radius:var(--radius);padding:4px 14px;max-width:480px;font-size:12.5px;background:var(--card);color:var(--card-foreground)}
+.f2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}.f2:last-child{border:0}
+.f2 small{display:block;color:var(--muted-foreground);font-size:11px;line-height:1.5}
+.pop{border:1px solid var(--border);border-radius:6px;padding:2px 9px;white-space:nowrap}
+.sw{width:28px;height:16px;border-radius:99px;background:var(--success);position:relative;flex:none}.sw:after{content:"";position:absolute;top:2px;inset-inline-end:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.sw.o{background:var(--border)}.sw.o:after{inset-inline-end:14px}
+</style></head><body>
+<div class="bar"><button id="ar" aria-pressed="true">عربي</button><button id="en" aria-pressed="false">English</button></div>
+<div id="root"></div>
+<script>
+const s=(d,c='')=>`<svg class="${c}" viewBox="0 0 24 24">${d}</svg>`;
+const I={home:s('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'),shelf:s('<path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/>'),moon:s('<path d="M19 14.5A8 8 0 019.5 5a8 8 0 109.5 9.5z"/>'),
+clock:s('<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>'),check:s('<path d="M4 7l2 2 3-3M4 16l2 2 3-3M13 8h7M13 17h7"/>'),book:s('<path d="M12 6c-2-1.5-5-2-8-1.500v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500v-13C17 4 14 4.500 12 6zm0 0v13"/>'),
+bead:s('<circle cx="12" cy="4.500" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="18" cy="15" r="2"/><circle cx="6" cy="8" r="2"/><circle cx="6" cy="15" r="2"/><circle cx="12" cy="19" r="2"/>'),
+radio:s('<circle cx="12" cy="12" r="2"/><path d="M8 8a5.600 5.600 0 000 8M16 8a5.600 5.600 0 010 8M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/>'),
+note:s('<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>'),
+out:s('<path d="M8 16L17 7M9 7h8v8"/>'),play:s('<path d="M7 4.500v15l12-7.500z"/>','f'),pause:s('<path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/>','f'),stop:s('<rect x="6" y="6" width="12" height="12" rx="2"/>','f'),
+prev:s('<path d="M18 5v14L8 12zM5 5h2v14H5z"/>','f'),next:s('<path d="M6 5v14l10-7zM17 5h2v14h-2z"/>','f')};
+const V={a:'الَّذِي خَلَقَ الْمَوْتَ وَالْحَيَاةَ لِيَبْلُوَكُمْ أَيُّكُمْ أَحْسَنُ عَمَلًا وَهُوَ الْعَزِيزُ الْغَفُورُ'};
+const T={
+ar:{dir:'rtl',
+h1:'1 · الإذاعات',c1:'أيقونة خامسة في تاب الصلاة. ضغطة على الإذاعة تشغّلها، وضغطة تانية توقفها. القائمة بتتسحب لباقي الإذاعات والقرّاء. السهم المايل معناه إن الإذاعة بتفتح في موقعها الرسمي. البث المباشر من غير آيات، لأن محدش بيبعت مكان القارئ.',
+seg:['إذاعات','سور'],st:[['القاهرة','إذاعة القرآن الكريم'],['الأردن','إذاعة القرآن الكريم'],['الجزائر','إذاعة القرآن الكريم'],['الشارقة','إذاعة القرآن الكريم'],['السعودية','تفتح الموقع الرسمي'],['محمود خليل الحصري','تلاوة متواصلة']],live:'مباشر',np:'القاهرة',
+h2:'2 · اختيار سورة',c2:'قارئ وسورة، وتشتغل من جوه سكينة. دي الحالة الوحيدة اللي مكان الآية فيها مضمون.',
+rec:'القارئ',rn:'محمود خليل الحصري',su:'السورة',sn:'الملك (٦٧)',note:'التلاوات من mp3quran.net · توقيت الآيات آلي وممكن يغلط',
+h3:'3 · الآية ماشية مع التلاوة',c3:'الآية كاملة، والطويلة بتتحرك لوحدها. السهمين للآية اللي قبلها واللي بعدها.',
+at:'الملك، الآية ٢ من ٣٠',tm:'٠:٣١',te:'١١:١٣',
+h4:'4 · الرئيسية والإذاعة شغالة',c4:'الإذاعة بتاخد مكان الموسيقى الحالي، والسهمين بيغيّروا الإذاعة. البث المباشر من غير شريط وقت.',rt:'إذاعة القرآن الكريم',ra:'القاهرة',
+h5:'5 · سورة شغالة على Spotify أو Music',c5:'الآية تظهر بس لو القارئ والسورة ومدة التسجيل متطابقين مع تلاوة معروفة. غير كده مفيش نص، ومش بنعرض أبدًا قرآن كتبه مستخدمين.',qt:'Surat Al Mulk',qa:'El Sheikh Al Hussary',
+h6:'6 · أغنية شغالة',c6:'سطر الكلمات ماشي مع الأغنية، والسطر اللي بعده باهت. (نص تجريبي هنا.)',mt:'اسم الأغنية',ma:'اسم الفنان',l1:'السطر اللي بيتغنى دلوقتي',l2:'السطر اللي بعده',
+h7:'7 · النوتش مقفولة',c7:'نفس مكان الموسيقى. الأذان بيوقف الإذاعة، وبترجع بعده على المباشر.',
+h8:'8 · الإعدادات ← القرآن والكلمات',c8:'',
+f:[['الآيات مع التلاوة','من جوه سكينة أو من Spotify وMusic',1],['كلمات الأغاني','بيبعت الاسم والفنان والألبوم والمدة لـ LRCLIB',0],['القارئ الافتراضي','','محمود خليل الحصري'],['النص','نص القرآن من مشروع تنزيل، tanzil.net','افتح']]},
+en:{dir:'ltr',
+h1:'1 · Stations',c1:'A fifth icon in the Prayer tab. Click a station to play it, click again to stop. The list scrolls to more stations and reciters. A slanted arrow means the station opens on its official site. Live radio shows no verses, because no broadcaster sends the reciter’s position.',
+seg:['Radio','Surahs'],st:[['Cairo','Quran radio'],['Jordan','Quran radio'],['Algeria','Quran radio'],['Sharjah','Quran radio'],['Saudi Arabia','Opens the official site'],['Mahmoud Al-Husary','Continuous recitation']],live:'LIVE',np:'Cairo',
+h2:'2 · Choosing a surah',c2:'A reciter and a surah, played by Sakina. This is the only case where the verse position is certain.',
+rec:'Reciter',rn:'Mahmoud Al-Husary',su:'Surah',sn:'67 · Al-Mulk',note:'Recitations from mp3quran.net · verse timing is automatic and can be wrong',
+h3:'3 · The verse follows the recitation',c3:'The whole verse; a long one scrolls by itself. The arrows go to the verse before or after.',
+at:'Al-Mulk · verse 2 of 30',tm:'0:31',te:'11:13',
+h4:'4 · Home while the radio plays',c4:'Radio takes the current music slot, and the arrows change the station. Live streams have no time bar.',rt:'Quran radio',ra:'Cairo',
+h5:'5 · A surah playing in Spotify or Music',c5:'The verse shows only when reciter, surah and length all match a known recitation. Otherwise no text, and never Quran text typed by users.',qt:'Surat Al Mulk',qa:'El Sheikh Al Hussary',
+h6:'6 · A song playing',c6:'The current line follows the song, with the next line dimmed. (Placeholder text here.)',mt:'Song title',ma:'Artist',l1:'The line being sung now',l2:'The line after it',
+h7:'7 · Closed notch',c7:'Same place as music. The adhan pauses the radio, which rejoins live afterwards.',
+h8:'8 · Settings → Quran and lyrics',c8:'',
+f:[['Verses with recitation','In Sakina, or from Spotify and Music',1],['Song lyrics','Sends title, artist, album and length to LRCLIB',0],['Default reciter','','Mahmoud Al-Husary'],['Text','Quran text from the Tanzil Project, tanzil.net','Open']]}};
+const head=on=>`<div class="head"><div class="tabs">${['home','shelf','moon'].map((k,i)=>`<span class="tab ${i==on?'on':''}">${I[k]}</span>`).join('')}</div></div>`;
+const quran=(t,b)=>`<div class="wrap"><div class="notch" dir="${t.dir}">${head(2)}<div class="main"><div class="rail">${['clock','check','book','bead','radio'].map((k,i)=>`<span class="${i==4?'on':''}">${I[k]}</span>`).join('')}</div><div class="page">${b}</div></div></div></div>`;
+const home=(t,a,b)=>`<div class="wrap"><div class="notch" dir="${t.dir}">${head(0)}<div class="main">${a}<div class="info">${b}</div></div></div></div>`;
+const seg=(t,i)=>`<div class="seg">${t.seg.map((x,j)=>`<span class="${i==j?'on':''}">${x}</span>`).join('')}</div>`;
+const btns=p=>`<div class="btns">${I.prev}${p}${I.next}</div>`;
+const root=document.getElementById('root'),ar=document.getElementById('ar'),en=document.getElementById('en');
+function draw(l){const t=T[l],h=n=>`<h2>${t['h'+n]}</h2><p class="cap">${t['c'+n]}</p>`;
+root.innerHTML=`<div dir="${t.dir}">`+
+h(1)+quran(t,`<div class="row">${seg(t,0)}<div class="now"><span class="live">${t.live}</span><b>${t.np}</b></div></div><div class="grid">${t.st.map((x,i)=>`<div class="st ${i?'':'on'}"><span class="i">${i==4?I.out:i?I.play:I.stop}</span><span>${x[0]}<small>${x[1]}</small></span></div>`).join('')}</div>`)+
+h(2)+quran(t,`<div class="row">${seg(t,1)}</div><div class="pick"><div class="box"><small>${t.rec}</small>${t.rn} ▾</div><div class="box"><small>${t.su}</small>${t.sn} ▾</div><div class="go">${I.play}</div></div><div class="note">${t.note}</div>`)+
+h(3)+quran(t,`<div class="row"><div class="now"><b>${t.at}</b></div><div class="now">${t.rn}</div></div><div class="ay">${V.a}</div><div class="ctl"><div class="btns" style="gap:12px">${I.prev}${I.pause}${I.next}</div><span class="note">${t.tm}</span><span class="track"><i style="width:4.6%"></i></span><span class="note">${t.te}</span></div>`)+
+h(4)+home(t,`<div class="art q">${I.radio}</div>`,`<div class="ti">${t.rt}</div><div class="ar">${t.ra}</div><div><span class="live">${t.live}</span></div>${btns(I.stop)}`)+
+h(5)+home(t,`<div class="art m">${I.note}</div>`,`<div class="row"><div class="ti">${t.qt}</div><div class="ar">${t.qa}</div></div><div class="ly v">${V.a}</div><span class="track" style="flex:none"><i style="width:5%"></i></span>${btns(I.pause)}`)+
+h(6)+home(t,`<div class="art m">${I.note}</div>`,`<div class="row"><div class="ti">${t.mt}</div><div class="ar">${t.ma}</div></div><div class="ly">${t.l1}<div style="color:#6b6b70">${t.l2}</div></div><span class="track" style="flex:none"><i style="width:40%;background:#8fb3d9"></i></span>${btns(I.pause)}`)+
+h(7)+`<div class="closed" dir="ltr"><span class="a q">${I.radio}</span><span class="bars">${[6,12,8,13,5].map(x=>`<i style="height:${x}px"></i>`).join('')}</span></div>`+
+h(8)+`<div class="set">${t.f.map(x=>`<div class="f2"><span>${x[0]}${x[1]?`<small>${x[1]}</small>`:''}</span>${x[2]===1?'<span class="sw"></span>':x[2]===0?'<span class="sw o"></span>':`<span class="pop">${x[2]}</span>`}</div>`).join('')}</div></div>`;
+ar.setAttribute('aria-pressed',l=='ar');en.setAttribute('aria-pressed',l=='en')}
+ar.onclick=()=>draw('ar');en.onclick=()=>draw('en');draw(location.hash=='#en'?'en':'ar');
+</script></body></html>
