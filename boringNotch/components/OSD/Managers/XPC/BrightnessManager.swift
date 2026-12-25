@@ -5,6 +5,73 @@
 
 import AppKit
 
+private func snappedBrightness(starting: Float, delta: Float, step: Float) -> Float {
+	let rawTarget = max(0, min(1, starting + delta))
+	guard step > 0 else { return rawTarget }
+	let snapped = (rawTarget / step).rounded() * step
+	return max(0, min(1, snapped))
+}
+
+@MainActor
+private final class RelativeBrightnessStepper {
+	private var pendingDelta: Float = 0
+	private var lastStepSize: Float = 0
+	private var task: Task<Void, Never>?
+
+	nonisolated init() {}
+
+	func step(
+		delta: Float,
+		shouldUseCached: @escaping () -> Bool,
+		cachedValue: @escaping () -> Float,
+		fetchCurrent: @escaping () async -> Float?,
+		applyValue: @escaping (Float) async -> Bool,
+		onApplied: @escaping (Float) -> Void,
+		onFailure: @escaping () -> Void,
+		onSneakPeek: @escaping (Float) async -> Void
+	) {
+		pendingDelta += delta
+		if abs(delta) > 0 {
+			lastStepSize = abs(delta)
+		}
+		guard task == nil else { return }
+
+		task = Task { @MainActor [weak self] in
+			guard let self else { return }
+			defer { self.task = nil }
+
+			while self.pendingDelta != 0 {
+				let starting: Float
+				if shouldUseCached() {
+					starting = cachedValue()
+				} else {
+					starting = await fetchCurrent() ?? cachedValue()
+				}
+
+				let totalDelta = self.pendingDelta
+				self.pendingDelta = 0
+				let target = snappedBrightness(
+					starting: starting,
+					delta: totalDelta,
+					step: self.lastStepSize
+				)
+
+				let ok = await applyValue(target)
+				if ok {
+					onApplied(target)
+				} else {
+					onFailure()
+				}
+				await onSneakPeek(target)
+			}
+		}
+	}
+
+	func resetPending() {
+		pendingDelta = 0
+	}
+}
+
 final class BrightnessManager: ObservableObject {
 	static let shared = BrightnessManager()
 
@@ -13,13 +80,9 @@ final class BrightnessManager: ObservableObject {
 	@Published private(set) var lastChangeAt: Date = .distantPast
 
 	private let visibleDuration: TimeInterval = 1.2
+	private let recentAdjustmentWindow: TimeInterval = 0.5
 	private let client = XPCHelperClient.shared
-
-	/// Key repeats arriving while an XPC call is in flight accumulate here so
-	/// no press is lost — each press used to trigger its own 3-RPC sequence
-	/// (adjust + read + display lookup), and they would queue behind each other.
-	private var pendingDelta: Float = 0
-	private var flushTask: Task<Void, Never>?
+	private let stepper = RelativeBrightnessStepper()
 
 	/// The brightness target display only changes with the display set.
 	private var cachedTargetUUID: String?
@@ -63,29 +126,25 @@ final class BrightnessManager: ObservableObject {
 	}
 
 	@MainActor func setRelative(delta: Float) {
-		pendingDelta += delta
-		guard flushTask == nil else { return }
-		flushTask = Task { @MainActor in
-			defer { flushTask = nil }
-			while pendingDelta != 0 {
-				let delta = pendingDelta
-				pendingDelta = 0
-				// One RPC delivers both the adjustment and the resulting value.
-				guard let current = await client.adjustScreenBrightness(by: delta) else {
-					refresh()
-					return
-				}
-				publish(brightness: current, touchDate: true)
-
-				let uuid = await brightnessTargetUUID()
-				NotchUIEventBus.events.send(.sneakPeek(type: .brightness, value: CGFloat(current), targetScreenUUID: uuid))
+		stepper.step(
+			delta: delta,
+			shouldUseCached: { Date().timeIntervalSince(self.lastChangeAt) < self.recentAdjustmentWindow },
+			cachedValue: { self.rawBrightness },
+			fetchCurrent: { await self.client.currentScreenBrightness() },
+			applyValue: { await self.client.setScreenBrightness($0) },
+			onApplied: { self.publish(brightness: $0, touchDate: true) },
+			onFailure: { self.refresh() },
+			onSneakPeek: { target in
+				let uuid = await self.brightnessTargetUUID()
+				NotchUIEventBus.events.send(.sneakPeek(type: .brightness, value: CGFloat(target), targetScreenUUID: uuid))
 			}
-		}
+		)
 	}
 
 	func setAbsolute(value: Float) {
 		let clamped = max(0, min(1, value))
 		Task { @MainActor in
+			stepper.resetPending()
 			let ok = await client.setScreenBrightness(clamped)
 			if ok {
 				publish(brightness: clamped, touchDate: true)
@@ -119,12 +178,9 @@ final class KeyboardBacklightManager: ObservableObject {
 	@Published private(set) var lastChangeAt: Date = .distantPast
 
 	private let visibleDuration: TimeInterval = 1.2
+	private let recentAdjustmentWindow: TimeInterval = 0.5
 	private let client = XPCHelperClient.shared
-
-	/// Deltas accumulate while a read or set call is in flight so key repeats
-	/// are coalesced into the next adjustment.
-	private var pendingDelta: Float = 0
-	private var flushTask: Task<Void, Never>?
+	private let stepper = RelativeBrightnessStepper()
 
 	private init() { refresh() }
 
@@ -139,34 +195,24 @@ final class KeyboardBacklightManager: ObservableObject {
 	}
 
 	@MainActor func setRelative(delta: Float) {
-		pendingDelta += delta
-		guard flushTask == nil else { return }
-		flushTask = Task { @MainActor in
-			defer { flushTask = nil }
-			while pendingDelta != 0 {
-				let delta = pendingDelta
-				pendingDelta = 0
-				// Include changes made outside the app in every adjustment.
-				guard let current = await client.currentKeyboardBrightness() else {
-					refresh()
-					return
-				}
-				let target = max(0, min(1, current + delta))
-				let ok = await client.setKeyboardBrightness(target)
-				if ok {
-					publish(brightness: target, touchDate: true)
-				} else {
-					refresh()
-					return
-				}
+		stepper.step(
+			delta: delta,
+			shouldUseCached: { Date().timeIntervalSince(self.lastChangeAt) < self.recentAdjustmentWindow },
+			cachedValue: { self.rawBrightness },
+			fetchCurrent: { await self.client.currentKeyboardBrightness() },
+			applyValue: { await self.client.setKeyboardBrightness($0) },
+			onApplied: { self.publish(brightness: $0, touchDate: true) },
+			onFailure: { self.refresh() },
+			onSneakPeek: { target in
 				NotchUIEventBus.events.send(.sneakPeek(type: .backlight, value: CGFloat(target)))
 			}
-		}
+		)
 	}
 
 	func setAbsolute(value: Float) {
 		let clamped = max(0, min(1, value))
 		Task { @MainActor in
+			stepper.resetPending()
 			let ok = await client.setKeyboardBrightness(clamped)
 			if ok {
 				publish(brightness: clamped, touchDate: true)
