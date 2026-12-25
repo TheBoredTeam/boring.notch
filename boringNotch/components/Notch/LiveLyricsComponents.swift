@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 enum LyricsFont {
     static let synced: NSFont = {
-        let base = NSFont.systemFont(ofSize: 16, weight: .semibold)
+        let base = NSFont.systemFont(ofSize: 16, weight: .medium)
         return base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 16) } ?? base
     }()
     static let plain = NSFont.systemFont(ofSize: 13, weight: .medium)
