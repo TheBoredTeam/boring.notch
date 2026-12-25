@@ -23,45 +23,53 @@ struct KaraokeLine: View {
     /// Width of the soft edge of the fill, about one letter.
     private static let softness: CGFloat = 10
 
-    private let text: String
-    private let start: Double
-    private let width: CGFloat
-    private let clock: PlaybackClock
-    private let timing: LyricsWordTiming
-    private let textWidth: CGFloat
-    private let spans: [ClosedRange<CGFloat>]
-    private let isRightToLeft: Bool
+    let text: String
+    let start: Double
+    let gap: Double?
+    let sungLength: Double?
+    let isEnglish: Bool
+    let width: CGFloat
+    let clock: PlaybackClock
 
     @Environment(\.isOutgoingLyric) private var isOutgoing
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isFilled = false
 
-    init(text: String, start: Double, gap: Double?, width: CGFloat, clock: PlaybackClock) {
-        self.text = text
-        self.start = start
-        self.width = width
-        self.clock = clock
+    /// Word times and positions. Worked out in `body`, which SwiftUI only
+    /// reruns when an input changes, rather than on every parent update.
+    private struct Layout {
+        let timing: LyricsWordTiming
+        let textWidth: CGFloat
+        let spans: [ClosedRange<CGFloat>]
+        let isRightToLeft: Bool
+    }
 
-        let timing = LyricsWordTiming(text: text, gap: gap)
+    private var timing: LyricsWordTiming {
+        LyricsWordTiming(text: text, gap: gap, sungLength: sungLength, isEnglish: isEnglish)
+    }
+
+    private var layout: Layout {
+        let timing = timing
         let textWidth = LyricsFont.width(of: text, font: LyricsFont.synced)
         func prefixWidth(to index: String.Index) -> CGFloat {
             min(LyricsFont.width(of: String(text[..<index]), font: LyricsFont.synced), textWidth)
         }
-        self.timing = timing
-        self.textWidth = textWidth
-        spans = timing.words.map { word in
+        let spans = timing.words.map { word in
             let lower = prefixWidth(to: word.range.lowerBound)
             let upper = word.range.upperBound == text.endIndex ? textWidth : prefixWidth(to: word.range.upperBound)
             return lower...max(lower, upper)
         }
         // Hebrew and Arabic scripts fill from the right.
-        isRightToLeft = text.unicodeScalars.first { $0.properties.isAlphabetic }
+        let isRightToLeft = text.unicodeScalars.first { $0.properties.isAlphabetic }
             .map { (0x0590...0x08FF).contains($0.value) } ?? false
+        return Layout(timing: timing, textWidth: textWidth, spans: spans, isRightToLeft: isRightToLeft)
     }
 
     var body: some View {
+        let layout = layout
+
         TimelineView(.animation(paused: !clock.isPlaying || isFilled || isOutgoing)) { context in
-            line(elapsed: elapsed(at: context.date))
+            line(layout, elapsed: elapsed(at: context.date, duration: layout.timing.duration))
         }
         .task(id: clock) {
             await stopTickingWhenFilled()
@@ -70,16 +78,21 @@ struct KaraokeLine: View {
         .accessibilityLabel(Text(verbatim: text))
     }
 
-    private func elapsed(at date: Date) -> Double {
+    /// Time into the line as the fill sees it, which runs a little ahead of the estimate.
+    private func fillTime(at date: Date = Date()) -> Double {
+        MusicManager.shared.estimatedPlaybackPosition(at: date) + LyricsWordTiming.fillAdvance - start
+    }
+
+    private func elapsed(at date: Date, duration: Double) -> Double {
         // A line on its way out stays complete.
-        if isOutgoing || isFilled { return timing.duration }
-        return max(MusicManager.shared.estimatedPlaybackPosition(at: date) - start, 0)
+        if isOutgoing || isFilled { return duration }
+        return max(fillTime(at: date), 0)
     }
 
     private func stopTickingWhenFilled() async {
         isFilled = false
         guard clock.isPlaying, clock.playbackRate > 0 else { return }
-        let remaining = start + timing.duration - MusicManager.shared.estimatedPlaybackPosition()
+        let remaining = timing.duration - fillTime()
         do {
             try await Task.sleep(for: .seconds(max(remaining, 0) / clock.playbackRate))
         } catch {
@@ -88,8 +101,10 @@ struct KaraokeLine: View {
         isFilled = true
     }
 
-    private func line(elapsed: Double) -> some View {
-        let edge = timing.fillEdge(at: elapsed, spans: spans)
+    private func line(_ layout: Layout, elapsed: Double) -> some View {
+        let textWidth = layout.textWidth
+        let isRightToLeft = layout.isRightToLeft
+        let edge = layout.timing.fillEdge(at: elapsed, spans: layout.spans)
         let scrolled = LyricsScroll.offset(
             edge: edge, textWidth: textWidth, stripWidth: width, isStepped: reduceMotion
         )
@@ -98,9 +113,9 @@ struct KaraokeLine: View {
         // Stretched so the soft edge is fully outside the text at both ends.
         let front = edge * (textWidth + Self.softness) / textWidth
 
-        return label(opacity: 0.35)
+        return label(width: textWidth, opacity: 0.35)
             .overlay {
-                label(opacity: 1)
+                label(width: textWidth, opacity: 1)
                     .mask(
                         LinearGradient(
                             colors: [.black, .clear],
@@ -115,13 +130,13 @@ struct KaraokeLine: View {
             .lyricsEdgeFade(hiddenLeading: -x, hiddenTrailing: textWidth + x - width)
     }
 
-    private func label(opacity: Double) -> some View {
+    private func label(width: CGFloat, opacity: Double) -> some View {
         Text(verbatim: text)
             .font(Font(LyricsFont.synced))
             .foregroundStyle(.white.opacity(opacity))
             .lineLimit(1)
             .fixedSize()
-            .frame(width: textWidth, alignment: .leading)
+            .frame(width: width, alignment: .leading)
     }
 }
 

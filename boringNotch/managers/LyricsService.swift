@@ -15,9 +15,22 @@ final class LyricsService: ObservableObject {
 
     @Published var currentLyrics: String = ""
     @Published var isFetchingLyrics: Bool = false
-    @Published var syncedLyrics: [(time: Double, text: String)] = []
+    @Published var syncedLyrics: [(time: Double, text: String)] = [] {
+        didSet { cachedTimeline = nil }
+    }
     /// Times of the blank LRC lines, which mark instrumental breaks.
-    @Published var breakTimes: [Double] = []
+    @Published var breakTimes: [Double] = [] {
+        didSet { cachedTimeline = nil }
+    }
+    private var cachedTimeline: LyricsTimeline?
+
+    /// Built once per set of lyrics, since views ask for it on every update.
+    var timeline: LyricsTimeline {
+        if let cachedTimeline { return cachedTimeline }
+        let timeline = LyricsTimeline(lines: syncedLyrics, breakTimes: breakTimes)
+        cachedTimeline = timeline
+        return timeline
+    }
 
     // Cache to avoid redundant fetches; NSCache evicts under memory pressure
     // instead of growing for the whole session.

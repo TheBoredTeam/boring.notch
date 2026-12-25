@@ -24,7 +24,7 @@ struct LiveLyricsView: View {
             LyricsDots(isBreathing: false)
                 .opacity(0.3)
         } else {
-            let timeline = LyricsTimeline(lines: lyricsService.syncedLyrics, breakTimes: lyricsService.breakTimes)
+            let timeline = lyricsService.timeline
             if timeline.hasLines {
                 // A new identity per song starts on its own line, without a transition.
                 SyncedLyricsStrip(timeline: timeline, width: width)
@@ -47,8 +47,6 @@ struct PlaybackClock: Equatable {
 }
 
 private struct SyncedLyricsStrip: View {
-    /// A line appears slightly before it is sung, so it has faded in on time.
-    private static let lead: TimeInterval = 0.25
     private static let minimumSleep: TimeInterval = 0.02
 
     let timeline: LyricsTimeline
@@ -62,7 +60,7 @@ private struct SyncedLyricsStrip: View {
         self.timeline = timeline
         self.width = width
         // Start on the right line so opening the notch does not animate to it.
-        let position = MusicManager.shared.estimatedPlaybackPosition() + Self.lead
+        let position = MusicManager.shared.estimatedPlaybackPosition() + LyricsWordTiming.lineLead
         _activeIndex = State(initialValue: timeline.activeIndex(at: position))
     }
 
@@ -99,6 +97,8 @@ private struct SyncedLyricsStrip: View {
                 text: text,
                 start: row.start,
                 gap: row.end.map { $0 - row.start },
+                sungLength: row.sungEnd.map { $0 - row.start },
+                isEnglish: timeline.isEnglish,
                 width: width,
                 clock: clock
             )
@@ -120,7 +120,7 @@ private struct SyncedLyricsStrip: View {
     /// Sleeps from one row to the next instead of polling.
     private func followPlayback() async {
         while !Task.isCancelled {
-            let position = musicManager.estimatedPlaybackPosition() + Self.lead
+            let position = musicManager.estimatedPlaybackPosition() + LyricsWordTiming.lineLead
             activeIndex = timeline.activeIndex(at: position)
 
             // The estimate stops at the duration, so later rows are never reached.

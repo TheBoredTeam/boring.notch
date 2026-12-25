@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import NaturalLanguage
 
 /// Time-ordered rows of a synced song: sung lines and the instrumental breaks between them.
 struct LyricsTimeline: Hashable {
@@ -19,6 +20,8 @@ struct LyricsTimeline: Hashable {
         let start: Double
         /// Start of the following row, nil for the last one.
         let end: Double?
+        /// When a line stops being sung, nil unless a break marker says so.
+        let sungEnd: Double?
     }
 
     /// Shorter instrumental stretches are not worth a row of their own.
@@ -29,6 +32,8 @@ struct LyricsTimeline: Hashable {
     private static let estimatedLineLength: Double = 6
 
     let rows: [Row]
+    /// Decides how syllables are counted. Detected once for the whole song.
+    let isEnglish: Bool
 
     var hasLines: Bool { !rows.isEmpty }
 
@@ -37,23 +42,25 @@ struct LyricsTimeline: Hashable {
         let sung = lines.filter { !Self.isBreakMarker($0.text) }
         let markers = (breakTimes + lines.filter { Self.isBreakMarker($0.text) }.map(\.time)).sorted()
 
-        var entries: [(kind: Kind, start: Double)] = []
+        var entries: [(kind: Kind, start: Double, sungEnd: Double?)] = []
         if let first = sung.first, first.time >= Self.minimumBreak {
-            entries.append((.interlude, 0))
+            entries.append((.interlude, 0, nil))
         }
 
         for (index, line) in sung.enumerated() {
-            entries.append((.line(line.text), line.time))
+            let next = index + 1 < sung.count ? sung[index + 1].time : nil
+            let marker = markers.first { $0 > line.time && $0 < next ?? .infinity }
+            entries.append((.line(line.text), line.time, marker))
 
-            guard index + 1 < sung.count else { break }
-            let next = sung[index + 1].time
+            guard let next else { break }
 
-            if let marker = markers.first(where: { $0 > line.time && $0 < next }) {
+            if let marker {
                 if next - marker >= Self.minimumBreak {
-                    entries.append((.interlude, marker))
+                    // The finished line rests for a moment before the dots replace it.
+                    entries.append((.interlude, marker + LyricsWordTiming.rest, nil))
                 }
             } else if next - line.time >= Self.estimatedBreakGap {
-                entries.append((.interlude, line.time + Self.estimatedLineLength))
+                entries.append((.interlude, line.time + Self.estimatedLineLength, nil))
             }
         }
 
@@ -62,9 +69,13 @@ struct LyricsTimeline: Hashable {
                 id: index,
                 kind: entry.kind,
                 start: entry.start,
-                end: index + 1 < entries.count ? entries[index + 1].start : nil
+                end: index + 1 < entries.count ? entries[index + 1].start : nil,
+                sungEnd: entry.sungEnd
             )
         }
+
+        let text = sung.map(\.text).joined(separator: "\n")
+        isEnglish = NLLanguageRecognizer.dominantLanguage(for: text) == .english
     }
 
     /// Last row that has started by `time`, nil before the first one.
@@ -102,15 +113,27 @@ struct LyricsWordTiming {
         let end: Double
     }
 
-    private static let secondsPerSyllable = 0.32
-    private static let minimumLength: Double = 1
-    /// Leaves a short rest before the next line.
-    private static let maximumShareOfGap = 0.92
-    /// The next line fades in ahead of its time, so this one has to be complete by then.
-    private static let handover = 0.3
+    /// A line appears this much before its time, so it has faded in when the singing starts.
+    static let lineLead = 0.25
+    /// The estimated playback position trails the player by about this much.
+    static let fillAdvance = 0.15
+    /// How long a filled line should stay before it fades.
+    private static let minimumHold = 0.45
+    /// Room to leave between the end of the fill and the start of the next row.
+    static let rest = lineLead + fillAdvance + minimumHold
+    /// Quick lines cannot spare the whole rest, so they keep at least this share of their time.
+    private static let minimumShareOfGap = 0.55
+    /// Where the end of the line has to be guessed, it does not run right up to the next one.
+    private static let maximumShareOfGap = 0.82
     /// Slow songs stretch a line, but a long gap is mostly silence.
-    private static let maximumStretch = 1.8
-    /// Breath after punctuation, in syllables.
+    private static let maximumStretch = 1.35
+    private static let secondsPerWeight = 0.32
+    private static let minimumLength: Double = 1
+    private static let syllableWeight = 0.7
+    private static let letterWeight = 0.1
+    /// Singers draw out the end of a phrase.
+    private static let lastWordWeight = 0.5
+    /// Breath after punctuation.
     private static let pauseWeight = 0.5
     /// Latin (including Turkish), Cyrillic and Greek vowels, without diacritics.
     private static let vowels = Set("aeiouyıæøœаеиоуыэюяαεηιουω")
@@ -119,26 +142,38 @@ struct LyricsWordTiming {
     /// How long the line takes to sing.
     let duration: Double
 
-    /// `gap` is the time until the next line, nil when unknown.
-    init(text: String, gap: Double?) {
+    /// `gap` is the time until the next row and `sungLength` the time until the
+    /// line is known to end. Either is nil when unknown.
+    init(text: String, gap: Double?, sungLength: Double? = nil, isEnglish: Bool = false) {
         let ranges = text.split(whereSeparator: \.isWhitespace).map { $0.startIndex..<$0.endIndex }
         var spans: [(range: Range<String.Index>, start: Double, end: Double)] = []
         var total = 0.0
         for (index, range) in ranges.enumerated() {
             let word = text[range]
-            let weight = Double(Self.syllableCount(of: word))
+            let isLast = index == ranges.count - 1
+            let weight = Self.syllableWeight * Double(Self.syllableCount(of: word, isEnglish: isEnglish))
+                + Self.letterWeight * Double(word.filter { $0.isLetter || $0.isNumber }.count)
+                + (isLast ? Self.lastWordWeight : 0)
             spans.append((range, total, total + weight))
             total += weight
-            if index < ranges.count - 1, let last = word.last, ",.?!;".contains(last) {
+
+            let punctuation = word.last { !"\"'”’»)]".contains($0) }
+            if !isLast, let punctuation, ",.?!;".contains(punctuation) {
                 total += Self.pauseWeight
             }
         }
 
-        var length = max(total * Self.secondsPerSyllable, Self.minimumLength)
-        if let gap {
-            let available = max(min(gap * Self.maximumShareOfGap, gap - Self.handover), gap * 0.5, 0)
+        let usual = max(total * Self.secondsPerWeight, Self.minimumLength)
+        let latest = gap.map { max($0 - Self.rest, $0 * Self.minimumShareOfGap, 0) }
+        let length: Double
+        if let sungLength {
+            length = min(sungLength, latest ?? sungLength)
+        } else if let gap, let latest {
+            let available = min(latest, max(gap * Self.maximumShareOfGap, gap * Self.minimumShareOfGap))
             // Halfway between the usual pace and the room there is.
-            length = min(max((length + available) / 2, length), length * Self.maximumStretch, available)
+            length = min(max((usual + available) / 2, usual), usual * Self.maximumStretch, available)
+        } else {
+            length = usual
         }
         duration = length
 
@@ -147,7 +182,7 @@ struct LyricsWordTiming {
     }
 
     /// Vowel groups, or the number of characters in scripts that have none.
-    static func syllableCount(of word: Substring) -> Int {
+    static func syllableCount(of word: Substring, isEnglish: Bool = false) -> Int {
         let folded = word.lowercased().folding(options: .diacriticInsensitive, locale: nil)
         var groups = 0
         var isInGroup = false
@@ -158,7 +193,33 @@ struct LyricsWordTiming {
             }
             isInGroup = isVowel
         }
+        if groups > 1 && isEnglish && hasSilentEnding(folded.filter(\.isLetter)) {
+            groups -= 1
+        }
         return groups > 0 ? groups : max(word.filter { $0.isLetter || $0.isNumber }.count, 1)
+    }
+
+    /// The unspoken "e" of "love", "loved" and "times".
+    private static func hasSilentEnding(_ word: String) -> Bool {
+        func isConsonant(_ character: Character?) -> Bool {
+            character.map { !vowels.contains($0) } ?? false
+        }
+        let stem: Substring
+        if word.hasSuffix("e") {
+            stem = word.dropLast()
+        } else if word.hasSuffix("ed") {
+            stem = word.dropLast(2)
+            if stem.last == "t" || stem.last == "d" { return false }
+        } else if word.hasSuffix("es") {
+            stem = word.dropLast(2)
+            if let last = stem.last, "szxcg".contains(last) { return false }
+            if stem.hasSuffix("ch") || stem.hasSuffix("sh") { return false }
+        } else {
+            return false
+        }
+        // "little" and "tables" sound their last syllable.
+        if stem.last == "l" && isConsonant(stem.dropLast().last) { return false }
+        return isConsonant(stem.last)
     }
 
     /// Distance the fill has travelled, given where each word starts and ends on screen.
