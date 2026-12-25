@@ -321,6 +321,26 @@ enum OptionKeyAction: String, CaseIterable, Identifiable, Defaults.Serializable 
     }
 }
 
+// Haptic feedback strength levels for selection in settings
+enum HapticStrength: String, CaseIterable, Identifiable, Defaults.Serializable {
+    case light = "Light"
+    case medium = "Medium"
+    case strong = "Strong"
+
+    var id: String { self.rawValue }
+
+    var sensoryFeedback: SensoryFeedback {
+        switch self {
+        case .light:
+            return .impact(weight: .light)
+        case .medium:
+            return .impact(weight: .medium)
+        case .strong:
+            return .impact(weight: .heavy)
+        }
+    }
+}
+
 // Source/provider for OSD control (user-facing: "Source")
 enum OSDControlSource: String, CaseIterable, Identifiable, Defaults.Serializable {
     case builtin
@@ -421,6 +441,7 @@ extension Defaults.Keys {
     static let enableOpeningAnimation = Key<Bool>("enableOpeningAnimation", default: true)
     static let animationSpeedMultiplier = Key<Double>("animationSpeedMultiplier", default: 1.0)
     static let enableHaptics = Key<Bool>("enableHaptics", default: true)
+    static let hapticStrength = Key<HapticStrength>("hapticStrength", default: .medium)
     static let openNotchOnHover = Key<Bool>("openNotchOnHover", default: true)
     static let extendHoverArea = Key<Bool>("extendHoverArea", default: false)
     static let notchHeightMode = Key<WindowHeightMode>(
