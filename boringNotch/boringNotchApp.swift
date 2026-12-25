@@ -87,6 +87,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     func screenLockChanged(isLocked: Bool) {
+        if isLocked {
+            ([vm] + viewModels.values).forEach(NotchSlotController.shared.detach)
+        }
         for viewModel in [vm] + viewModels.values {
             viewModel.close(force: true)
             viewModel.isCameraExpanded = false
@@ -111,6 +114,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 NotchSpaceManager.shared.notchSpace.windows.remove(window)
             }
             windows.removeAll()
+            viewModels.values.forEach(NotchSlotController.shared.detach)
             viewModels.removeAll()
         } else if let window = window {
             window.close()
@@ -119,6 +123,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 NotificationCenter.default.removeObserver(obs)
                 windowScreenDidChangeObserver = nil
             }
+            NotchSlotController.shared.detach(vm)
             self.window = nil
         }
     }
@@ -202,6 +207,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         window.orderFrontRegardless()
         NotchSpaceManager.shared.notchSpace.windows.insert(window)
+        NotchSlotController.shared.attach(viewModel)
 
         // Observe when the window's screen changes so we can update drag detectors
         windowScreenDidChangeObserver = NotificationCenter.default.addObserver(
@@ -271,8 +277,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         ) { [weak self] _ in
             Task { @MainActor in
                 guard let self = self else { return }
-                self.cleanupWindows(shouldInvert: true)
-                self.adjustWindowPosition(changeAlpha: true)
+                NotchSlotController.shared.changeScreens {
+                    self.cleanupWindows(shouldInvert: true)
+                    self.adjustWindowPosition(changeAlpha: true)
+                }
                 self.setupDragDetectors()
             }
         }
@@ -348,6 +356,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        NotchActivities.start()
+
         if !Defaults[.showOnAllDisplays], !ScreenLock.shared.isLocked {
             let viewModel = self.vm
             let window = createBoringNotchWindow(
@@ -409,8 +419,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         if screensChanged {
             DispatchQueue.main.async { [weak self] in
-                self?.cleanupWindows()
-                self?.adjustWindowPosition()
+                NotchSlotController.shared.changeScreens {
+                    self?.cleanupWindows()
+                    self?.adjustWindowPosition()
+                }
                 self?.setupDragDetectors()
             }
         }
@@ -428,7 +440,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     window.close()
                     NotchSpaceManager.shared.notchSpace.windows.remove(window)
                     windows.removeValue(forKey: uuid)
-                    viewModels.removeValue(forKey: uuid)
+                    if let viewModel = viewModels.removeValue(forKey: uuid) {
+                        NotchSlotController.shared.detach(viewModel)
+                    }
                 }
             }
 

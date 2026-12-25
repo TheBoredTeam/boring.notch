@@ -33,6 +33,7 @@ struct MarqueeText: View {
     let frameWidth: CGFloat
     
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var animate = false
     @State private var textSize: CGSize = .zero
     @State private var offset: CGFloat = 0
@@ -60,6 +61,38 @@ struct MarqueeText: View {
     }
 
     var body: some View {
+        if reduceMotion {
+            stillText
+        } else {
+            scrollingText
+        }
+    }
+
+    private var stillText: some View {
+        GeometryReader { _ in
+            Text(text)
+                .font(font)
+                .foregroundColor(textColor)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .background(backgroundColor)
+                .frame(width: frameWidth, alignment: .leading)
+                .background {
+                    Text(text)
+                        .font(font)
+                        .fixedSize()
+                        .hidden()
+                        .modifier(MeasureSizeModifier())
+                }
+                .onPreferenceChange(SizePreferenceKey.self) { size in
+                    textSize = CGSize(width: size.width, height: NSFont.preferredFont(forTextStyle: nsFont).pointSize)
+                }
+        }
+        .environment(\.layoutDirection, needsScrolling ? textDirection : layoutDirection)
+        .frame(height: textSize.height * 1.3)
+    }
+
+    private var scrollingText: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 HStack(spacing: 20) {

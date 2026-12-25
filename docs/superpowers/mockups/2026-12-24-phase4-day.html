@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar"><head><meta charset="utf-8"><title>Sakina phase 4</title><style>
+:root{--n:#000;--t:#f5f5f7;--d:#9a9aa0;--g:#34c759;--a:#e8c36a;--c:#1c1c1e;--k:#2c2c2e;--gb:#16301e;--b:#64a8ff;--p:#c08cff;--o:#ff9f5a}
+body{margin:0;font-family:var(--font-sans),-apple-system,"SF Pro Text","SF Arabic",sans-serif;color:var(--foreground,#111)}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+.bar button{font:inherit;font-size:12px;border:1px solid var(--border,#ccc);background:transparent;color:inherit;border-radius:99px;padding:4px 13px;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--foreground,#111);color:var(--background,#fff)}
+h2{font-size:15px;margin:30px 0 4px}h3{font-size:12.5px;margin:14px 0 4px}
+.cap{font-size:12.5px;color:var(--muted-foreground,#666);margin:0 0 8px;max-width:640px;line-height:1.6}
+.pick{color:var(--success-foreground,#1a7f37);font-weight:600}
+.screen{max-width:660px;background:linear-gradient(#8d97a8,#a9b0bd);border-radius:10px;overflow:hidden;padding-bottom:16px}
+.screen.fix{height:104px;padding:0}
+.cn{margin:0 auto;background:var(--n);color:var(--t);border-radius:0 0 14px 14px;width:max-content;max-width:100%;overflow:hidden;font-size:12px}
+.w{display:grid;height:32px;align-items:center}
+.w>div{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+.w>div:last-child{justify-content:flex-end}
+.w small{color:var(--d);font-size:12px}
+.w.wide>div{padding:0 10px}
+.btn{background:var(--k);border-radius:99px;padding:3px 10px;font-size:11px}
+.btn.go{background:var(--g);color:#000;font-weight:600}
+.art{width:20px;height:20px;border-radius:4px;background:linear-gradient(135deg,#ff7a59,#8a4dff);flex:none}
+.eq{display:flex;gap:2px;align-items:center;height:14px}.eq i{width:2px;background:#c58bff;border-radius:2px}
+.eq.gold i{background:var(--a)}
+.num{font-variant-numeric:tabular-nums;color:var(--o);font-weight:600}
+.row{padding:4px 16px 10px;text-align:center}
+.taskrow{display:flex;align-items:center;gap:8px;text-align:start}
+.taskrow b{flex:1;font-size:13.5px}
+.hud{display:flex;align-items:center;gap:8px}.hud .tr{flex:1;height:5px;border-radius:9px;background:#3a3a3c}.hud .tr i{display:block;height:100%;width:60%;background:#fff;border-radius:9px}
+.wait{font-size:12px;margin:6px 0 0;color:var(--muted-foreground,#666);min-height:18px}
+.notch{background:var(--n);color:var(--t);border-radius:0 0 26px 26px;width:100%;max-width:640px;height:190px;box-sizing:border-box;padding:0 18px 12px;display:flex;flex-direction:column;overflow:hidden}
+.head{height:34px;display:flex;align-items:center;justify-content:space-between;flex:none}
+.tabs{display:flex;gap:2px}
+.tab{width:34px;height:24px;border-radius:99px;display:grid;place-items:center;color:var(--d)}
+.tab.on{background:var(--k);color:var(--t)}
+.main{display:flex;gap:12px;flex:1;min-height:0}
+.rail{display:flex;flex-direction:column;gap:3px;justify-content:center;flex:none}
+.rail span{width:32px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--d)}
+.rail span.on{background:var(--k);color:var(--a)}
+svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.page{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:600}
+.top small{font-weight:400;color:var(--d);font-size:11px}
+.nav{display:flex;gap:7px;align-items:center}.nav i{font-style:normal;color:var(--d);background:var(--k);width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:12px;line-height:1}
+.nav i.off{opacity:.35}
+.g2{display:grid;grid-template-columns:1.35fr 1fr;gap:6px}.g3{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:6px}
+.card{background:var(--c);border-radius:11px;padding:6px 11px;font-size:12px;min-width:0;line-height:1.45}
+.card small{color:var(--d);font-size:10.5px;display:block}
+.now{background:var(--gb);box-shadow:inset 0 0 0 1px #2f7d46}
+.now small{color:var(--g)}
+.gold{color:var(--a);font-weight:600}
+.track{height:4px;border-radius:9px;background:#3a3a3c;overflow:hidden;margin-top:5px}.track i{display:block;height:100%;background:var(--g)}
+.hd{display:flex;gap:6px;margin-top:4px}.hd span{width:17px;height:17px;border-radius:50%;border:1.6px solid var(--h);box-sizing:border-box;display:grid;place-items:center;font-size:10px;color:#000}.hd .y{background:var(--h)}
+.t{display:flex;align-items:center;gap:9px;border-radius:9px;padding:3px 10px;font-size:12.5px;height:21px}
+.t .tm{color:var(--d);font-size:11px;width:104px;flex:none}.t b{font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t.now .tm{color:var(--g)}.t.done b{color:var(--d)}
+.ck{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1.4px solid #6b6b70;font-size:9px;color:#000;box-sizing:border-box;flex:none}
+.ck.y{background:var(--g);border-color:var(--g)}
+.seg{display:inline-flex;background:var(--c);border-radius:99px;padding:2px;font-size:11.5px}.seg span{padding:3px 11px;border-radius:99px;color:var(--d)}.seg .on{background:var(--k);color:var(--t)}
+.ring{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ring b{background:#000;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;align-content:center;font-size:23px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.ring small{font-size:10px;color:var(--d);font-weight:400}
+.bars{display:flex;gap:7px;align-items:flex-end;height:36px;position:relative}
+.bars div{flex:1;text-align:center;font-size:9.5px;color:var(--d)}.bars i{display:block;background:#6b4a2f;border-radius:3px 3px 0 0;margin-bottom:1px}.bars .on i{background:var(--o)}
+.hb{display:grid;grid-template-columns:minmax(0,1fr) 158px 74px;align-items:center;gap:12px;font-size:12.5px;height:25px}
+.hb .nm{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap}.hb .dot{width:9px;height:9px;border-radius:50%;background:var(--h);flex:none}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;justify-items:center}.wk span{width:17px;height:17px;border-radius:5px;background:var(--k);box-sizing:border-box}.wk .y{background:var(--h)}.wk .td{outline:1.5px solid #777;outline-offset:1.5px}
+.wk em{font-style:normal;color:var(--d);font-size:10px}
+.st{color:var(--d);font-size:11px;text-align:end}
+.m30{display:grid;grid-template-columns:repeat(15,1fr);gap:5px}.m30 span{height:22px;border-radius:5px;background:var(--k)}.m30 .y{background:var(--h)}
+.stat{display:flex;gap:18px;font-size:11px;color:var(--d)}.stat b{color:var(--t);font-size:15px;display:block}
+.panel{width:330px;max-width:90%;margin:8px auto 0;background:#1f1f22;color:var(--t);border-radius:14px;padding:12px 14px;box-sizing:border-box;font-size:12.5px;box-shadow:0 8px 24px #0006}
+.fld{background:#000;border:1px solid #4a4a4e;border-radius:8px;padding:6px 10px;margin-bottom:8px}
+.fld:first-child{border-color:#4d8dff}
+.chips{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.chip{background:var(--k);border-radius:99px;padding:3px 10px;font-size:11.5px}.chip.on{background:#3a3320;color:var(--a)}
+.set{border:1px solid var(--border,#ccc);border-radius:var(--radius,10px);padding:4px 14px;max-width:480px;font-size:12.5px;background:var(--card,#fff);color:var(--card-foreground,#111)}
+.f{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border,#ddd)}.f:last-child{border:0}
+.pop{border:1px solid var(--border,#ccc);border-radius:6px;padding:2px 9px}
+.sw{width:28px;height:16px;border-radius:99px;background:var(--success,#34c759);position:relative}.sw:after{content:"";position:absolute;top:2px;inset-inline-end:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.sw.off{background:#8888}.sw.off:after{inset-inline-end:14px}
+.opt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:660px}.opt .notch{height:66px;border-radius:0 0 14px 14px;padding:0 10px}
+.opt .tab{width:26px}
+@media(max-width:560px){.opt{grid-template-columns:1fr}.screen .w.wide{transform-origin:top}}
+</style></head><body>
+<div class="bar"><button id="ar">عربي</button><button id="en">English</button></div>
+<div id="root"></div>
+<script>
+const P=d=>`<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const I={home:P('M4 11l8-7 8 7v9h-5v-6H9v6H4z'),shelf:P('M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5'),moon:P('M19 14.5A8 8 0 019.5 5a8 8 0 109.5 9.5z'),
+sun:P('M12 8a4 4 0 100 8 4 4 0 000-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400'),
+grid:P('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'),list:P('M4 7l2 2 3-3M4 16l2 2 3-3M13 8h7M13 17h7'),timer:P('M12 6a7 7 0 100 14 7 7 0 000-14zM12 10v3l2 2M10 3h4'),flame:P('M4 18V11M9.500 18V6M15 18v-9M20.500 18V4'),
+bolt:P('M13 3L5 14h6l-1 7 8-11h-6z'),vol:P('M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 010 6'),check:P('M5 12l5 5 9-10')};
+const T={
+ar:{dir:'rtl',s1:'1 · مين يظهر في النوتش المقفولة',s1c:'جرّب بنفسك: شغّل أي حاجات مع بعض وشوف مين يكسب، ومين يستنى ويرجع لوحده.',
+tg:{battery:'الشاحن',volume:'الصوت',adhan:'الأذان',task:'ميعاد مهمة',music:'أغنية أو راديو',timer:'تايمر',dhikr:'تذكير ذكر'},
+waits:'مستني دوره: ',skip:'اتلغى المرة دي: ',none:'مفيش حاجة مستنية.',
+s2:'2 · تنبيه بداية المهمة',s2a:'أ. ينزل سطر تحت الكاميرا',s2b:'ب. على الجناب بس',s2c:'ج. النوتش تتفتح كلها',rec:'اختيارك',
+s2ac:'الاسم كامل وزرارين، ومش بيغطي شغلك. بيفضل 30 ثانية.',s2bc:'أهدى، بس الاسم الطويل بيتقص.',s2cc:'أوضح حاجة، بس بتغطي 640 × 190 من الشاشة وإنت شغال.',
+s3:'3 · مكان الصفحات',s3a:'أ. تاب واحد بأربع صفحات',s3b:'ب. جوه الرئيسية',s3c:'ج. تاب لكل حاجة',
+s3c1:'زي تاب الصلاة بالظبط، وبيسيب مكان للراديو والأدوات.',s3c2:'من غير تاب جديد، بس بيزاحم الأغنية والتقويم.',s3c3:'أسرع وصول، بس المكان جنب الكاميرا بيخلص.',
+s4:'4 · اليوم',s4c:'كل يومك في مكان واحد. السهم يرجّعك للأيام اللي فاتت، وده هو السجل.',
+s5:'5 · السجل: يوم فات',s5c:'بيعرض اللي اتعلّم بس، من غير «فاتتك» ولا نسبة للصلوات.',
+s6:'6 · المهام',s6c:'المهمة اللي وقتها دلوقتي منوّرة أخضر. الـ ＋ بيفتح نافذة صغيرة للكتابة، لأن النوتش نفسها مش بتاخد الكيبورد.',
+s7:'7 · التركيز',s7c:'بومودورو وتايمر وساعة إيقاف، وهدف يومي وأسبوعك.',
+s8:'8 · العادات',s8c:'كل عادة بلونها وأسبوعها وسلسلتها. الضغط على الاسم يفتح آخر 30 يوم.',
+s9:'9 · الإعدادات ← اليوم',
+sNow:'كتابة التقرير',sNext:'مراجعة الكود',start:'ابدأ تركيز',ok:'تمام',stop:'إيقاف',tm:'١١:٠٠',tr:'١١:٠٠ – ١٢:٣٠',adh:'الظهر',adt:'١١:٥٥',plug:'متصل بالشاحن',pc:'٨٢٪',cd:'٢٤:١٠',
+date:'الخميس ٢٤ ديسمبر',hij:'١٥ رجب ١٤٤٨ هـ',clk:'١١:٢٠',nowL:'دلوقتي، باقي ساعة و١٠ دقائق',nextL:'بعدها ١:٣٠',nowLs:'الآن، باقي ١:١٠',nx:'الصلاة القادمة',nxv:'الظهر ١١:٥٥',nxc:'٠٠:٣٥:٠٠',
+hab:'العادات',foc:'التركيز',focv:'١:١٥ من ٢:٠٠',play:'يعمل الآن',song:'إذاعة القرآن',
+past:'الثلاثاء ٢٢ ديسمبر',phij:'١٣ رجب ١٤٤٨ هـ',back:'اليوم',wor:'العبادة',worv:'الفجر، الظهر، العصر، العشاء',worw:'سنة الفجر، الوتر، ٤ صفحات',tsk:'المهام',
+tl:[['١٠:٠٠ – ١٠:٤٥','اجتماع الفريق',1],['١١:٠٠ – ١٢:٣٠','كتابة التقرير',2],['١:٣٠ – ٢:٣٠','مراجعة الكود',0],['٥:٣٠ – ٦:٣٠','رياضة',0]],
+modes:['بومودورو','تايمر','ساعة إيقاف'],ses:'تركيز (٢ من ٤)',pause:'إيقاف مؤقت',end:'إنهاء',goal:'هدف اليوم',forT:'لمهمة: كتابة التقرير',dd:['ج','س','ح','ن','ث','ر','خ'],
+hbs:[['قراءة','١٢ يومًا'],['رياضة','٣ أيام'],['ماء','٢٥ يومًا'],['نوم بدري','يوم']],cur:['١٢','السلسلة الحالية'],best:['١٩','أطول سلسلة'],in30:['٢٤','يومًا من آخر ٣٠'],
+add:'مهمة جديدة',ttl:'كتابة التقرير|',day:'اليوم',from:'من ١١:٠٠',durs:['٣٠ د','ساعة','ساعة ونصف'],save:'إضافة',
+set:[['تنبيه بداية المهمة','on'],['صوت مع تنبيه المهمة','off'],['مدة التركيز والراحة','٢٥ و٥ دقائق'],['راحة طويلة بعد ٤ جلسات','١٥ دقيقة'],['صوت عند انتهاء الوقت','on'],['هدف التركيز اليومي','ساعتان'],['العادات','٤ عادات ＋']]},
+en:{dir:'ltr',s1:'1 · Who shows in the closed notch',s1c:'Try it: turn on any mix and see who wins, who waits, and who comes back by itself.',
+tg:{battery:'Charger',volume:'Volume',adhan:'Adhan',task:'Task start',music:'Song or radio',timer:'Timer',dhikr:'Dhikr reminder'},
+waits:'Waiting: ',skip:'Skipped this time: ',none:'Nothing is waiting.',
+s2:'2 · Task start alert',s2a:'A. A line drops below the camera',s2b:'B. Beside the camera only',s2c:'C. The whole notch opens',rec:'chosen',
+s2ac:'Full name and two buttons, without covering your work. Stays 30 seconds.',s2bc:'Quieter, but long names are cut.',s2cc:'The clearest, but covers 640 × 190 of the screen while you work.',
+s3:'3 · Where the pages live',s3a:'A. One tab with four pages',s3b:'B. Inside Home',s3c:'C. A tab for each',
+s3c1:'Works like the Prayer tab and leaves room for radio and tools.',s3c2:'No new tab, but competes with the song and calendar.',s3c3:'Fastest to reach, but runs out of room beside the camera.',
+s4:'4 · Today',s4c:'The whole day in one place. The arrow goes back through past days: that is the history.',
+s5:'5 · History: a past day',s5c:'Shows only what was marked. No “missed”, and no percentage for prayers.',
+s6:'6 · Tasks',s6c:'The task whose time is now glows green. ＋ opens a small window for typing, because the notch itself never takes the keyboard.',
+s7:'7 · Focus',s7c:'Pomodoro, timer and stopwatch, with a daily goal and your week.',
+s8:'8 · Habits',s8c:'Each habit has its color, week and streak. Click a name for the last 30 days.',
+s9:'9 · Settings → Today',
+sNow:'Write the report',sNext:'Code review',start:'Start focus',ok:'OK',stop:'Stop',tm:'11:00',tr:'11:00 – 12:30',adh:'Dhuhr',adt:'11:55',plug:'Plugged In',pc:'82%',cd:'24:10',
+date:'Thursday 24 December',hij:'15 Rajab 1448 AH',clk:'11:20',nowLs:'Now · 1:10 left',nextL:'Next at 1:30',nx:'Next prayer',nxv:'Dhuhr 11:55',nxc:'00:35:00',
+hab:'Habits',foc:'Focus',focv:'1:15 of 2:00',play:'Now playing',song:'Quran radio',
+past:'Tuesday 22 December',phij:'13 Rajab 1448 AH',back:'Today',wor:'Worship',worv:'Fajr, Dhuhr, Asr, Isha',worw:'Fajr sunnah, Witr, 4 pages',tsk:'Tasks',
+tl:[['10:00 – 10:45','Team meeting',1],['11:00 – 12:30','Write the report',2],['1:30 – 2:30','Code review',0],['5:30 – 6:30','Workout',0]],
+modes:['Pomodoro','Timer','Stopwatch'],ses:'Focus 2 of 4',pause:'Pause',end:'End',goal:'Daily goal',forT:'For: Write the report',dd:['F','S','S','M','T','W','T'],
+hbs:[['Reading','12 days'],['Exercise','3 days'],['Water','25 days'],['Early sleep','1 day']],cur:['12','Current streak'],best:['19','Longest streak'],in30:['24','of the last 30 days'],
+add:'New task',ttl:'Write the report|',day:'Today',from:'From 11:00',durs:['30 min','1 hour','1½ hours'],save:'Add',
+set:[['Task start alert','on'],['Sound with the task alert','off'],['Focus and break','25 and 5 min'],['Long break after 4 sessions','15 min'],['Sound when time is up','on'],['Daily focus goal','2 hours'],['Habits','4 habits ＋']]}};
+const H=['var(--b)','var(--o)','var(--g)','var(--p)'];
+const W=[[1,1,1,1,1,1,1],[0,1,0,0,1,1,1],[1,1,1,1,1,1,1],[1,0,1,1,0,1,0]];
+const D30='011110011101110110111111111111'.split('');
+let L=location.hash=='#en'?'en':'ar',S={music:1,timer:1,task:1};
+const eq=(g)=>`<span class="eq ${g?'gold':''}">${[6,12,8,14,5].map(h=>`<i style="height:${h}px"></i>`).join('')}</span>`;
+const wings=(w,a,b,wide)=>`<div class="w ${wide?'wide':''}" style="grid-template-columns:${w}px 185px ${w}px"><div>${a}</div><div></div><div>${b}</div></div>`;
+const taskW=t=>wings(130,`<span style="color:var(--g);display:flex">${I.list}</span><b>${t.tm}</b>`,`<span class="btn">${t.ok}</span>`,1);
+const taskR=t=>`<div class="row taskrow"><b>${t.sNow}</b><small style="color:var(--d)">${t.tr}</small><span class="btn go">${t.start}</span></div>`;
+function closed(t){
+ let w='',r='',wait=[],skip=[];const on=k=>S[k];
+ const order=['battery','adhan','task','music','timer'];const win=order.find(on);
+ const pair=win=='music'&&on('timer');
+ order.forEach(k=>{if(on(k)&&k!=win&&!(pair&&k=='timer'))(wait).push(k)});
+ if(win=='battery')w=wings(200,t.plug,`<span>${t.pc}</span><span style="color:var(--g);display:flex">${I.bolt}</span>`,1);
+ if(win=='adhan')w=wings(130,`<span style="color:var(--a);display:flex">${I.moon}</span><b>${t.adh}</b><small>${t.adt}</small>`,`${eq(1)}<span style="flex:1"></span><span class="btn">${t.stop}</span>`,1);
+ if(win=='task')w=taskW(t);
+ if(win=='music')w=pair?wings(54,'<span style="width:8px"></span><span class="art"></span>',`<span class="num">${t.cd}</span><span style="width:4px"></span>`):wings(32,'<span></span><span class="art"></span>',eq()+'<span></span>');
+ if(win=='timer')w=wings(54,`<span style="width:8px"></span><span style="color:var(--o);display:flex">${I.timer}</span>`,`<span class="num">${t.cd}</span><span style="width:4px"></span>`);
+ if(!win)w=wings(0,'','');
+ if(on('volume')){r=`<div class="row hud">${I.vol}<span class="tr"><i></i></span></div>`;if(on('dhikr'))skip.push('dhikr')}
+ else if(win=='task'){r=taskR(t);if(on('dhikr'))skip.push('dhikr')}
+ else if(on('dhikr')){if(win=='battery'||win=='adhan')skip.push('dhikr');else r='<div class="row" lang="ar" dir="rtl" style="font-size:14px">اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ</div>'}
+ const n=a=>a.map(k=>t.tg[k]).join(L=='ar'?'، ':', ');
+ const msg=[wait.length?t.waits+n(wait):'',skip.length?t.skip+n(skip):''].filter(Boolean).join(' — ')||t.none;
+ return `<div class="screen fix"><div class="cn">${w}${r}</div></div><p class="wait">${msg}</p>`}
+const ck=y=>`<span class="ck ${y?'y':''}">${y?'✓':''}</span>`;
+const notch=(t,on,body)=>`<div class="notch"><div class="head"><div class="tabs">${['home','shelf','moon','sun'].map(k=>`<span class="tab ${k=='sun'?'on':''}">${I[k]}</span>`).join('')}</div></div><div class="main"><div class="rail">${['grid','list','timer','flame'].map((k,i)=>`<span class="${i==on?'on':''}">${I[k]}</span>`).join('')}</div><div class="page">${body}</div></div></div>`;
+const nav=(a,b,last)=>`<span class="nav"><i>${L=='ar'?'›':'‹'}</i>${a}<i class="${last?'off':''}">${L=='ar'?'‹':'›'}</i><small>${b}</small></span>`;
+const dots=(m)=>`<div class="hd">${m.map((y,i)=>`<span class="${y?'y':''}" style="--h:${H[i]}">${y?'✓':''}</span>`).join('')}</div>`;
+function draw(){const t=T[L];
+const today=`<div class="top">${nav(t.date,t.hij,1)}<span>${t.clk}</span></div>
+<div class="g2"><div class="card now"><small>${t.nowLs}</small><b>${t.sNow}</b><div class="track"><i style="width:22%"></i></div></div><div class="card"><small>${t.nx}</small><b>${t.nxv}</b><br><span class="gold" dir="ltr">${t.nxc}</span></div></div>
+<div class="g3"><div class="card"><small>${t.hab}</small>${dots([1,1,1,0])}</div><div class="card"><small>${t.foc}</small>${t.focv}<div class="track"><i style="width:62%;background:var(--o)"></i></div></div><div class="card" style="display:flex;gap:8px;align-items:center"><span class="art"></span><span><small>${t.play}</small>${t.song}</span></div></div>`;
+const past=`<div class="top">${nav(t.past,t.phij)}<span class="btn">${t.back}</span></div>
+<div class="g3" style="flex:1;max-height:106px"><div class="card"><small>${t.wor}</small>${t.worv}<br>${t.worw}</div><div class="card"><small>${t.tsk}</small>${[[1,0],[1,1],[0,2]].map(x=>`<div style="display:flex;gap:6px;align-items:center;margin-top:3px">${ck(x[0])}${t.tl[x[1]][1]}</div>`).join('')}</div><div class="card"><small>${t.foc}</small>${t.focv.replace('١:١٥','١:٥٠').replace('1:15','1:50')}<div class="track" style="margin-bottom:8px"><i style="width:92%;background:var(--o)"></i></div><small>${t.hab}</small>${dots([1,0,1,1])}</div></div>`;
+const tasks=`<div class="top">${nav(t.date,'')}<span class="btn" style="font-size:12px">＋ ${t.add}</span></div>${t.tl.map(x=>`<div class="t ${x[2]==2?'now':x[2]?'done':''}">${ck(x[2]==1)}<span class="tm">${x[0]}</span><b>${x[1]}</b>${x[2]==2?`<small style="color:var(--g);font-size:11px">${t.nowLs}</small>`:''}</div>`).join('')}`;
+const focus=`<div style="display:flex;gap:18px;align-items:center"><div class="ring" style="background:conic-gradient(var(--o) 347deg,#2c2c2e 0)"><b>${t.cd}<small>${t.ses}</small></b></div><div style="flex:1;display:flex;flex-direction:column;gap:9px"><div class="top"><span class="seg">${t.modes.map((m,i)=>`<span class="${i?'':'on'}">${m}</span>`).join('')}</span><span class="nav"><span class="btn">${t.pause}</span><span class="btn">${t.end}</span></span></div><div style="font-size:11px;color:var(--d)">${t.forT}</div><div style="display:flex;gap:16px;align-items:flex-end"><div style="flex:1;font-size:12px"><small style="color:var(--d)">${t.goal}</small><br>${t.focv}<div class="track"><i style="width:62%;background:var(--o)"></i></div></div><div class="bars" style="width:150px">${[8,22,15,20,17,23,14].map((h,i)=>`<div class="${i==6?'on':''}"><i style="height:${h}px"></i>${t.dd[i]}</div>`).join('')}</div></div></div></div>`;
+const wk=(w,c)=>`<span class="wk" style="--h:${c}">${w.map((y,i)=>`<span class="${y?'y':''} ${i==6?'td':''}"></span>`).join('')}</span>`;
+const habits=`<div class="hb" style="height:14px"><span class="top">${t.hab}</span><span class="wk">${t.dd.map(d=>`<em>${d}</em>`).join('')}</span><span></span></div>${t.hbs.map((h,i)=>`<div class="hb"><span class="nm"><span class="dot" style="--h:${H[i]}"></span>${h[0]}</span>${wk(W[i],H[i])}<span class="st">${h[1]}</span></div>`).join('')}`;
+const detail=`<div class="top"><span class="nav"><i>${L=='ar'?'›':'‹'}</i><span class="dot" style="width:9px;height:9px;border-radius:50%;background:${H[0]}"></span>${t.hbs[0][0]}</span></div><div class="stat">${[t.cur,t.best,t.in30].map(x=>`<span><b>${x[0]}</b>${x[1]}</span>`).join('')}</div><div class="m30" style="--h:${H[0]}">${D30.map(y=>`<span class="${+y?'y':''}"></span>`).join('')}</div>`;
+const mini=(ks,body)=>`<div class="notch"><div class="head"><div class="tabs">${ks.map(k=>`<span class="tab ${k[1]?'on':''}">${I[k[0]]}</span>`).join('')}</div></div>${body||''}</div>`;
+root.innerHTML=`<div lang="${L}" dir="${t.dir}">
+<h2 style="margin-top:12px">${t.s1}</h2><p class="cap">${t.s1c}</p><div class="bar">${Object.keys(t.tg).map(k=>`<button data-k="${k}" aria-pressed="${!!S[k]}">${t.tg[k]}</button>`).join('')}</div><div id="sim">${closed(t)}</div>
+<h2>${t.s2}</h2><h3>${t.s2a} <span class="pick">(${t.rec})</span></h3><p class="cap">${t.s2ac}</p><div class="screen"><div class="cn">${taskW(t)}${taskR(t)}</div></div>
+<h3>${t.s2b}</h3><p class="cap">${t.s2bc}</p><div class="screen"><div class="cn">${wings(130,`<span style="color:var(--g);display:flex">${I.list}</span><b style="overflow:hidden;text-overflow:ellipsis">${t.sNow}</b>`,`<small>${t.tm}</small><span class="btn">${t.ok}</span>`,1)}</div></div>
+<h3>${t.s2c}</h3><p class="cap">${t.s2cc}</p><div class="screen"><div style="max-width:640px;margin:auto">${notch(t,1,tasks)}</div></div>
+<h2>${t.s3}</h2><div class="opt"><div><h3>${t.s3a} <span class="pick">(${t.rec})</span></h3>${mini([['home'],['shelf'],['moon'],['sun',1]])}<p class="cap">${t.s3c1}</p></div><div><h3>${t.s3b}</h3>${mini([['home',1],['shelf'],['moon']])}<p class="cap">${t.s3c2}</p></div><div><h3>${t.s3c}</h3>${mini([['home'],['shelf'],['moon'],['grid',1],['list'],['timer'],['flame']])}<p class="cap">${t.s3c3}</p></div></div>
+<h2>${t.s4}</h2><p class="cap">${t.s4c}</p>${notch(t,0,today)}
+<h2>${t.s5}</h2><p class="cap">${t.s5c}</p>${notch(t,0,past)}
+<h2>${t.s6}</h2><p class="cap">${t.s6c}</p><div class="screen" style="max-width:640px">${notch(t,1,tasks)}<div class="panel"><div class="fld">${t.ttl}</div><div class="chips" style="margin-bottom:8px"><span class="chip">${t.day} ▾</span><span class="chip">${t.from} ▾</span></div><div class="chips">${t.durs.map((d,i)=>`<span class="chip ${i==2?'on':''}">${d}</span>`).join('')}<span style="flex:1"></span><span class="btn go">${t.save}</span></div></div></div>
+<h2>${t.s7}</h2><p class="cap">${t.s7c}</p>${notch(t,2,focus)}
+<h2>${t.s8}</h2><p class="cap">${t.s8c}</p>${notch(t,3,habits)}<div style="height:10px"></div>${notch(t,3,detail)}
+<h2>${t.s9}</h2><div class="set">${t.set.map(x=>`<div class="f"><span>${x[0]}</span>${x[1]=='on'?'<span class="sw"></span>':x[1]=='off'?'<span class="sw off"></span>':`<span class="pop">${x[1]}</span>`}</div>`).join('')}</div></div>`;
+root.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S[b.dataset.k]=!S[b.dataset.k];b.setAttribute('aria-pressed',!!S[b.dataset.k]);document.getElementById('sim').innerHTML=closed(T[L])});
+ar.setAttribute('aria-pressed',L=='ar');en.setAttribute('aria-pressed',L=='en')}
+const root=document.getElementById('root'),ar=document.getElementById('ar'),en=document.getElementById('en');
+ar.onclick=()=>{L='ar';draw()};en.onclick=()=>{L='en';draw()};draw();
+</script></body></html>

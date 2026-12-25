@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import Defaults
+import SakinaKit
 import SwiftUI
 
 enum SneakContentType {
@@ -18,7 +19,6 @@ enum SneakContentType {
     case mic
     case battery
     case download
-    case adhan
 }
 
 struct sneakPeek {
@@ -210,9 +210,6 @@ class BoringViewCoordinator: ObservableObject {
         status: Bool, type: SneakContentType, duration: TimeInterval = 1.5, value: CGFloat = 0,
         icon: String = ""
     ) {
-        if type == .music && isAdhanShowing {
-            return
-        }
         sneakPeekDuration = duration
         if type != .music {
             // close()
@@ -221,9 +218,7 @@ class BoringViewCoordinator: ObservableObject {
             }
         }
         Task { @MainActor in
-            withAnimation(.smooth) {
-                self.sneakPeek = .init(show: status, type: type, value: value, icon: icon)
-            }
+            self.show(.init(show: status, type: type, value: value, icon: icon), isAnimated: true)
         }
 
         if type == .mic {
@@ -232,48 +227,46 @@ class BoringViewCoordinator: ObservableObject {
     }
 
     private var sneakPeekDuration: TimeInterval = 1.5
-    private var sneakPeekTask: Task<Void, Never>?
 
-    // Helper function to manage sneakPeek timer using Swift Concurrency
-    private func scheduleSneakPeekHide(after duration: TimeInterval) {
-        sneakPeekTask?.cancel()
+    @Published var sneakPeek: sneakPeek = .init()
 
-        sneakPeekTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(duration))
-            guard let self = self, !Task.isCancelled else { return }
-            await MainActor.run {
-                withAnimation {
-                    self.sneakPeek = .init()
-                    self.sneakPeekDuration = 1.5
-                }
-            }
+    var sneakPeekValue: CGFloat {
+        get { sneakPeek.value }
+        set {
+            var peek = sneakPeek
+            peek.value = newValue
+            show(peek, isAnimated: false)
         }
     }
 
-    @Published var sneakPeek: sneakPeek = .init() {
-        didSet {
-            if isAdhanShowing && !sneakPeek.show {
-                sneakPeek = .init(show: true, type: .adhan)
-            }
-            if sneakPeek.show && sneakPeek.type != .adhan {
-                scheduleSneakPeekHide(after: sneakPeekDuration)
-            } else {
-                sneakPeekTask?.cancel()
-            }
-        }
+    func hideSneakPeek() {
+        sneakPeek.show = false
+        NotchSlotController.shared.withdraw(.hud)
+        NotchSlotController.shared.withdraw(.songTitle)
     }
 
-    private(set) var isAdhanShowing = false
-
-    func setAdhanShowing(_ isShowing: Bool) {
-        guard isShowing != isAdhanShowing else { return }
-        isAdhanShowing = isShowing
-        withAnimation(.smooth) {
-            if isShowing {
-                sneakPeek = .init(show: true, type: .adhan)
-            } else if sneakPeek.type == .adhan {
-                sneakPeek = .init()
+    private func show(_ peek: sneakPeek, isAnimated: Bool) {
+        let slot = NotchSlotController.shared
+        let isTitle = peek.type == .music
+        let isWanted = peek.show && (!isTitle || Defaults[.sneakPeekStyles] == .standard)
+        if isWanted {
+            slot.withdraw(isTitle ? .hud : .songTitle)
+        }
+        if isAnimated {
+            withAnimation(NotchMotion.animation(.smooth)) {
+                sneakPeek = peek
             }
+        } else {
+            sneakPeek = peek
+        }
+        if !isWanted {
+            hideSneakPeek()
+        } else if isTitle {
+            slot.post(.songTitle(for: sneakPeekDuration))
+        } else {
+            slot.post(.hud(
+                inline: Defaults[.inlineHUD], showsInOpenNotch: Defaults[.showOpenNotchHUD], for: sneakPeekDuration
+            ))
         }
     }
 
@@ -283,11 +276,16 @@ class BoringViewCoordinator: ObservableObject {
         value: CGFloat = 0,
         browser: BrowserType = .chromium
     ) {
-        if status && type == .music && isAdhanShowing {
-            return
-        }
         Task { @MainActor in
-            withAnimation(.smooth) {
+            if type == .battery {
+                if status && Defaults[.showPowerStatusNotifications] {
+                    NotchSlotController.shared.post(.power())
+                } else {
+                    NotchSlotController.shared.withdraw(.power)
+                }
+                return
+            }
+            withAnimation(NotchMotion.animation(.smooth)) {
                 self.expandingView.show = status
                 self.expandingView.type = type
                 self.expandingView.value = value

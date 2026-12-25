@@ -1,5 +1,3 @@
-import Defaults
-import SakinaKit
 import SwiftUI
 
 struct DhikrReminderView: View {
@@ -15,55 +13,6 @@ struct DhikrReminderView: View {
         .environment(\.layoutDirection, .rightToLeft)
         .padding(.top, 4)
         .padding(.bottom, 10)
-    }
-}
-
-extension DhikrReminderView {
-    struct Row: ViewModifier {
-        private static let sharedSpaces = "Main"
-
-        @EnvironmentObject private var vm: BoringViewModel
-        @ObservedObject private var coordinator = BoringViewCoordinator.shared
-        @ObservedObject private var fullscreen = FullscreenMediaDetector.shared
-        @State private var dhikr: DhikrStep?
-
-        func body(content: Content) -> some View {
-            VStack(spacing: 0) {
-                content
-                if let dhikr, hasRoom {
-                    DhikrReminderView(phrase: dhikr.text)
-                        .transition(.opacity)
-                }
-            }
-            .onChange(of: DhikrReminder.shared.current) { _, current in
-                let shown = hasRoom ? current : nil
-                if let shown {
-                    DhikrReminder.shared.didShow(shown)
-                }
-                withAnimation(.smooth) {
-                    dhikr = shown
-                }
-            }
-            .onChange(of: hasRoom) {
-                if !hasRoom {
-                    dhikr = nil
-                }
-            }
-        }
-
-        private var hasRoom: Bool {
-            vm.notchState == .closed && !vm.hideOnClosed && !coordinator.sneakPeek.show
-                && !showsBatteryNotice && !isFullscreen
-        }
-
-        private var showsBatteryNotice: Bool {
-            coordinator.expandingView.show && coordinator.expandingView.type == .battery
-                && Defaults[.showPowerStatusNotifications]
-        }
-
-        private var isFullscreen: Bool {
-            fullscreen.fullscreenScreens.contains { $0 == vm.screenUUID || $0 == Self.sharedSpaces }
-        }
     }
 }
 

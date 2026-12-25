@@ -15,6 +15,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     private var session = AdhanSoundSession()
     private var testedRecording: AdhanRecording?
 
+    @ObservationIgnored private(set) var currentAlert: PrayerAlert?
     @ObservationIgnored private var planner: PrayerAlertPlanner?
     @ObservationIgnored private var timer: DispatchSourceTimer?
     @ObservationIgnored private var player: AVAudioPlayer?
@@ -40,10 +41,6 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
                 self?.applyVolume()
             }
         }
-    }
-
-    var currentAlert: PrayerAlert? {
-        queue.current
     }
 
     var isTestingSound: Bool {
@@ -94,8 +91,15 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         }
     }
 
-    func alertShown(_ alert: PrayerAlert) {
-        queue.show(alert, at: .now)
+    func alertShown() {
+        guard let currentAlert, !currentAlert.isAdhan else { return }
+        queue.show(currentAlert, at: .now)
+        updateNotch()
+    }
+
+    func alertExpired() {
+        guard let currentAlert, !currentAlert.isAdhan else { return }
+        dismiss(currentAlert)
     }
 
     func startSoundTest(_ recording: AdhanRecording) {
@@ -218,10 +222,13 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     }
 
     private func updateNotch() {
-        if queue.current != nil {
-            DhikrReminder.shared.hide()
+        guard queue.current != currentAlert else { return }
+        currentAlert = queue.current
+        if let currentAlert {
+            NotchSlotController.shared.post(.prayerAlert(isAdhan: currentAlert.isAdhan))
+        } else {
+            NotchSlotController.shared.withdraw(.adhan)
         }
-        BoringViewCoordinator.shared.setAdhanShowing(queue.current != nil)
     }
 
     private func beginAdhan(_ event: PrayerEvent) {
@@ -330,5 +337,11 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         Task { @MainActor in
             self.playerDidStop(id)
         }
+    }
+}
+
+private extension PrayerAlert {
+    var isAdhan: Bool {
+        if case .adhan = self { true } else { false }
     }
 }

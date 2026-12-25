@@ -1,26 +1,22 @@
 import AppKit
 import Combine
 import Defaults
-import Observation
 import SakinaKit
 
 @MainActor
-@Observable
 final class DhikrReminder {
     static let shared = DhikrReminder()
 
     private(set) var current: DhikrStep?
 
-    private static let displayTime: Duration = .seconds(8)
     private static let adhanHeadStart: TimeInterval = 1
 
-    @ObservationIgnored private var schedule = ReminderSchedule()
-    @ObservationIgnored private var slot: Date?
-    @ObservationIgnored private var timer: DispatchSourceTimer?
-    @ObservationIgnored private var hideTask: Task<Void, Never>?
-    @ObservationIgnored private var lastShown: DhikrStep?
-    @ObservationIgnored private var isAsleep = false
-    @ObservationIgnored private var scheduleObserver: AnyCancellable?
+    private var schedule = ReminderSchedule()
+    private var slot: Date?
+    private var timer: DispatchSourceTimer?
+    private var lastShown: DhikrStep?
+    private var isAsleep = false
+    private var scheduleObserver: AnyCancellable?
 
     private init() {}
 
@@ -45,13 +41,16 @@ final class DhikrReminder {
         #endif
     }
 
-    func didShow(_ phrase: DhikrStep) {
-        lastShown = phrase
+    func didShow() {
+        lastShown = current
+    }
+
+    func didEnd() {
+        current = nil
     }
 
     func hide() {
-        hideTask?.cancel()
-        hideTask = nil
+        NotchSlotController.shared.withdraw(.dhikr)
         current = nil
     }
 
@@ -63,9 +62,6 @@ final class DhikrReminder {
         observe(.NSSystemTimeZoneDidChange, in: .default) {
             TimeZone.ReferenceType.resetSystemTimeZone()
             $0.arm()
-        }
-        ScreenLock.shared.onChange { [weak self] isLocked in
-            if isLocked { self?.hide() }
         }
     }
 
@@ -127,15 +123,8 @@ final class DhikrReminder {
     }
 
     private func show() {
-        guard !ScreenLock.shared.isLocked, AdhanController.shared.currentAlert == nil,
-              let phrase = AdhkarLibrary.reminderPhrases.filter({ $0 != lastShown }).randomElement()
-        else { return }
+        guard let phrase = AdhkarLibrary.reminderPhrases.filter({ $0 != lastShown }).randomElement() else { return }
         current = phrase
-        hideTask?.cancel()
-        hideTask = Task { [weak self] in
-            try? await Task.sleep(for: Self.displayTime)
-            guard !Task.isCancelled else { return }
-            self?.hide()
-        }
+        NotchSlotController.shared.post(.dhikr())
     }
 }

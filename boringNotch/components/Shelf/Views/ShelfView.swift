@@ -71,7 +71,7 @@ struct ShelfView: View {
                     .padding()
             }
             .transaction { transaction in
-                transaction.animation = vm.animation
+                transaction.animation = vm.animation.flatMap { NotchMotion.animation($0) }
             }
             .contentShape(Rectangle())
             .onTapGesture { selection.clear() }
@@ -92,12 +92,14 @@ struct ShelfView: View {
                         .font(.system(.title3, design: .rounded))
                         .fontWeight(.medium)
                 }
+                .transition(NotchMotion.transition(.opacity))
             } else {
                 ScrollView(.horizontal) {
                     HStack(spacing: spacing) {
                         ForEach(tvm.items) { item in
                             ShelfItemView(item: item)
                                 .environmentObject(quickLookService)
+                                .transition(NotchMotion.transition(.opacity))
                         }
                     }
                 }
@@ -106,6 +108,7 @@ struct ShelfView: View {
                 .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
                     handleDrop(providers: providers)
                 }
+                .transition(NotchMotion.transition(.opacity))
             }
         }
         .onAppear {

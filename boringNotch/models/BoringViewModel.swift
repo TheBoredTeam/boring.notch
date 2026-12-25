@@ -58,6 +58,9 @@ class BoringViewModel: NSObject, ObservableObject {
         self.screenUUID = screenUUID
         notchSize = getClosedNotchSize(screenUUID: screenUUID)
         closedNotchSize = notchSize
+        if let screenUUID {
+            hideOnClosed = Defaults[.hideNotchOption] != .never && detector.fullscreenStatus[screenUUID] ?? false
+        }
 
         Publishers.CombineLatest3($dropZoneTargeting, $dragDetectorTargeting, $generalDropTargeting)
             .map { shelf, drag, general in
@@ -95,8 +98,10 @@ class BoringViewModel: NSObject, ObservableObject {
             .removeDuplicates()
             .receive(on: RunLoop.main)
             .sink { [weak self] shouldHide in
-                withAnimation(.smooth) {
-                    self?.hideOnClosed = shouldHide
+                MainActor.assumeIsolated {
+                    withAnimation(NotchMotion.animation(.smooth)) {
+                        self?.hideOnClosed = shouldHide
+                    }
                 }
             }
             .store(in: &cancellables)
@@ -202,11 +207,14 @@ class BoringViewModel: NSObject, ObservableObject {
         if SharingStateManager.shared.preventNotchClose, !force {
             return
         }
+        let wasOpen = notchState == .open
         self.notchSize = getClosedNotchSize(screenUUID: self.screenUUID)
         self.closedNotchSize = self.notchSize
         self.notchState = .closed
         self.isBatteryPopoverActive = false
-        self.coordinator.sneakPeek.show = false
+        if wasOpen {
+            self.coordinator.hideSneakPeek()
+        }
         self.edgeAutoOpenActive = false
 
         // Set the current view to shelf if it contains files and the user enables openShelfByDefault
@@ -220,7 +228,7 @@ class BoringViewModel: NSObject, ObservableObject {
 
     func closeHello() {
         Task { @MainActor in
-            withAnimation(animationLibrary.animation) {
+            withAnimation(NotchMotion.animation(animationLibrary.animation)) {
                 coordinator.helloAnimationRunning = false
                 close()
             }

@@ -1,43 +1,17 @@
 import SakinaKit
 import SwiftUI
 
-struct AdhanSneakView: View {
-    @EnvironmentObject private var vm: BoringViewModel
+struct AdhanAlertControls: View {
     let alert: PrayerAlert
 
     var body: some View {
         HStack(spacing: 0) {
-            AdhanAlertLabel(alert: alert)
-                .frame(width: Self.wing(for: alert), alignment: .leading)
-            Color.black
-                .frame(width: Self.gap(on: vm))
-            HStack(spacing: 0) {
-                if case .adhan = alert {
-                    AdhanLevelMeter()
-                }
-                Spacer(minLength: 0)
-                AdhanDismissButton(alert: alert)
+            if case .adhan = alert {
+                AdhanLevelMeter()
             }
-            .frame(width: Self.wing(for: alert))
+            Spacer(minLength: 0)
+            AdhanDismissButton(alert: alert)
         }
-        .frame(height: vm.closedNotchSize.height)
-        .expiresWithoutSound(alert)
-    }
-
-    static func width(for alert: PrayerAlert, on vm: BoringViewModel) -> CGFloat {
-        2 * wing(for: alert) + gap(on: vm)
-    }
-
-    private static func wing(for alert: PrayerAlert) -> CGFloat {
-        switch alert {
-        case .adhan, .silent: 130
-        case .lateNotice: 150
-        }
-    }
-
-    private static func gap(on vm: BoringViewModel) -> CGFloat {
-        let screen = vm.screenUUID.flatMap { NSScreen.screen(withUUID: $0) } ?? .main
-        return screen?.safeAreaInsets.top ?? 0 > 0 ? vm.closedNotchSize.width : 40
     }
 }
 
@@ -49,11 +23,10 @@ struct AdhanHeaderView: View {
             AdhanAlertLabel(alert: alert)
             AdhanDismissButton(alert: alert)
         }
-        .expiresWithoutSound(alert)
     }
 }
 
-private struct AdhanAlertLabel: View {
+struct AdhanAlertLabel: View {
     let alert: PrayerAlert
 
     var body: some View {
@@ -130,18 +103,5 @@ private struct AdhanLevelMeter: View {
             .animation(.linear(duration: 0.12), value: level)
         }
         .accessibilityHidden(true)
-    }
-}
-
-private extension View {
-    func expiresWithoutSound(_ alert: PrayerAlert) -> some View {
-        task(id: alert) {
-            if case .adhan = alert { return }
-            AdhanController.shared.alertShown(alert)
-            do {
-                try await Task.sleep(for: AdhanController.noticeDuration, clock: .suspending)
-                AdhanController.shared.dismiss(alert)
-            } catch {}
-        }
     }
 }
