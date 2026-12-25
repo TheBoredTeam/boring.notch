@@ -1179,6 +1179,13 @@ struct Appearance: View {
                 Defaults.Toggle(key: .settingsIconInNotch) {
                     Text("Show settings icon in notch")
                 }
+                Defaults.Toggle(key: .useLiquidGlass) {
+                    Text("Use Liquid Glass design")
+                }
+                Defaults.Toggle(key: .ambientUI) {
+                    Text("Ambient UI (adapt glow to now playing)")
+                }
+                .disabled(!Defaults[.useLiquidGlass])
 
             } header: {
                 Text("General")
