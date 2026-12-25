@@ -85,6 +85,9 @@ extension EventModel {
     var isMeeting: Bool { !participants.isEmpty }
 
     func calendarAppURL() -> URL? {
+        // Events read straight from Google open in Google Calendar
+        if calendar.account == GoogleCalendarManager.account { return url }
+
         guard let id = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else {
             return nil
         }

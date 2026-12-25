@@ -60,8 +60,11 @@ struct CalendarSettings: View {
                 Text("Events")
             }
 
+            GoogleAccountSection()
+            CalendarAccountPicker()
+
             Section(header: Text("Calendars")) {
-                if calendarManager.calendarAuthorizationStatus != .fullAccess {
+                if calendarManager.calendarAuthorizationStatus != .fullAccess && calendarManager.shownEventCalendars.isEmpty {
                     PermissionDeniedNotice(
                         message: "Calendar access is denied. Please enable it in System Settings.",
                         buttonTitle: "Open Calendar Settings",
@@ -69,7 +72,7 @@ struct CalendarSettings: View {
                     )
                 } else {
                     CalendarList(
-                        calendars: calendarManager.eventCalendars,
+                        calendars: calendarManager.shownEventCalendars,
                         calendarManager: calendarManager,
                         isEnabled: showCalendar
                     )
@@ -98,6 +101,7 @@ struct CalendarSettings: View {
             Task {
                 await calendarManager.checkCalendarAuthorization()
                 await calendarManager.checkReminderAuthorization()
+                if GoogleCalendarManager.shared.email != nil { await calendarManager.retryGoogle() }
             }
         }
     }

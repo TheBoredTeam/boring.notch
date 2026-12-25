@@ -453,6 +453,84 @@ extension XPCHelperClient {
     }
 }
 
+extension XPCHelperClient {
+    // MARK: - External Display Brightness
+
+    nonisolated func externalDisplayBrightness(displayID: CGDirectDisplayID) async -> Float? {
+        do {
+            let service = await MainActor.run {
+                ensureRemoteService()
+            }
+            let result: NSNumber? = try await service.withContinuation { service, continuation in
+                service.externalDisplayBrightness(displayID) { value in
+                    continuation.resume(returning: value)
+                }
+            }
+            return result?.floatValue
+        } catch {
+            await MainActor.run { self.lastError = .transport(underlying: error) }
+            return nil
+        }
+    }
+
+    nonisolated func setExternalDisplayBrightness(_ value: Float, displayID: CGDirectDisplayID) async -> Bool {
+        do {
+            let service = await MainActor.run {
+                ensureRemoteService()
+            }
+            return try await service.withContinuation { service, continuation in
+                service.setExternalDisplayBrightness(value, displayID: displayID) { success in
+                    continuation.resume(returning: success)
+                }
+            }
+        } catch {
+            await MainActor.run { self.lastError = .transport(underlying: error) }
+            return false
+        }
+    }
+
+    // MARK: - Windows of other apps
+
+    /// Nil when Accessibility access is missing or the helper can't be reached.
+    nonisolated func appWindows(pids: [pid_t]) async -> [HelperWindow]? {
+        await decoded([HelperWindow].self) { service, reply in
+            service.appWindows(pids.map { NSNumber(value: $0) }, with: reply)
+        }
+    }
+
+    nonisolated func dockItem(at point: CGPoint) async -> HelperAppIcon? {
+        await decoded(HelperAppIcon.self) { $0.dockItem(atX: point.x, y: point.y, with: $1) }
+    }
+
+    nonisolated func spotifyPlaylists() async -> [HelperPlaylist]? {
+        await decoded([HelperPlaylist].self) { $0.spotifyPlaylists(with: $1) }
+    }
+
+    nonisolated func appSwitcherSelection() async -> HelperAppIcon? {
+        await decoded(HelperAppIcon.self) { $0.appSwitcherSelection(with: $1) }
+    }
+
+    @discardableResult
+    nonisolated func performWindowAction(_ action: String, windowID: CGWindowID, pid: pid_t) async -> Bool {
+        let service = await MainActor.run { ensureRemoteService() }
+        let result: Bool? = try? await service.withContinuation { service, continuation in
+            service.performWindowAction(action, windowID: windowID, pid: pid) { continuation.resume(returning: $0) }
+        }
+        return result ?? false
+    }
+
+    private nonisolated func decoded<T: Decodable>(
+        _ type: T.Type, _ request: @escaping (BoringNotchXPCHelperProtocol, @escaping (Data?) -> Void) -> Void
+    ) async -> T? {
+        let service = await MainActor.run { ensureRemoteService() }
+        let data: Data?? = try? await service.withContinuation { service, continuation in
+            request(service) { continuation.resume(returning: $0) }
+        }
+        guard let data, let data else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
+    }
+}
+
 extension Notification.Name {
     static let systemNotificationDidAppear = Notification.Name("systemNotificationDidAppear")
 }

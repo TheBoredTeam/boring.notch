@@ -50,3 +50,40 @@ func HelpText(_ text: LocalizedStringKey) -> some View {
         .font(.caption)
         .foregroundStyle(.secondary)
 }
+
+/// One line that says plainly whether something is connected.
+struct ConnectionRow<Actions: View>: View {
+    enum State {
+        case on, off, busy, warning
+    }
+
+    let state: State
+    let title: String
+    let detail: String
+    @ViewBuilder let actions: Actions
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Group {
+                switch state {
+                case .on: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                case .off: Image(systemName: "circle.dashed").foregroundStyle(.secondary)
+                case .busy: ProgressView().controlSize(.small)
+                case .warning: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                }
+            }
+            .font(.title3)
+            .frame(width: 22)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            actions
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

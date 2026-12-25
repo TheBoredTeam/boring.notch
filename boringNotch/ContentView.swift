@@ -346,6 +346,11 @@ struct ContentView: View {
                     .onChange(of: liveActivities.count) { _, count in
                         if activityIndex >= count { activityIndex = max(count - 1, 0) }
                     }
+                    .onChange(of: coordinator.currentView) {
+                        if vm.notchState == .open {
+                            withAnimation(Motion.tab) { vm.notchSize = vm.openSize }
+                        }
+                    }
                     .onChange(of: vm.isPopoverActive) { _, _ in
                         scheduleCloseIfNotHovering(overNotch: vm)
                     }
@@ -544,32 +549,43 @@ struct ContentView: View {
                             isHoveringMusicArea = false
                         }
                     } else {
-                        switch coordinator.currentView {
-                        case .home:
-                            NotchHomeView(
-                                albumArtNamespace: albumArtNamespace,
-                                horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
-                                isHoveringMusicArea: $isHoveringMusicArea
-                            )
-                        case .shelf:
-                            ShelfView(
-                                dropInteraction: vm.dropInteraction,
-                                animation: vm.animation
-                            )
+                        ZStack {
+                            currentPage
+                                .id(coordinator.currentView)
+                                .transition(TabSlide())
                         }
                     }
                 }
-                .transition(
-                    .scale(scale: 0.8, anchor: .top)
-                    .combined(with: .opacity)
-                    .animation(.smooth(duration: 0.35))
-                )
+                .transition(NotchReveal.transition)
                 .zIndex(1)
                 .allowsHitTesting(vm.notchState == .open)
                 .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
             }
         }
         .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], delegate: GeneralDropTargetDelegate(isTargeted: $dropInteraction.generalDropTargeting))
+    }
+
+    @ViewBuilder
+    private var currentPage: some View {
+        switch coordinator.currentView {
+        case .home:
+            NotchHomeView(
+                albumArtNamespace: albumArtNamespace,
+                horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
+                isHoveringMusicArea: $isHoveringMusicArea
+            )
+        case .shelf:
+            ShelfView(
+                dropInteraction: vm.dropInteraction,
+                animation: vm.animation
+            )
+        case .display:
+            DisplayBrightnessView()
+        case .awake:
+            AwakeView()
+        case .windows:
+            WindowsView()
+        }
     }
 
     private func nowPlayingFallbackNotice(_ notice: NowPlayingFallbackNotice) -> some View {
