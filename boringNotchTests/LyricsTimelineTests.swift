@@ -75,15 +75,48 @@ final class LyricsTimelineTests: XCTestCase {
         XCTAssertEqual(rows.map(\.start), [1, 3, 9])
     }
 
-    // MARK: - Long lines
+    // MARK: - Word fill
 
-    func testOnlyLinesWiderThanTheStripPan() throws {
-        XCTAssertNil(LyricsPan(textWidth: 200, stripWidth: 200, start: 0, end: 10))
+    private let spans: [ClosedRange<CGFloat>] = [0...20, 25...100]
 
-        let pan = try XCTUnwrap(LyricsPan(textWidth: 300, stripWidth: 200, start: 10, end: 20))
-        XCTAssertEqual(pan.offset(at: 1), 0)
-        XCTAssertEqual(pan.offset(at: 5.5), pan.distance / 2, accuracy: 0.001)
-        XCTAssertEqual(pan.offset(at: 10), pan.distance)
+    func testFillRunsFromStartToFinishWithoutGoingBack() {
+        let timing = LyricsWordTiming(text: "go tomorrow", gap: 10)
+        let edges = stride(from: 0, through: timing.duration, by: 0.05).map {
+            timing.fillEdge(at: $0, spans: spans)
+        }
+
+        XCTAssertEqual(edges.first, 0)
+        XCTAssertEqual(edges, edges.sorted())
+        XCTAssertEqual(timing.fillEdge(at: timing.duration, spans: spans), 100, accuracy: 0.001)
+        XCTAssertEqual(timing.fillEdge(at: timing.words[1].start, spans: spans), 25, accuracy: 0.001)
+    }
+
+    func testLineFinishesBeforeTheNextOne() {
+        XCTAssertEqual(LyricsWordTiming(text: "one two three four five six", gap: 1).duration, 0.7, accuracy: 0.001)
+        XCTAssertEqual(LyricsWordTiming(text: "one two three four five six", gap: 10).duration, 8 * 0.32 * 1.8, accuracy: 0.001)
+    }
+
+    func testWithoutAKnownEndTheNaturalLengthIsUsed() {
+        XCTAssertEqual(LyricsWordTiming(text: "la la la la", gap: nil).duration, 4 * 0.32, accuracy: 0.001)
+        XCTAssertEqual(LyricsWordTiming(text: "a", gap: nil).duration, 1)
+    }
+
+    func testLongerWordsTakeLonger() {
+        let words = LyricsWordTiming(text: "go tomorrow", gap: nil).words
+
+        XCTAssertGreaterThan(words[1].end - words[1].start, words[0].end - words[0].start)
+        XCTAssertEqual(LyricsWordTiming.syllableCount(of: "ışığında"), 4)
+        XCTAssertEqual(LyricsWordTiming.syllableCount(of: "ありがとう"), 5)
+    }
+
+    func testLongLineFollowsTheFillUntilItsEndShows() {
+        func offset(_ edge: CGFloat) -> CGFloat {
+            LyricsScroll.offset(edge: edge, textWidth: 300, stripWidth: 200, isStepped: false)
+        }
+
+        XCTAssertEqual(offset(100), 0)
+        XCTAssertEqual(offset(150), 40, accuracy: 0.001)
+        XCTAssertEqual(offset(300), 300 - (200 - LyricsScroll.trailingFade))
     }
 
     // MARK: - Search result choice

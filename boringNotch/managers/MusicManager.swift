@@ -652,11 +652,6 @@ final class MusicManager: ObservableObject {
             .sink { [weak self] _ in
                 Task { @MainActor in
                     guard let self, !self.isDestroyed else { return }
-                    // The live lyrics panel is tinted with the album color,
-                    // which may not have been computed for the current artwork.
-                    if Defaults[.showLiveLyrics] {
-                        self.calculateAverageColor()
-                    }
                     self.fetchLyricsIfAvailable(
                         bundleIdentifier: self.bundleIdentifier,
                         title: self.songTitle,
@@ -738,7 +733,7 @@ final class MusicManager: ObservableObject {
         averageColorTask?.cancel()
         withAnimation(.smooth) {
             self.albumArt = newAlbumArt
-            if Defaults[.coloredSpectrogram] || Defaults[.showLiveLyrics] {
+            if Defaults[.coloredSpectrogram] {
                 self.calculateAverageColor()
             }
         }

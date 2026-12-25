@@ -93,37 +93,116 @@ struct LyricsTimeline: Hashable {
     }
 }
 
-/// How a line that does not fit travels past the strip while it is sung.
-struct LyricsPan: Equatable {
-    /// Width of the faded right edge, which the end of a line has to clear.
-    static let trailingFade: CGFloat = 24
-    /// Used when the line has no known end.
-    private static let openEndedSpeed: CGFloat = 50
-    private static let openEndedHold: Double = 1.5
-
-    let distance: CGFloat
-    /// Seconds into the line at which the travel starts and ends.
-    let hold: Double
-    let finish: Double
-
-    /// Nil when the line fits.
-    init?(textWidth: CGFloat, stripWidth: CGFloat, start: Double, end: Double?) {
-        let distance = textWidth - (stripWidth - Self.trailingFade)
-        guard textWidth > stripWidth, distance > 0 else { return nil }
-        self.distance = distance
-
-        if let end, end > start {
-            // Arriving a little early leaves time to read the end.
-            hold = (end - start) * 0.2
-            finish = (end - start) * 0.9
-        } else {
-            hold = Self.openEndedHold
-            finish = Self.openEndedHold + Double(distance / Self.openEndedSpeed)
-        }
+/// LRC only times whole lines, so the time of each word is estimated from its length.
+struct LyricsWordTiming {
+    struct Word {
+        let range: Range<String.Index>
+        /// Seconds from the start of the line.
+        let start: Double
+        let end: Double
     }
 
-    func offset(at elapsed: Double) -> CGFloat {
-        guard finish > hold else { return distance }
-        return distance * CGFloat(min(max((elapsed - hold) / (finish - hold), 0), 1))
+    private static let secondsPerSyllable = 0.32
+    private static let minimumLength: Double = 1
+    /// Leaves a short rest before the next line.
+    private static let maximumShareOfGap = 0.92
+    /// The next line fades in ahead of its time, so this one has to be complete by then.
+    private static let handover = 0.3
+    /// Slow songs stretch a line, but a long gap is mostly silence.
+    private static let maximumStretch = 1.8
+    /// Breath after punctuation, in syllables.
+    private static let pauseWeight = 0.5
+    /// Latin (including Turkish), Cyrillic and Greek vowels, without diacritics.
+    private static let vowels = Set("aeiouyıæøœаеиоуыэюяαεηιουω")
+
+    let words: [Word]
+    /// How long the line takes to sing.
+    let duration: Double
+
+    /// `gap` is the time until the next line, nil when unknown.
+    init(text: String, gap: Double?) {
+        let ranges = text.split(whereSeparator: \.isWhitespace).map { $0.startIndex..<$0.endIndex }
+        var spans: [(range: Range<String.Index>, start: Double, end: Double)] = []
+        var total = 0.0
+        for (index, range) in ranges.enumerated() {
+            let word = text[range]
+            let weight = Double(Self.syllableCount(of: word))
+            spans.append((range, total, total + weight))
+            total += weight
+            if index < ranges.count - 1, let last = word.last, ",.?!;".contains(last) {
+                total += Self.pauseWeight
+            }
+        }
+
+        var length = max(total * Self.secondsPerSyllable, Self.minimumLength)
+        if let gap {
+            let available = max(min(gap * Self.maximumShareOfGap, gap - Self.handover), gap * 0.5, 0)
+            // Halfway between the usual pace and the room there is.
+            length = min(max((length + available) / 2, length), length * Self.maximumStretch, available)
+        }
+        duration = length
+
+        let unit = total > 0 ? length / total : 0
+        words = spans.map { Word(range: $0.range, start: $0.start * unit, end: $0.end * unit) }
+    }
+
+    /// Vowel groups, or the number of characters in scripts that have none.
+    static func syllableCount(of word: Substring) -> Int {
+        let folded = word.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+        var groups = 0
+        var isInGroup = false
+        for character in folded {
+            let isVowel = vowels.contains(character)
+            if isVowel && !isInGroup {
+                groups += 1
+            }
+            isInGroup = isVowel
+        }
+        return groups > 0 ? groups : max(word.filter { $0.isLetter || $0.isNumber }.count, 1)
+    }
+
+    /// Distance the fill has travelled, given where each word starts and ends on screen.
+    func fillEdge(at elapsed: Double, spans: [ClosedRange<CGFloat>]) -> CGFloat {
+        var time = 0.0
+        var edge: CGFloat = 0
+
+        func travel(to target: CGFloat, by end: Double) -> CGFloat {
+            let fraction = end > time ? min(max((elapsed - time) / (end - time), 0), 1) : 1
+            return edge + (target - edge) * CGFloat(fraction)
+        }
+
+        for (word, span) in zip(words, spans) {
+            if elapsed < word.start {
+                return travel(to: span.lowerBound, by: word.start)
+            }
+            (time, edge) = (word.start, span.lowerBound)
+            if elapsed < word.end {
+                return travel(to: span.upperBound, by: word.end)
+            }
+            (time, edge) = (word.end, span.upperBound)
+        }
+        return edge
+    }
+}
+
+/// Where a line wider than the strip sits, as a function of how far it has been filled.
+enum LyricsScroll {
+    /// Width of the faded right edge, which the end of a line has to clear.
+    static let trailingFade: CGFloat = 24
+    /// The line starts moving once the fill passes this share of the strip.
+    private static let anchor: CGFloat = 0.55
+
+    /// With `isStepped` the line moves a page at a time instead of following the fill.
+    static func offset(edge: CGFloat, textWidth: CGFloat, stripWidth: CGFloat, isStepped: Bool) -> CGFloat {
+        guard textWidth > stripWidth, stripWidth > trailingFade else { return 0 }
+        let maximum = textWidth - (stripWidth - trailingFade)
+        let target: CGFloat
+        if isStepped {
+            let page = (stripWidth - trailingFade) * 0.75
+            target = (edge / page).rounded(.down) * page
+        } else {
+            target = edge - stripWidth * anchor
+        }
+        return min(max(target, 0), maximum)
     }
 }
