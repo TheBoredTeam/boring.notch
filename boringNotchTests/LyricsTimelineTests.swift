@@ -19,8 +19,8 @@ final class LyricsTimelineTests: XCTestCase {
         let lines = timeline([(2, "a"), (4, "b"), (6, "c")])
 
         // A row takes over a little before its time.
-        XCTAssertNil(lines.activeIndex(at: 1.7))
-        XCTAssertEqual(lines.activeIndex(at: 1.75), 0)
+        XCTAssertNil(lines.activeIndex(at: 1.3))
+        XCTAssertEqual(lines.activeIndex(at: 1.4), 0)
         XCTAssertEqual(lines.activeIndex(at: 5), 1)
         XCTAssertEqual(lines.activeIndex(at: 100), 2)
     }
@@ -29,7 +29,7 @@ final class LyricsTimelineTests: XCTestCase {
         let lines = timeline([(1, "a"), (3, "b"), (3, "c"), (5, "d")])
 
         XCTAssertEqual(lines.activeIndex(at: 3), 2)
-        XCTAssertEqual(lines.nextChange(after: 3), 4.75)
+        XCTAssertEqual(lines.nextChange(after: 3), 4.4)
     }
 
     func testEmptyTimeline() {
@@ -43,9 +43,9 @@ final class LyricsTimelineTests: XCTestCase {
     func testNextChange() {
         let lines = timeline([(2, "a"), (4, "b")])
 
-        XCTAssertEqual(lines.nextChange(after: 0), 1.75)
-        XCTAssertEqual(lines.nextChange(after: 2), 3.75)
-        XCTAssertNil(lines.nextChange(after: 3.75))
+        XCTAssertEqual(lines.nextChange(after: 0), 1.4)
+        XCTAssertEqual(lines.nextChange(after: 2), 3.4)
+        XCTAssertNil(lines.nextChange(after: 3.4))
     }
 
     // MARK: - Interludes

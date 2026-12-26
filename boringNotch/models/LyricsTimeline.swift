@@ -89,9 +89,11 @@ struct LyricsTimeline: Hashable {
         var showsAt = -Double.infinity
         rows = entries.enumerated().map { index, entry in
             var lead = LyricsWordTiming.lineLead
-            // A line with real word times is not taken away before its last word.
+            // With real word times, the line before stays for as much of its last word as it can.
             if index > 0, let lastWordEnd = entries[index - 1].words.map(\.end).max() {
-                lead = LyricsWordTiming.lead(before: entry.start, after: lastWordEnd)
+                lead = LyricsWordTiming.lead(
+                    before: entry.start, after: lastWordEnd, lineStart: entries[index - 1].start
+                )
             }
             // Never earlier than the row before, which the search relies on.
             showsAt = max(entry.start - lead, showsAt)
@@ -143,14 +145,16 @@ struct LyricsWordTiming {
         let end: Double
     }
 
-    /// A line appears this much before its time, so it has faded in when the singing starts.
-    static let lineLead = 0.25
+    /// A line takes over this much before its time, so the change is done when the singing starts.
+    static let lineLead = 0.6
     /// How long a finished line stays before the dots replace it.
     static let rest = 0.85
-    /// With real word times the finished line rests at least this long, if there is room.
-    private static let minimumWordRest = 0.45
-    /// Without that room, the last word fills this much sooner instead.
-    private static let tightWordRest = 0.35
+    /// Where the words leave less room, the change still starts this early.
+    private static let minimumLead = 0.5
+    /// Quick lines cannot spare more than this share of their time for it.
+    private static let maximumLeadShare = 0.3
+    /// How long a filled line stays whole before it starts to fade.
+    private static let filledRest = 0.15
     /// The fill waits at the end of a word and crosses the space just before the next one.
     private static let spaceCrossing = 0.08
     /// Share of the time until the next line that singing is assumed to take.
@@ -163,8 +167,12 @@ struct LyricsWordTiming {
     let duration: Double
 
     /// How early the next row may appear when the last word's time is known.
-    static func lead(before nextStart: Double, after lastWordEnd: Double) -> Double {
-        min(max(nextStart - lastWordEnd - minimumWordRest, 0), lineLead)
+    static func lead(before nextStart: Double, after lastWordEnd: Double, lineStart: Double) -> Double {
+        min(max(nextStart - lastWordEnd - filledRest, shortestLead(gap: nextStart - lineStart)), lineLead)
+    }
+
+    private static func shortestLead(gap: Double) -> Double {
+        min(minimumLead, gap * maximumLeadShare)
     }
 
     /// Where each timed word sits in the line. Words can be syllables, with no space
@@ -189,8 +197,9 @@ struct LyricsWordTiming {
     /// Timing from real word times. Nil when they cannot be mapped onto the line.
     init?(text: String, words timed: [Lyricsfile.Word], lineStart: Double, gap: Double?) {
         guard let ranges = Self.ranges(of: timed, in: text) else { return nil }
-        // Without a lead, the line leaves when the next one starts.
         let latest = gap ?? .infinity
+        // The last word fills in time for the line to leave before the next one.
+        let filledBy = gap.map { $0 - Self.shortestLead(gap: $0) - Self.filledRest } ?? .infinity
         func relative(_ time: Double) -> Double {
             min(max(time - lineStart, 0), latest)
         }
@@ -198,10 +207,10 @@ struct LyricsWordTiming {
         words = ranges.indices.map { index in
             let start = relative(timed[index].start)
             let isLast = index == timed.count - 1
-            let limit = isLast ? latest - Self.tightWordRest : relative(timed[index + 1].start)
+            let limit = isLast ? filledBy : relative(timed[index + 1].start)
             let end = relative(timed[index].end)
-            // The last word keeps at least half its time.
-            let earliest = isLast ? (start + end) / 2 : start
+            // The last word keeps at least a third of its time.
+            let earliest = isLast ? start + (end - start) / 3 : start
             return Word(range: ranges[index], start: start, end: max(min(end, limit), earliest))
         }
         duration = words.last?.end ?? 0

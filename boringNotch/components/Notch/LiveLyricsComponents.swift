@@ -72,7 +72,7 @@ struct KaraokeLine: View {
         let layout = layout
         let isStill = !hasWordTimes && layout.textWidth <= width
 
-        TimelineView(.animation(paused: !clock.isPlaying || isFilled || isOutgoing || isStill)) { context in
+        TimelineView(.animation(paused: !clock.isPlaying || isFilled || isStill)) { context in
             line(layout, elapsed: elapsed(at: context.date, timing: layout.timing))
         }
         .task(id: clock) {
@@ -88,9 +88,10 @@ struct KaraokeLine: View {
     }
 
     private func elapsed(at date: Date, timing: LyricsWordTiming) -> Double {
-        // A line on its way out stays complete.
-        if isOutgoing || isFilled { return timing.duration }
-        return max(fillTime(at: date), 0)
+        if isFilled { return timing.duration }
+        let time = fillTime(at: date)
+        // A line on its way out finishes its last word, but does not empty after a seek back.
+        return time < 0 && isOutgoing ? timing.duration : max(time, 0)
     }
 
     private func stopTickingWhenFilled() async {

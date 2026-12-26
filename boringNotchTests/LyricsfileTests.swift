@@ -85,7 +85,7 @@ final class LyricsfileTests: XCTestCase {
         XCTAssertEqual(timeline.rows[1].start, 2.5 + LyricsWordTiming.rest)
     }
 
-    func testLineStaysUntilItsLastWordIsSung() {
+    func testNextLineTakesOverBeforeItsTime() {
         func showsAt(lastWordEnd: Double) -> Double {
             let words = [Lyricsfile.Word(text: "a", start: 1, end: lastWordEnd)]
             let timeline = LyricsTimeline(lines: [
@@ -95,9 +95,9 @@ final class LyricsfileTests: XCTestCase {
             return timeline.rows[1].showsAt
         }
 
-        XCTAssertEqual(showsAt(lastWordEnd: 2), 2.75)
-        XCTAssertEqual(showsAt(lastWordEnd: 2.5), 2.95, accuracy: 0.001)
-        XCTAssertEqual(showsAt(lastWordEnd: 3), 3)
+        XCTAssertEqual(showsAt(lastWordEnd: 2), 2.4)
+        XCTAssertEqual(showsAt(lastWordEnd: 2.3), 2.45, accuracy: 0.001)
+        XCTAssertEqual(showsAt(lastWordEnd: 3), 2.5, accuracy: 0.001)
     }
 
     // MARK: - Search result choice
