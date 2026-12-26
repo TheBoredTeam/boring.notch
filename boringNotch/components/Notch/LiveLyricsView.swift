@@ -89,7 +89,7 @@ private struct SyncedLyricsStrip: View {
         let pace = min(max(length / Self.unhurriedLength, 0.5), 1)
         let fade = LyricsBlurTransition(isBlurred: !reduceMotion)
         return AsymmetricTransition(
-            insertion: fade.animation(.easeOut(duration: 0.5 * pace).delay(0.3 * pace)),
+            insertion: fade.animation(.easeOut(duration: 0.5 * pace).delay(0.3)),
             removal: fade.animation(.easeInOut(duration: 0.75 * pace).delay(0.12 * pace))
         )
     }
