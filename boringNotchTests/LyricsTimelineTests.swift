@@ -193,6 +193,35 @@ final class LyricsTimelineTests: XCTestCase {
         XCTAssertEqual(best(duration: 0), 240)
     }
 
+    func testFullerLyricsWinBetweenEntriesOfTheRightLength() {
+        func best(_ entries: [(length: Int, duration: Double)], duration: Double) -> Int? {
+            let results: [[String: Any]] = entries.map {
+                ["trackName": "t", "duration": $0.duration, "syncedLyrics": String(repeating: "a", count: $0.length)]
+            }
+            let match = LyricsService.findBestMatch(in: results, title: "t", artist: "", duration: duration)
+            return (match?["syncedLyrics"] as? String)?.count
+        }
+
+        XCTAssertEqual(best([(1000, 289), (1100, 289)], duration: 288), 1100)
+        XCTAssertEqual(best([(1000, 289), (1020, 289)], duration: 288), 1000)
+        XCTAssertEqual(best([(1000, 289), (1100, 240)], duration: 288), 1000)
+        XCTAssertEqual(best([(1000, 289), (1100, 289)], duration: 0), 1000)
+    }
+
+    func testWordTimesWinOverFullerLyrics() {
+        let timed: [String: Any] = [
+            "trackName": "t", "duration": 200.0, "syncedLyrics": String(repeating: "a", count: 1000),
+            "hasWordSync": true, "lyricsfile": "x"
+        ]
+        let fuller: [String: Any] = [
+            "trackName": "t", "duration": 200.0, "syncedLyrics": String(repeating: "a", count: 1100)
+        ]
+        for results in [[timed, fuller], [fuller, timed]] {
+            let match = LyricsService.findBestMatch(in: results, title: "t", artist: "", duration: 200)
+            XCTAssertEqual(match?["hasWordSync"] as? Bool, true)
+        }
+    }
+
     // MARK: - LRC parsing
 
     func testBlankLRCLinesBecomeBreakTimes() {

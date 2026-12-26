@@ -63,6 +63,8 @@ final class LyricsService: ObservableObject {
     private var requested: (track: String, duration: Double)?
     /// LRCLIB lists several edits of a song; a duration this close marks the playing one.
     private nonisolated static let durationTolerance: Double = 3
+    /// Spelling and blank lines alone make less difference than this.
+    private nonisolated static let fullerLyricsRatio: Double = 1.05
 
     private init() {}
 
@@ -325,6 +327,11 @@ final class LyricsService: ObservableObject {
         var bestResult: [String: Any]?
         var bestScore = 0
 
+        func matchesDuration(_ result: [String: Any]) -> Bool {
+            guard duration > 0, let resultDuration = result["duration"] as? Double else { return false }
+            return abs(resultDuration - duration) <= durationTolerance
+        }
+
         /// Distance in duration of a usable word-timed entry of the right length, else nil.
         func wordSyncDistance(of result: [String: Any]) -> Double? {
             guard result["hasWordSync"] as? Bool == true,
@@ -333,9 +340,7 @@ final class LyricsService: ObservableObject {
                 return nil
             }
             guard duration > 0 else { return 0 }
-            guard let resultDuration = result["duration"] as? Double,
-                  abs(resultDuration - duration) <= durationTolerance
-            else {
+            guard matchesDuration(result), let resultDuration = result["duration"] as? Double else {
                 return nil
             }
             return abs(resultDuration - duration)
@@ -350,8 +355,14 @@ final class LyricsService: ObservableObject {
             if length > 2 * bestLength { return true }
             if bestLength > 2 * length { return false }
 
-            guard let distance = wordSyncDistance(of: result) else { return false }
-            return wordSyncDistance(of: best).map { distance < $0 } ?? true
+            let bestDistance = wordSyncDistance(of: best)
+            if let distance = wordSyncDistance(of: result) {
+                return bestDistance.map { distance < $0 } ?? true
+            }
+            // Some entries leave out repeated choruses, so of two that fit the track
+            // the noticeably fuller one wins.
+            return bestDistance == nil && matchesDuration(result) && matchesDuration(best)
+                && Double(length) > Double(bestLength) * fullerLyricsRatio
         }
 
         for result in results {
@@ -375,8 +386,7 @@ final class LyricsService: ObservableObject {
                 }
             }
 
-            if duration > 0, let resultDuration = result["duration"] as? Double,
-               abs(resultDuration - duration) <= durationTolerance {
+            if matchesDuration(result) {
                 score += 4
             }
 
