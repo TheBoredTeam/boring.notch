@@ -534,6 +534,7 @@ final class MusicManager: ObservableObject {
             self.fetchLyricsIfAvailable(bundleIdentifier: state.bundleIdentifier, title: state.title, artist: state.artist)
         }
 
+        let trackChanged = state.title != self.songTitle || state.artist != self.artistName
         let timeChanged = state.currentTime != self.elapsedTime
         let durationChanged = state.duration != self.songDuration
         let playbackRateChanged = state.playbackRate != self.playbackRate
@@ -595,8 +596,8 @@ final class MusicManager: ObservableObject {
         // republish when an extrapolation input actually changed — otherwise
         // every no-op stream event invalidates the whole view tree. A pause/
         // resume must rebase it too, or the estimate overshoots by the pause
-        // duration.
-        if timeChanged || playbackRateChanged || playingStateChanged {
+        // duration. So must a new track: most of them start at 0, like the one before.
+        if trackChanged || timeChanged || playbackRateChanged || playingStateChanged {
             self.timestampDate = state.lastUpdated
         }
     }
@@ -625,7 +626,7 @@ final class MusicManager: ObservableObject {
 
     // MARK: - Lyrics
     private func fetchLyricsIfAvailable(bundleIdentifier: String?, title: String, artist: String) {
-        guard Defaults[.enableLyrics], !title.isEmpty else {
+        guard Defaults[.enableLyrics] || Defaults[.showClosedNotchLyrics], !title.isEmpty else {
             Task { @MainActor in
                 lyricsService.clearLyrics()
             }
