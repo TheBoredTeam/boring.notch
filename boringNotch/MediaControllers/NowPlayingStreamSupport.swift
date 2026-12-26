@@ -248,4 +248,21 @@ struct NowPlayingPayload: Codable, Sendable {
     let parentApplicationBundleIdentifier: String?
     let bundleIdentifier: String?
     let volume: Double?
+    // Sent instead of the keys above when the stream runs with --micros.
+    let durationMicros: Double?
+    let elapsedTimeMicros: Double?
+    let timestampEpochMicros: Double?
+
+    var durationInSeconds: Double? {
+        durationMicros.map { $0 / 1_000_000 } ?? duration
+    }
+
+    var elapsedTimeInSeconds: Double? {
+        elapsedTimeMicros.map { $0 / 1_000_000 } ?? elapsedTime
+    }
+
+    var timestampDate: Date? {
+        timestampEpochMicros.map { Date(timeIntervalSince1970: $0 / 1_000_000) }
+            ?? timestamp.flatMap { ISO8601DateFormatter().date(from: $0) }
+    }
 }

@@ -908,7 +908,7 @@ extension ContentView {
     }
 
     private func handleUpGesture(translation: CGFloat, phase: NSEvent.Phase) {
-        guard vm.notchState == .open && !vm.isHoveringCalendar else { return }
+        guard vm.notchState == .open && !vm.isHoveringCalendar && !vm.isHoveringLyrics else { return }
 
         withAnimation(animationSpring) {
             gestureProgress = (translation / Defaults[.gestureSensitivity]) * -20
@@ -953,7 +953,8 @@ extension ContentView {
         feedback: CGFloat,
         action: () -> Void
     ) {
-        guard isHorizontalMediaGestureContext else {
+        // Scrolling the lyrics strip must not skip the track.
+        guard isHorizontalMediaGestureContext, !vm.isHoveringLyrics else {
             resetHorizontalMediaGesture()
             return
         }

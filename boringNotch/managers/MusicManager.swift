@@ -62,6 +62,8 @@ final class MusicManager: ObservableObject {
     private static let runtimeRecoveryDelay: Duration = .seconds(1)
 
     private var controllerCancellables = Set<AnyCancellable>()
+    /// Kept apart from controllerCancellables, which is cleared on every controller switch.
+    private var lyricsSettingCancellable: AnyCancellable?
     private var averageColorTask: Task<Void, Never>?
     private var debounceIdleTask: Task<Void, Never>?
     private var availabilityTask: Task<Void, Never>?
@@ -127,6 +129,7 @@ final class MusicManager: ObservableObject {
     init() {
         Self.migrateMediaControllerPreferenceIfNeeded()
         preferredMediaController = Defaults[.mediaController]
+        observeLyricsSetting()
 
         if preferredMediaController == .nowPlaying {
             activateFallback()
@@ -172,6 +175,8 @@ final class MusicManager: ObservableObject {
         runtimeRecoveryTask = nil
         noticeDismissalTask = nil
         controllerCancellables.removeAll()
+        lyricsSettingCancellable?.cancel()
+        lyricsSettingCancellable = nil
         flipWorkItem?.cancel()
         transitionWorkItem?.cancel()
         (activeController as? any NowPlayingRuntimeControlling)?.stopRuntimeStream()
@@ -531,7 +536,12 @@ final class MusicManager: ObservableObject {
             }
 
             // Fetch lyrics on content change
-            self.fetchLyricsIfAvailable(bundleIdentifier: state.bundleIdentifier, title: state.title, artist: state.artist)
+            self.fetchLyricsIfAvailable(
+                bundleIdentifier: state.bundleIdentifier,
+                title: state.title,
+                artist: state.artist,
+                duration: state.duration
+            )
         }
 
         let timeChanged = state.currentTime != self.elapsedTime
@@ -559,6 +569,17 @@ final class MusicManager: ObservableObject {
 
         if durationChanged {
             self.songDuration = state.duration
+
+            // The duration can trail the title, leaving the lookup with a stale one.
+            if !hasContentChange,
+               lyricsService.needsRefetch(title: state.title, artist: state.artist, duration: state.duration) {
+                self.fetchLyricsIfAvailable(
+                    bundleIdentifier: state.bundleIdentifier,
+                    title: state.title,
+                    artist: state.artist,
+                    duration: state.duration
+                )
+            }
         }
 
         if playbackRateChanged {
@@ -624,8 +645,25 @@ final class MusicManager: ObservableObject {
     }
 
     // MARK: - Lyrics
-    private func fetchLyricsIfAvailable(bundleIdentifier: String?, title: String, artist: String) {
-        guard Defaults[.enableLyrics], !title.isEmpty else {
+    /// Lyrics are otherwise fetched only on track change, so a setting turned
+    /// on mid-song would show nothing until the next track.
+    private func observeLyricsSetting() {
+        lyricsSettingCancellable = Defaults.publisher(keys: .enableLyrics, .showLiveLyrics, options: [])
+            .sink { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, !self.isDestroyed else { return }
+                    self.fetchLyricsIfAvailable(
+                        bundleIdentifier: self.bundleIdentifier,
+                        title: self.songTitle,
+                        artist: self.artistName,
+                        duration: self.songDuration
+                    )
+                }
+            }
+    }
+
+    private func fetchLyricsIfAvailable(bundleIdentifier: String?, title: String, artist: String, duration: Double) {
+        guard Defaults[.enableLyrics] || Defaults[.showLiveLyrics], !title.isEmpty else {
             Task { @MainActor in
                 lyricsService.clearLyrics()
             }
@@ -633,7 +671,12 @@ final class MusicManager: ObservableObject {
         }
 
         Task { @MainActor in
-            await lyricsService.fetchLyrics(bundleIdentifier: bundleIdentifier, title: title, artist: artist)
+            await lyricsService.fetchLyrics(
+                bundleIdentifier: bundleIdentifier,
+                title: title,
+                artist: artist,
+                duration: duration
+            )
         }
     }
 
