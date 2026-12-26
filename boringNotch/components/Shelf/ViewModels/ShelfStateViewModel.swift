@@ -21,6 +21,7 @@ final class ShelfStateViewModel: ObservableObject {
 
     // Debounced persistence
     private var persistenceTask: Task<Void, Never>?
+    private var cleanupTask: Task<Void, Never>?
     private let persistenceDelay: Duration = .seconds(1)
 
     private init() {
@@ -56,6 +57,22 @@ final class ShelfStateViewModel: ObservableObject {
         items.removeAll { $0.id == item.id }
     }
 
+    func removeAll() {
+        guard !items.isEmpty else { return }
+        cleanupTask?.cancel()
+        cleanupTask = nil
+
+        let itemsToRemove = items
+        for item in itemsToRemove {
+            item.cleanupStoredData()
+        }
+        items.removeAll()
+        ShelfSelectionModel.shared.clear()
+        Task {
+            await ThumbnailService.shared.clearCache()
+        }
+    }
+
     func updateBookmark(for item: ShelfItem, bookmark: Data) {
         guard let idx = items.firstIndex(where: { $0.id == item.id }) else { return }
         if case .file = items[idx].kind {
@@ -76,10 +93,12 @@ final class ShelfStateViewModel: ObservableObject {
     }
 
     func cleanupInvalidItems() {
-        Task { [weak self] in
+        cleanupTask?.cancel()
+        cleanupTask = Task { [weak self] in
             guard let self else { return }
             var keep: [ShelfItem] = []
             for item in self.items {
+                guard !Task.isCancelled else { return }
                 switch item.kind {
                 case .file(let data):
                     let bookmark = Bookmark(data: data)
@@ -92,6 +111,7 @@ final class ShelfStateViewModel: ObservableObject {
                     keep.append(item)
                 }
             }
+            guard !Task.isCancelled else { return }
             await MainActor.run { self.items = keep }
         }
     }
