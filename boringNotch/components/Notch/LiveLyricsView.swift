@@ -48,6 +48,8 @@ struct PlaybackClock: Equatable {
 
 private struct SyncedLyricsStrip: View {
     private static let minimumSleep: TimeInterval = 0.02
+    /// Lines at least this long get the full, slow transition.
+    private static let unhurriedLength: Double = 2.5
 
     let timeline: LyricsTimeline
     let width: CGFloat
@@ -70,22 +72,25 @@ private struct SyncedLyricsStrip: View {
                 let row = timeline.rows[index]
                 rowView(row)
                     .id(row.id)
-                    .transition(transition)
+                    .transition(transition(for: row))
             }
         }
         .frame(width: width, height: LiveLyricsView.height, alignment: .leading)
-        .animation(.easeOut(duration: 0.45), value: activeIndex)
+        .animation(.easeOut(duration: 0.75), value: activeIndex)
         .task(id: clock) {
             await followPlayback()
         }
     }
 
-    /// The old line leaves before the new one sharpens, so two sharp texts never overlap.
-    private var transition: some Transition {
+    /// The old line lingers, then dissolves slowly while the new one comes into focus,
+    /// so two sharp texts never overlap. Quick lines have less time for it.
+    private func transition(for row: LyricsTimeline.Row) -> some Transition {
+        let length = row.end.map { $0 - row.start } ?? Self.unhurriedLength
+        let pace = min(max(length / Self.unhurriedLength, 0.5), 1)
         let fade = LyricsBlurTransition(isBlurred: !reduceMotion)
         return AsymmetricTransition(
-            insertion: fade.animation(.easeOut(duration: 0.35).delay(0.1)),
-            removal: fade.animation(.easeInOut(duration: 0.45))
+            insertion: fade.animation(.easeOut(duration: 0.5 * pace).delay(0.3 * pace)),
+            removal: fade.animation(.easeInOut(duration: 0.75 * pace).delay(0.12 * pace))
         )
     }
 

@@ -96,7 +96,7 @@ final class LyricsfileTests: XCTestCase {
         }
 
         XCTAssertEqual(showsAt(lastWordEnd: 2), 2.75)
-        XCTAssertEqual(showsAt(lastWordEnd: 2.5), 2.8, accuracy: 0.001)
+        XCTAssertEqual(showsAt(lastWordEnd: 2.5), 2.95, accuracy: 0.001)
         XCTAssertEqual(showsAt(lastWordEnd: 3), 3)
     }
 

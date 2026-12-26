@@ -148,9 +148,9 @@ struct LyricsWordTiming {
     /// How long a finished line stays before the dots replace it.
     static let rest = 0.85
     /// With real word times the finished line rests at least this long, if there is room.
-    private static let minimumWordRest = 0.3
+    private static let minimumWordRest = 0.45
     /// Without that room, the last word fills this much sooner instead.
-    private static let tightWordRest = 0.2
+    private static let tightWordRest = 0.35
     /// The fill waits at the end of a word and crosses the space just before the next one.
     private static let spaceCrossing = 0.08
     /// Share of the time until the next line that singing is assumed to take.
