@@ -84,8 +84,9 @@ final class LyricsTimelineTests: XCTestCase {
 
     private let spans: [ClosedRange<CGFloat>] = [0...20, 25...100]
 
-    func testFillRunsFromStartToFinishWithoutGoingBack() {
-        let timing = LyricsWordTiming(text: "go tomorrow", gap: 10)
+    func testFillRunsFromStartToFinishWithoutGoingBack() throws {
+        let words = [Lyricsfile.Word(text: "go", start: 1, end: 1.5), Lyricsfile.Word(text: "tomorrow", start: 2, end: 4)]
+        let timing = try XCTUnwrap(LyricsWordTiming(text: "go tomorrow", words: words, lineStart: 1, gap: 10))
         let edges = stride(from: 0, through: timing.duration, by: 0.05).map {
             timing.fillEdge(at: $0, spans: spans)
         }
@@ -96,64 +97,16 @@ final class LyricsTimelineTests: XCTestCase {
         XCTAssertEqual(timing.fillEdge(at: timing.words[1].start, spans: spans), 25, accuracy: 0.001)
     }
 
-    func testFilledLineRestsBeforeTheNextOne() {
-        let text = "one two three four five six"
+    func testLineWithoutWordTimesMovesAtAnEvenPace() {
+        let text = String(repeating: "a", count: 50)
 
-        XCTAssertEqual(LyricsWordTiming(text: text, gap: 3).duration, 3 - LyricsWordTiming.rest, accuracy: 0.001)
-        // Too quick for the whole rest.
-        XCTAssertEqual(LyricsWordTiming(text: text, gap: 1).duration, 0.55, accuracy: 0.001)
-    }
+        XCTAssertEqual(LyricsWordTiming(text: text, gap: nil).duration, 5, accuracy: 0.001)
+        XCTAssertEqual(LyricsWordTiming(text: text, gap: 4).duration, 3.2, accuracy: 0.001)
+        XCTAssertEqual(LyricsWordTiming(text: text, gap: 10).duration, 5, accuracy: 0.001)
+        XCTAssertEqual(LyricsWordTiming(text: text, gap: 10, sungLength: 3).duration, 3, accuracy: 0.001)
 
-    func testLongGapStretchesTheLineOnlySoFar() {
-        let usual = LyricsWordTiming(text: "la la la la", gap: nil).duration
-
-        XCTAssertEqual(usual, 4.1 * 0.32, accuracy: 0.001)
-        XCTAssertEqual(LyricsWordTiming(text: "la la la la", gap: 10).duration, usual * 1.35, accuracy: 0.001)
-        XCTAssertEqual(LyricsWordTiming(text: "a", gap: nil).duration, 1)
-    }
-
-    func testKnownEndSetsTheLength() {
-        XCTAssertEqual(LyricsWordTiming(text: "la la", gap: 10, sungLength: 6).duration, 6)
-        XCTAssertEqual(LyricsWordTiming(text: "la la", gap: nil, sungLength: 6).duration, 6)
-        // The next line follows closely, so the rest still applies.
-        XCTAssertEqual(
-            LyricsWordTiming(text: "la la", gap: 4.2, sungLength: 4).duration,
-            4.2 - LyricsWordTiming.rest,
-            accuracy: 0.001
-        )
-    }
-
-    func testLongerAndLastWordsTakeLonger() {
-        func lengths(_ text: String) -> [Double] {
-            LyricsWordTiming(text: text, gap: nil).words.map { $0.end - $0.start }
-        }
-
-        XCTAssertGreaterThan(lengths("tomorrow go now")[0], lengths("tomorrow go now")[1])
-        XCTAssertGreaterThan(lengths("go go")[1], lengths("go go")[0])
-    }
-
-    func testPunctuationBeforeAQuoteStillPauses() {
-        let words = LyricsWordTiming(text: "night,\" now", gap: nil).words
-
-        XCTAssertGreaterThan(words[1].start, words[0].end)
-    }
-
-    func testSilentEndingsAreOnlyDroppedInEnglish() {
-        func english(_ words: [Substring]) -> [Int] {
-            words.map { LyricsWordTiming.syllableCount(of: $0, isEnglish: true) }
-        }
-
-        XCTAssertEqual(english(["love", "time,", "loved", "times", "don't", "you're", "the"]), [1, 1, 1, 1, 1, 1, 1])
-        XCTAssertEqual(english(["little", "wanted", "wishes", "tables"]), [2, 2, 2, 2])
-        XCTAssertEqual(LyricsWordTiming.syllableCount(of: "gece"), 2)
-        XCTAssertEqual(LyricsWordTiming.syllableCount(of: "bile"), 2)
-        XCTAssertEqual(LyricsWordTiming.syllableCount(of: "ışığında"), 4)
-        XCTAssertEqual(LyricsWordTiming.syllableCount(of: "ありがとう"), 5)
-    }
-
-    func testLanguageComesFromTheWholeSong() {
-        XCTAssertTrue(timeline([(1, "I will always love you"), (4, "and there is nothing you can do")]).isEnglish)
-        XCTAssertFalse(timeline([(1, "Bu gece seni bekliyorum"), (4, "gelmesen bile seveceğim")]).isEnglish)
+        let timing = LyricsWordTiming(text: text, gap: 4)
+        XCTAssertEqual(timing.fillEdge(at: 1.6, spans: [0...100]), 50, accuracy: 0.001)
     }
 
     func testLongLineFollowsTheFillUntilItsEndShows() {

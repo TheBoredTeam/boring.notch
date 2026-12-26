@@ -18,7 +18,7 @@ enum LyricsFont {
     }
 }
 
-/// A line that fills with white as it is sung.
+/// A line that fills with white as it is sung, or is white throughout without word times.
 struct KaraokeLine: View {
     /// Width of the soft edge of the fill, about one letter.
     private static let softness: CGFloat = 10
@@ -28,7 +28,6 @@ struct KaraokeLine: View {
     let gap: Double?
     let sungLength: Double?
     let words: [Lyricsfile.Word]
-    let isEnglish: Bool
     let width: CGFloat
     let clock: PlaybackClock
 
@@ -45,9 +44,11 @@ struct KaraokeLine: View {
         let isRightToLeft: Bool
     }
 
+    private var hasWordTimes: Bool { !words.isEmpty }
+
     private var timing: LyricsWordTiming {
         LyricsWordTiming(text: text, words: words, lineStart: start, gap: gap)
-            ?? LyricsWordTiming(text: text, gap: gap, sungLength: sungLength, isEnglish: isEnglish)
+            ?? LyricsWordTiming(text: text, gap: gap, sungLength: sungLength)
     }
 
     private var layout: Layout {
@@ -69,8 +70,9 @@ struct KaraokeLine: View {
 
     var body: some View {
         let layout = layout
+        let isStill = !hasWordTimes && layout.textWidth <= width
 
-        TimelineView(.animation(paused: !clock.isPlaying || isFilled || isOutgoing)) { context in
+        TimelineView(.animation(paused: !clock.isPlaying || isFilled || isOutgoing || isStill)) { context in
             line(layout, elapsed: elapsed(at: context.date, timing: layout.timing))
         }
         .task(id: clock) {
@@ -81,21 +83,20 @@ struct KaraokeLine: View {
     }
 
     /// Time into the line as the fill sees it.
-    private func fillTime(at date: Date = Date(), timing: LyricsWordTiming) -> Double {
-        MusicManager.shared.estimatedPlaybackPosition(at: date) + timing.advance - start
+    private func fillTime(at date: Date = Date()) -> Double {
+        MusicManager.shared.estimatedPlaybackPosition(at: date) - start
     }
 
     private func elapsed(at date: Date, timing: LyricsWordTiming) -> Double {
         // A line on its way out stays complete.
         if isOutgoing || isFilled { return timing.duration }
-        return max(fillTime(at: date, timing: timing), 0)
+        return max(fillTime(at: date), 0)
     }
 
     private func stopTickingWhenFilled() async {
         isFilled = false
         guard clock.isPlaying, clock.playbackRate > 0 else { return }
-        let timing = timing
-        let remaining = timing.duration - fillTime(timing: timing)
+        let remaining = timing.duration - fillTime()
         do {
             try await Task.sleep(for: .seconds(max(remaining, 0) / clock.playbackRate))
         } catch {
@@ -116,17 +117,19 @@ struct KaraokeLine: View {
         // Stretched so the soft edge is fully outside the text at both ends.
         let front = edge * (textWidth + Self.softness) / textWidth
 
-        return label(width: textWidth, opacity: 0.35)
+        return label(width: textWidth, opacity: hasWordTimes ? 0.35 : 1)
             .overlay {
-                label(width: textWidth, opacity: 1)
-                    .mask(
-                        LinearGradient(
-                            colors: [.black, .clear],
-                            startPoint: UnitPoint(x: (front - Self.softness) / textWidth, y: 0.5),
-                            endPoint: UnitPoint(x: front / textWidth, y: 0.5)
+                if hasWordTimes {
+                    label(width: textWidth, opacity: 1)
+                        .mask(
+                            LinearGradient(
+                                colors: [.black, .clear],
+                                startPoint: UnitPoint(x: (front - Self.softness) / textWidth, y: 0.5),
+                                endPoint: UnitPoint(x: front / textWidth, y: 0.5)
+                            )
+                            .scaleEffect(x: isRightToLeft ? -1 : 1)
                         )
-                        .scaleEffect(x: isRightToLeft ? -1 : 1)
-                    )
+                }
             }
             .offset(x: x)
             .frame(width: width, height: LiveLyricsView.height, alignment: .leading)

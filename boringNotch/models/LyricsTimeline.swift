@@ -4,7 +4,6 @@
 //
 
 import Foundation
-import NaturalLanguage
 
 /// Time-ordered rows of a synced song: sung lines and the instrumental breaks between them.
 struct LyricsTimeline: Hashable {
@@ -22,7 +21,7 @@ struct LyricsTimeline: Hashable {
         let end: Double?
         /// When a line stops being sung, nil unless word times or a break marker say so.
         let sungEnd: Double?
-        /// Real word times, empty when they have to be estimated.
+        /// Word times, empty when LRCLIB has none that fit the line.
         let words: [Lyricsfile.Word]
         /// Playback position at which the row takes over, a little before `start`.
         let showsAt: Double
@@ -36,8 +35,6 @@ struct LyricsTimeline: Hashable {
     private static let estimatedLineLength: Double = 6
 
     let rows: [Row]
-    /// Decides how syllables are counted. Detected once for the whole song.
-    let isEnglish: Bool
 
     var hasLines: Bool { !rows.isEmpty }
 
@@ -108,9 +105,6 @@ struct LyricsTimeline: Hashable {
                 showsAt: showsAt
             )
         }
-
-        let text = sung.map(\.text).joined(separator: "\n")
-        isEnglish = NLLanguageRecognizer.dominantLanguage(for: text) == .english
     }
 
     /// Row on screen at a playback position, nil before the first one.
@@ -139,7 +133,8 @@ struct LyricsTimeline: Hashable {
     }
 }
 
-/// LRC only times whole lines, so the time of each word is estimated from its length.
+/// How the fill moves through a line. Without word times the line is not filled, and
+/// a steady pace only decides how one too wide for the strip scrolls.
 struct LyricsWordTiming {
     struct Word {
         let range: Range<String.Index>
@@ -150,41 +145,22 @@ struct LyricsWordTiming {
 
     /// A line appears this much before its time, so it has faded in when the singing starts.
     static let lineLead = 0.25
-    /// The estimated playback position trails the player by about this much.
-    /// Real word times need no correction, since LRCLIB's run early by a similar amount.
-    static let fillAdvance = 0.15
-    /// How long a filled line should stay before it fades.
-    private static let minimumHold = 0.45
-    /// Room to leave between the end of the fill and the start of the next row.
-    static let rest = lineLead + fillAdvance + minimumHold
+    /// How long a finished line stays before the dots replace it.
+    static let rest = 0.85
     /// With real word times the finished line rests at least this long, if there is room.
     private static let minimumWordRest = 0.3
     /// Without that room, the last word fills this much sooner instead.
     private static let tightWordRest = 0.2
     /// The fill waits at the end of a word and crosses the space just before the next one.
     private static let spaceCrossing = 0.08
-    /// Quick lines cannot spare the whole rest, so they keep at least this share of their time.
-    private static let minimumShareOfGap = 0.55
-    /// Where the end of the line has to be guessed, it does not run right up to the next one.
-    private static let maximumShareOfGap = 0.82
-    /// Slow songs stretch a line, but a long gap is mostly silence.
-    private static let maximumStretch = 1.35
-    private static let secondsPerWeight = 0.32
-    private static let minimumLength: Double = 1
-    private static let syllableWeight = 0.7
-    private static let letterWeight = 0.1
-    /// Singers draw out the end of a phrase.
-    private static let lastWordWeight = 0.5
-    /// Breath after punctuation.
-    private static let pauseWeight = 0.5
-    /// Latin (including Turkish), Cyrillic and Greek vowels, without diacritics.
-    private static let vowels = Set("aeiouyıæøœаеиоуыэюяαεηιουω")
+    /// Share of the time until the next line that singing is assumed to take.
+    private static let shareOfGap = 0.8
+    /// A long gap is mostly silence, so the line is not taken slower than this.
+    private static let secondsPerCharacter = 0.1
 
     let words: [Word]
     /// How long the line takes to sing.
     let duration: Double
-    /// How far the fill runs ahead of the estimated playback position.
-    let advance: Double
 
     /// How early the next row may appear when the last word's time is known.
     static func lead(before nextStart: Double, after lastWordEnd: Double) -> Double {
@@ -229,88 +205,14 @@ struct LyricsWordTiming {
             return Word(range: ranges[index], start: start, end: max(min(end, limit), earliest))
         }
         duration = words.last?.end ?? 0
-        advance = 0
     }
 
-    /// `gap` is the time until the next row and `sungLength` the time until the
-    /// line is known to end. Either is nil when unknown.
-    init(text: String, gap: Double?, sungLength: Double? = nil, isEnglish: Bool = false) {
-        let ranges = text.split(whereSeparator: \.isWhitespace).map { $0.startIndex..<$0.endIndex }
-        var spans: [(range: Range<String.Index>, start: Double, end: Double)] = []
-        var total = 0.0
-        for (index, range) in ranges.enumerated() {
-            let word = text[range]
-            let isLast = index == ranges.count - 1
-            let weight = Self.syllableWeight * Double(Self.syllableCount(of: word, isEnglish: isEnglish))
-                + Self.letterWeight * Double(word.filter { $0.isLetter || $0.isNumber }.count)
-                + (isLast ? Self.lastWordWeight : 0)
-            spans.append((range, total, total + weight))
-            total += weight
-
-            let punctuation = word.last { !"\"'”’»)]".contains($0) }
-            if !isLast, let punctuation, ",.?!;".contains(punctuation) {
-                total += Self.pauseWeight
-            }
-        }
-
-        let usual = max(total * Self.secondsPerWeight, Self.minimumLength)
-        let latest = gap.map { max($0 - Self.rest, $0 * Self.minimumShareOfGap, 0) }
-        let length: Double
-        if let sungLength {
-            length = min(sungLength, latest ?? sungLength)
-        } else if let gap, let latest {
-            let available = min(latest, max(gap * Self.maximumShareOfGap, gap * Self.minimumShareOfGap))
-            // Halfway between the usual pace and the room there is.
-            length = min(max((usual + available) / 2, usual), usual * Self.maximumStretch, available)
-        } else {
-            length = usual
-        }
-        duration = length
-        advance = Self.fillAdvance
-
-        let unit = total > 0 ? length / total : 0
-        words = spans.map { Word(range: $0.range, start: $0.start * unit, end: $0.end * unit) }
-    }
-
-    /// Vowel groups, or the number of characters in scripts that have none.
-    static func syllableCount(of word: Substring, isEnglish: Bool = false) -> Int {
-        let folded = word.lowercased().folding(options: .diacriticInsensitive, locale: nil)
-        var groups = 0
-        var isInGroup = false
-        for character in folded {
-            let isVowel = vowels.contains(character)
-            if isVowel && !isInGroup {
-                groups += 1
-            }
-            isInGroup = isVowel
-        }
-        if groups > 1 && isEnglish && hasSilentEnding(folded.filter(\.isLetter)) {
-            groups -= 1
-        }
-        return groups > 0 ? groups : max(word.filter { $0.isLetter || $0.isNumber }.count, 1)
-    }
-
-    /// The unspoken "e" of "love", "loved" and "times".
-    private static func hasSilentEnding(_ word: String) -> Bool {
-        func isConsonant(_ character: Character?) -> Bool {
-            character.map { !vowels.contains($0) } ?? false
-        }
-        let stem: Substring
-        if word.hasSuffix("e") {
-            stem = word.dropLast()
-        } else if word.hasSuffix("ed") {
-            stem = word.dropLast(2)
-            if stem.last == "t" || stem.last == "d" { return false }
-        } else if word.hasSuffix("es") {
-            stem = word.dropLast(2)
-            if let last = stem.last, "szxcg".contains(last) { return false }
-            if stem.hasSuffix("ch") || stem.hasSuffix("sh") { return false }
-        } else {
-            return false
-        }
-        // "little" and "tables" sound their last syllable.
-        if stem.last == "l" && isConsonant(stem.dropLast().last) { return false }
-        return isConsonant(stem.last)
+    /// Even pace over the whole line. `gap` is the time until the next row and `sungLength`
+    /// the time until the line is known to end. Either is nil when unknown.
+    init(text: String, gap: Double?, sungLength: Double? = nil) {
+        let slowest = Double(text.count) * Self.secondsPerCharacter
+        duration = min(slowest, sungLength ?? .infinity, gap.map { $0 * Self.shareOfGap } ?? .infinity)
+        words = [Word(range: text.startIndex..<text.endIndex, start: 0, end: duration)]
     }
 
     /// Distance the fill has travelled, given where each word starts and ends on screen.

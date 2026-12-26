@@ -99,7 +99,6 @@ private struct SyncedLyricsStrip: View {
                 gap: row.end.map { $0 - row.start },
                 sungLength: row.sungEnd.map { $0 - row.start },
                 words: row.words,
-                isEnglish: timeline.isEnglish,
                 width: width,
                 clock: clock
             )
