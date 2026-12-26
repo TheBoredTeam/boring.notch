@@ -9,7 +9,7 @@ import Sparkle
 import SwiftUI
 import SwiftUIIntrospect
 
-private enum SettingsTab: String, CaseIterable, Identifiable {
+enum SettingsTab: String, CaseIterable, Identifiable {
     case general
     case notch
     case appearance
@@ -21,6 +21,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     case osd
     case notifications
     case shortcuts
+    case usage
     case about
 
     enum Icon {
@@ -43,6 +44,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .osd: "OSD"
         case .notifications: "Notifications"
         case .shortcuts: "Shortcuts"
+        case .usage: "AI Usage"
         case .about: "About"
         }
     }
@@ -60,26 +62,33 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .osd: .system("dial.medium.fill")
         case .notifications: .system("bell.badge")
         case .shortcuts: .system("keyboard")
+        case .usage: .system("chart.bar.xaxis")
         case .about: .system("info.circle")
         }
     }
 }
 
+@Observable
+final class SettingsNavigation {
+    var tab: SettingsTab = .general
+}
+
 struct SettingsView: View {
-    @State private var selectedTab: SettingsTab = .general
+    @Bindable var navigation: SettingsNavigation
     @State private var accentColorUpdateTrigger = UUID()
 
     let updaterController: SPUStandardUpdaterController?
     let camera: CameraModel
 
-    init(updaterController: SPUStandardUpdaterController? = nil, camera: CameraModel) {
+    init(updaterController: SPUStandardUpdaterController? = nil, camera: CameraModel, navigation: SettingsNavigation) {
         self.updaterController = updaterController
         self.camera = camera
+        self.navigation = navigation
     }
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $selectedTab) {
+            List(selection: $navigation.tab) {
                 ForEach(SettingsTab.allCases) { tab in
                     tabItem(tab)
                 }
@@ -90,7 +99,7 @@ struct SettingsView: View {
             .navigationSplitViewColumnWidth(200)
         } detail: {
             Group {
-                switch selectedTab {
+                switch navigation.tab {
                 case .general:
                     GeneralSettings()
                 case .notch:
@@ -113,16 +122,10 @@ struct SettingsView: View {
                     WebcamSettingsView(camera: camera)
                 case .shortcuts:
                     ShortcutsSettingsView()
+                case .usage:
+                    AIUsageSettingsView()
                 case .about:
-                    if let controller = updaterController {
-                        AboutView(updaterController: controller)
-                    } else {
-                        // Fallback with a default controller
-                        AboutView(
-                            updaterController: SPUStandardUpdaterController(
-                                startingUpdater: false, updaterDelegate: nil,
-                                userDriverDelegate: nil))
-                    }
+                    AboutView(updaterController: updaterController)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -8,20 +8,25 @@
 import SwiftUI
 
 struct TabModel: Identifiable {
-    let id = UUID()
     let label: String
     let icon: String
     let view: NotchViews
+    var id: NotchViews { view }
 }
-
-let tabs = [
-    TabModel(label: "Home", icon: "house.fill", view: .home),
-    TabModel(label: "Shelf", icon: "tray.fill", view: .shelf)
-]
 
 struct TabSelectionView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @Namespace var animation
+    let showShelf: Bool
+    let showUsage: Bool
+
+    private var tabs: [TabModel] {
+        var visible = [TabModel(label: "Home", icon: "house.fill", view: .home)]
+        if showShelf { visible.append(TabModel(label: "Shelf", icon: "tray.fill", view: .shelf)) }
+        if showUsage { visible.append(TabModel(label: "Usage", icon: "chart.bar.xaxis", view: .usage)) }
+        return visible
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in

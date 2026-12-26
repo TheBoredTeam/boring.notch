@@ -11,7 +11,7 @@ import SwiftUI
 
 struct AboutView: View {
     @State private var showBuildNumber: Bool = false
-    let updaterController: SPUStandardUpdaterController
+    let updaterController: SPUStandardUpdaterController?
     @Environment(\.openWindow) var openWindow
 
     /// The exact version this build reports, in the format the bug report
@@ -69,7 +69,9 @@ struct AboutView: View {
                     Text("Version info")
                 }
 
-                UpdaterSettingsView(updater: updaterController.updater)
+                if let updater = updaterController?.updater {
+                    UpdaterSettingsView(updater: updater)
+                }
 
                 HStack(spacing: 30) {
                     Spacer(minLength: 0)
@@ -117,7 +119,9 @@ struct AboutView: View {
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .toolbar {
-            CheckForUpdatesView(updater: updaterController.updater)
+            if let updater = updaterController?.updater {
+                CheckForUpdatesView(updater: updater)
+            }
         }
         .navigationTitle("About")
     }

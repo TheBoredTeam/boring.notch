@@ -155,9 +155,11 @@ struct OnboardingView: View {
                 MusicControllerSelectionView(
                     onContinue: {
                         withAnimation(.easeInOut(duration: 0.6)) {
-                            if BoringViewCoordinator.shared.firstLaunch {
+                            let coordinator = BoringViewCoordinator.shared
+                            if coordinator.firstLaunch, updater != nil {
                                 step = .softwareUpdatePermission
                             } else {
+                                if coordinator.firstLaunch { coordinator.firstLaunch = false }
                                 step = .finished
                             }
                         }
@@ -166,16 +168,18 @@ struct OnboardingView: View {
                 .transition(.opacity)
 
             case .softwareUpdatePermission:
-                SoftwareUpdatePermissionView(
-                    updater: updater,
-                    onContinue: {
-                        withAnimation(.easeInOut(duration: 0.6)) {
-                            BoringViewCoordinator.shared.firstLaunch = false
-                            step = .finished
+                if let updater {
+                    SoftwareUpdatePermissionView(
+                        updater: updater,
+                        onContinue: {
+                            withAnimation(.easeInOut(duration: 0.6)) {
+                                BoringViewCoordinator.shared.firstLaunch = false
+                                step = .finished
+                            }
                         }
-                    }
-                )
-                .transition(.opacity)
+                    )
+                    .transition(.opacity)
+                }
 
             case .finished:
                 OnboardingFinishView(onFinish: onFinish, onOpenSettings: onOpenSettings)
@@ -211,7 +215,7 @@ struct OnboardingView: View {
 }
 
 struct SoftwareUpdatePermissionView: View {
-    let updater: SPUUpdater?
+    let updater: SPUUpdater
     let onContinue: () -> Void
 
     @State private var automaticallyChecksForUpdates = true
@@ -273,12 +277,6 @@ struct SoftwareUpdatePermissionView: View {
     }
 
     private func applyUpdatePreference(checksAutomatically: Bool, downloadsAutomatically: Bool) {
-        guard let updater else {
-            UserDefaults.standard.set(checksAutomatically, forKey: "SUEnableAutomaticChecks")
-            UserDefaults.standard.set(downloadsAutomatically, forKey: "SUAutomaticallyUpdate")
-            return
-        }
-
         updater.automaticallyChecksForUpdates = checksAutomatically
         updater.automaticallyDownloadsUpdates = downloadsAutomatically
     }
