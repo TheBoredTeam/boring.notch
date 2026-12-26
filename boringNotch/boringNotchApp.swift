@@ -323,6 +323,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        ClipboardManager.shared.start()
+
+        // Opens the notch straight to clipboard history (or closes it if already showing).
+        KeyboardShortcuts.onKeyDown(for: .clipboardHistoryPanel) { [weak self] in
+            guard let self else { return }
+            var viewModel = self.vm
+            if Defaults[.displayMode] == .allDisplays {
+                let mouse = NSEvent.mouseLocation
+                if let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }),
+                   let uuid = screen.displayUUID, let screenViewModel = self.viewModels[uuid] {
+                    viewModel = screenViewModel
+                }
+            }
+            self.closeNotchTask?.cancel()
+            self.closeNotchTask = nil
+
+            if viewModel.notchState == .open && self.coordinator.currentView == .clipboard {
+                viewModel.close()
+            } else {
+                self.coordinator.currentView = .clipboard
+                viewModel.open()
+            }
+        }
+
         // Sync notch height with real value on app launch if mode is matchRealNotchSize
         syncNotchHeightIfNeeded()
 

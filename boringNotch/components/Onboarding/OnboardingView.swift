@@ -35,6 +35,9 @@ struct OnboardingView: View {
             switch step {
             case .welcome:
                 WelcomeView {
+                    // The remaining steps are optional permissions (all available later in
+                    // Settings), so don't leave the notch unusable if they're abandoned.
+                    BoringViewCoordinator.shared.firstLaunch = false
                     withAnimation(.easeInOut(duration: 0.6)) {
                         step = .cameraPermission
                     }
