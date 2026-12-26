@@ -395,7 +395,9 @@ final class LyricsService: ObservableObject {
                 score += 2
             }
             if let synced = result["syncedLyrics"] as? String, !synced.isEmpty {
-                score += 3
+                // Enough to beat an untimed entry whose artist is spelled exactly like the
+                // player's, unless the times belong to another edit.
+                score += duration > 0 && !matchesDuration(result) ? 3 : 5
             }
 
             let winsTie = score == bestScore && bestResult.map { isBetter(result, than: $0) } == true

@@ -161,6 +161,23 @@ final class LyricsTimelineTests: XCTestCase {
         XCTAssertEqual(best([(1000, 289), (1100, 289)], duration: 0), 1000)
     }
 
+    func testTimedLyricsWinOverAnExactArtistName() {
+        func isTimed(timedDuration: Double) -> Bool {
+            let results: [[String: Any]] = [
+                ["trackName": "t", "artistName": "a", "duration": 257.0, "plainLyrics": "x"],
+                [
+                    "trackName": "t", "artistName": "a & b", "duration": timedDuration,
+                    "plainLyrics": "x", "syncedLyrics": "[00:01.00] x"
+                ]
+            ]
+            let match = LyricsService.findBestMatch(in: results, title: "t", artist: "a", duration: 257)
+            return match?["syncedLyrics"] != nil
+        }
+
+        XCTAssertTrue(isTimed(timedDuration: 258))
+        XCTAssertFalse(isTimed(timedDuration: 236))
+    }
+
     func testWordTimesWinOverFullerLyrics() {
         let timed: [String: Any] = [
             "trackName": "t", "duration": 200.0, "syncedLyrics": String(repeating: "a", count: 1000),
