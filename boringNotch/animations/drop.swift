@@ -26,7 +26,8 @@ enum StandardAnimations {
         guard Defaults[.enableOpeningAnimation] else {
             return Animation.linear(duration: 0)
         }
-        return Animation.spring(response: 0.42 / Defaults[.animationSpeedMultiplier], dampingFraction: 0.8, blendDuration: 0)
+        let speed = max(Defaults[.animationSpeedMultiplier], 0.1)
+        return .smooth(duration: 0.9 / speed)
     }
 
     /// Spring animation for closing the notch
@@ -34,7 +35,8 @@ enum StandardAnimations {
         guard Defaults[.enableOpeningAnimation] else {
             return Animation.linear(duration: 0)
         }
-        return Animation.spring(response: 0.45 / Defaults[.animationSpeedMultiplier], dampingFraction: 1.0, blendDuration: 0)
+        let speed = max(Defaults[.animationSpeedMultiplier], 0.1)
+        return .smooth(duration: 0.75 / speed)
     }
 
     /// Bouncy spring for playful animations

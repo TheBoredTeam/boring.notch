@@ -819,7 +819,7 @@ extension ContentView {
     @discardableResult
     private func doOpen() -> Bool {
         var didOpen = false
-        withAnimation(animationSpring) {
+        withAnimation(StandardAnimations.open) {
             didOpen = vm.open()
         }
         return didOpen
