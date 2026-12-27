@@ -26,8 +26,13 @@ struct HoverButton: View {
                 .frame(width: size, height: size)
                 .overlay {
                     Capsule()
-                        .fill(isHovering ? Color.gray.opacity(0.2) : .clear)
+                        .fill(.clear)
                         .frame(width: size, height: size)
+                        .notchGlassControl(
+                            in: Capsule(),
+                            fallback: isHovering ? Color.gray.opacity(0.2) : .clear,
+                            highlighted: isHovering
+                        )
                         .overlay {
                             Image(systemName: icon)
                                 .foregroundColor(iconColor)

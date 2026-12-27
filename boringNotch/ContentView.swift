@@ -38,6 +38,9 @@ struct ContentView: View {
     @Namespace var albumArtNamespace
 
     @Default(.showNotHumanFace) var showNotHumanFace
+    @Default(.notchFinish) private var notchFinish
+    @Default(.glassLevel) private var glassLevel
+    @Default(.tintedGlass) private var tintedGlass
 
     // Use standardized animations from StandardAnimations enum
     private let animationSpring = StandardAnimations.interactive
@@ -94,6 +97,18 @@ struct ContentView: View {
             topCornerRadius: topCornerRadius,
             bottomCornerRadius: bottomCorner
         )
+    }
+
+    /// Glass is available only on macOS 26+, and is disabled in Low Power Mode.
+    private var notchSurface: NotchFinish {
+        guard vm.notchState == .open,
+              notchFinish != .black,
+              liquidGlassAvailable,
+              !batteryModel.isInLowPowerMode
+        else {
+            return .black
+        }
+        return notchFinish
     }
 
     /// Closed-notch activities, newest first. A notification sits in front of
@@ -265,7 +280,14 @@ struct ContentView: View {
                         vm.notchState == .open ? openedInsets.top : cornerRadiusInsets.closed.bottom
                     )
                     .padding([.horizontal, .bottom], vm.notchState == .open ? 12 : 0)
-                    .background(.black)
+                    .background {
+                        NotchSurfaceBackground(
+                            shape: currentNotchShape,
+                            finish: notchSurface,
+                            glassLevel: glassLevel,
+                            tinted: tintedGlass
+                        )
+                    }
                     .clipShape(currentNotchShape)
                           .overlay(alignment: .top) {
                               displayClosedNotchHeight.isZero && vm.notchState == .closed ? nil
@@ -373,7 +395,10 @@ struct ContentView: View {
         .padding(.bottom, 8)
         .frame(maxWidth: windowSize.width, maxHeight: windowSize.height, alignment: .top)
         .ignoresSafeArea(.all)
-        .compositingGroup()
+        .conditionalModifier(notchSurface == .black) { view in
+            // The glass must sample the desktop backdrop instead of a flattened offscreen layer.
+            view.compositingGroup()
+        }
         .scaleEffect(
             x: gestureScale,
             y: gestureScale,
@@ -383,6 +408,7 @@ struct ContentView: View {
         .background(dragDetector)
         .preferredColorScheme(.dark)
         .environmentObject(vm)
+        .environment(\.notchUsesGlass, notchSurface != .black)
         .onChange(of: dropInteraction.anyDropZoneTargeting) { _, isTargeted in
             anyDropDebounceTask?.cancel()
 

@@ -472,10 +472,11 @@ struct VolumeControlView: View {
                 Image(systemName: volumeIcon)
                     .font(.system(size: 14, weight: .medium))
                     .foregroundColor(musicManager.volumeControlSupported ? .white : .gray)
+                    .frame(width: 30, height: 30)
+                    .notchGlassControl(in: Capsule())
             }
             .buttonStyle(PlainButtonStyle())
             .disabled(!musicManager.volumeControlSupported)
-            .frame(width: 24)
             .help(MusicControlButton.volume.label)
             .accessibilityLabel(MusicControlButton.volume.label)
 
@@ -551,8 +552,10 @@ struct VolumeControlView: View {
 
 struct NotchHomeView: View {
     @EnvironmentObject var vm: BoringViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
+    @Default(.showCalendar) private var showCalendar
     let albumArtNamespace: Namespace.ID
     let horizontalMediaGestureFeedback: CGFloat
     @Binding var isHoveringMusicArea: Bool
@@ -567,21 +570,24 @@ struct NotchHomeView: View {
     }
 
     private var mainContent: some View {
-        HStack(alignment: .top, spacing: (shouldShowCamera && Defaults[.showCalendar]) ? 10 : 15) {
+        HStack(alignment: .top, spacing: (shouldShowCamera && showCalendar) ? 10 : 15) {
             MusicPlayerView(
                 albumArtNamespace: albumArtNamespace,
                 horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
                 isHoveringMusicArea: $isHoveringMusicArea
             )
 
-            if Defaults[.showCalendar] {
+            if showCalendar {
                 CalendarView()
                     .frame(width: shouldShowCamera ? 170 : 215)
                     .onHover { isHovering in
                         vm.isHoveringCalendar = isHovering
                     }
                     .environmentObject(vm)
-                    .transition(.opacity)
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .offset(x: 7)),
+                        removal: .opacity.combined(with: .offset(x: 4))
+                    ))
             }
 
             if shouldShowCamera {
@@ -592,6 +598,10 @@ struct NotchHomeView: View {
                 
             }
         }
+        .animation(
+            reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86),
+            value: showCalendar
+        )
         .transition(.opacity)
         .blur(radius: vm.notchState == .closed ? 30 : 0)
     }

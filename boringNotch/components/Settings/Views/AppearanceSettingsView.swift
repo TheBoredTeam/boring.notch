@@ -12,6 +12,9 @@ struct AppearanceSettingsView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @Default(.useCustomAccentColor) var useCustomAccentColor
     @Default(.customAccentColorData) var customAccentColorData
+    @Default(.notchFinish) private var notchFinish
+    @Default(.glassLevel) private var glassLevel
+    @Default(.tintedGlass) private var tintedGlass
     @State private var customAccentColor: Color = .accentColor
     @State private var selectedPresetColor: PresetAccentColor?
 
@@ -145,8 +148,33 @@ struct AppearanceSettingsView: View {
             Defaults.Toggle(key: .settingsIconInNotch) {
                 Text("Show settings icon in notch")
             }
+            if #available(macOS 26.0, *) {
+                Picker("Notch finish", selection: $notchFinish) {
+                    ForEach(NotchFinish.allCases, id: \.self) { finish in
+                        Text(finish.rawValue).tag(finish)
+                    }
+                }
+                if notchFinish != .black {
+                    Defaults.Toggle(key: .tintedGlass) {
+                        Text("Tinted glass")
+                    }
+                }
+                if notchFinish == .dynamicGlass {
+                    Slider(value: $glassLevel, in: 0.08...0.6, step: 0.01) {
+                        Text("Black top height — \(glassLevel * 100, specifier: "%.0f")%")
+                    }
+                }
+            }
         } header: {
             Text("Notch chrome")
+        } footer: {
+            Text(
+                liquidGlassAvailable
+                    ? "Dynamic Glass stays black at the camera, frosts the middle, and clears fully at the bottom. Glass turns black in Low Power Mode."
+                    : "Glass finishes require macOS 26 or later."
+            )
+            .foregroundStyle(.secondary)
+            .font(.caption)
         }
     }
 
