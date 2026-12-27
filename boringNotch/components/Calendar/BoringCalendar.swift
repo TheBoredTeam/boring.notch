@@ -15,7 +15,6 @@ struct Config: Equatable {
     var steps: Int = 1  // Each step is one day
     var spacing: CGFloat = 0
     var showsText: Bool = true
-    var offset: Int = 2  // Number of dates to the left of the selected date
 }
 
 /// The default scrolling day "dial": a horizontal strip of days centered on the selection.
@@ -33,31 +32,51 @@ struct WheelPicker: View {
     private let scrollThreshold: CGFloat = 2.0
 
     var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            // Keep an equal number of whole dates on either side, even beside the camera.
+            let columns: CGFloat = width >= 140 ? 5 : 3
+            let cellWidth = max(0, (width + config.spacing) / columns - config.spacing)
+            ScrollViewReader { proxy in
+                dayStrip(cellWidth: cellWidth)
+                    .safeAreaPadding(.horizontal, (width - cellWidth) / 2)
+                    .mask {
+                        let fade = 0.6 / columns
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black.opacity(0.2), location: 0),
+                                .init(color: .black, location: fade),
+                                .init(color: .black, location: 1 - fade),
+                                .init(color: .black.opacity(0.2), location: 1)
+                            ],
+                            startPoint: .leading, endPoint: .trailing
+                        )
+                    }
+                    .onChange(of: width) { _, _ in
+                        proxy.scrollTo(indexForDate(selectedDate), anchor: .center)
+                    }
+            }
+        }
+        .frame(height: 50)
+    }
+
+    private func dayStrip(cellWidth: CGFloat) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: config.spacing) {
-                let spacerNum = config.offset
-                let dateCount = totalDateItems()
-                let totalItems = dateCount + 2 * spacerNum
-                ForEach(0..<totalItems, id: \.self) { index in
-                    if index < spacerNum || index >= spacerNum + dateCount {
-                        // Leading/trailing spacers sized to match a date cell
-                        Spacer()
-                            .frame(width: 24, height: 24)
-                            .id(index)
-                    } else {
-                        let date = dateForItemIndex(index: index, spacerNum: spacerNum)
-                        let isSelected = Calendar.current.isDate(date, inSameDayAs: selectedDate)
-                        dateButton(date: date, isSelected: isSelected, id: index) {
-                            selectedDate = date
-                            byClick = true
-                            withAnimation {
-                                scrollPosition = index
-                            }
-                            if Defaults[.enableHaptics] {
-                                haptics.toggle()
-                            }
+                ForEach(0..<totalDateItems(), id: \.self) { index in
+                    let date = dateForItemIndex(index: index)
+                    let isSelected = Calendar.current.isDate(date, inSameDayAs: selectedDate)
+                    dateButton(date: date, isSelected: isSelected, id: index) {
+                        selectedDate = date
+                        byClick = true
+                        withAnimation {
+                            scrollPosition = index
+                        }
+                        if Defaults[.enableHaptics] {
+                            haptics.toggle()
                         }
                     }
+                    .frame(width: cellWidth)
                 }
             }
             .frame(height: 50)
@@ -65,8 +84,7 @@ struct WheelPicker: View {
         }
         .scrollIndicators(.never)
         .scrollPosition(id: $scrollPosition, anchor: .center)
-        .scrollTargetBehavior(.viewAligned)  // Ensures scroll view snaps the centered view
-        .safeAreaPadding(.horizontal)
+        .scrollTargetBehavior(.viewAligned)
         .sensoryFeedback(.alignment, trigger: haptics)
         .onContinuousHover { phase in
             switch phase {
@@ -77,7 +95,7 @@ struct WheelPicker: View {
             }
         }
         .onAppear {
-            scrollToToday(config: config)
+            scrollToToday()
 
             // Register a local scroll-wheel monitor, tracking the token so we can tear it down.
             if scrollMonitor == nil {
@@ -99,7 +117,7 @@ struct WheelPicker: View {
         }
         .onChange(of: scrollPosition) { _, newValue in
             if !byClick {
-                handleScrollChange(newValue: newValue, config: config)
+                handleScrollChange(newValue: newValue)
             } else {
                 byClick = false
             }
@@ -126,16 +144,15 @@ struct WheelPicker: View {
             scrollAccumulator = 0
 
             guard let currentIndex = scrollPosition else { return }
-            let spacerNum = config.offset
             let dateCount = totalDateItems()
-            let newIndex = max(spacerNum, min(currentIndex + direction, spacerNum + dateCount - 1))
+            let newIndex = max(0, min(currentIndex + direction, dateCount - 1))
 
             if newIndex != currentIndex {
                 byClick = true
                 withAnimation {
                     scrollPosition = newIndex
                 }
-                let newDate = dateForItemIndex(index: newIndex, spacerNum: spacerNum)
+                let newDate = dateForItemIndex(index: newIndex)
                 selectedDate = newDate
                 if Defaults[.enableHaptics] {
                     haptics.toggle()
@@ -154,7 +171,7 @@ struct WheelPicker: View {
                 dateCircle(date: date, isToday: isToday, isSelected: isSelected)
             }
             .padding(.vertical, 4)
-            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity)
             .background(isSelected ? Color.effectiveAccentBackground : Color.clear)
             .contentShape(.rect)
             .cornerRadius(8)
@@ -165,6 +182,8 @@ struct WheelPicker: View {
 
     private func dayText(date: String, isToday: Bool, isSelected: Bool) -> some View {
         Text(date)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
             .font(.caption)
             .foregroundColor(isSelected ? .white : Color(white: 0.65))
     }
@@ -185,12 +204,11 @@ struct WheelPicker: View {
         }
     }
 
-    func handleScrollChange(newValue: Int?, config: Config) {
+    func handleScrollChange(newValue: Int?) {
         guard let newIndex = newValue else { return }
-        let spacerNum = config.offset
         let dateCount = totalDateItems()
-        guard (spacerNum..<(spacerNum + dateCount)).contains(newIndex) else { return }
-        let date = dateForItemIndex(index: newIndex, spacerNum: spacerNum)
+        guard (0..<dateCount).contains(newIndex) else { return }
+        let date = dateForItemIndex(index: newIndex)
         if !Calendar.current.isDate(date, inSameDayAs: selectedDate) {
             selectedDate = date
             if Defaults[.enableHaptics] {
@@ -199,31 +217,28 @@ struct WheelPicker: View {
         }
     }
 
-    private func scrollToToday(config: Config) {
+    private func scrollToToday() {
         let today = Date()
         byClick = true
         scrollPosition = indexForDate(today)
         selectedDate = today
     }
 
-    // MARK: - Index/Date mapping with steps and spacers
+    // MARK: - Index/Date mapping with steps
     private func indexForDate(_ date: Date) -> Int {
-        let spacerNum = config.offset
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         let startDate = cal.startOfDay(for: cal.date(byAdding: .day, value: -config.past, to: today) ?? today)
         let target = cal.startOfDay(for: date)
         let days = cal.dateComponents([.day], from: startDate, to: target).day ?? 0
-        let stepIndex = max(0, min(days / max(config.steps, 1), totalDateItems() - 1))
-        return spacerNum + stepIndex
+        return max(0, min(days / max(config.steps, 1), totalDateItems() - 1))
     }
 
-    private func dateForItemIndex(index: Int, spacerNum: Int) -> Date {
+    private func dateForItemIndex(index: Int) -> Date {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         let startDate = cal.date(byAdding: .day, value: -config.past, to: today) ?? today
-        let stepIndex = index - spacerNum
-        return cal.date(byAdding: .day, value: stepIndex * max(config.steps, 1), to: startDate) ?? today
+        return cal.date(byAdding: .day, value: index * max(config.steps, 1), to: startDate) ?? today
     }
 
     private func totalDateItems() -> Int {
@@ -542,20 +557,7 @@ struct CalendarView: View {
                     .foregroundColor(Color(white: 0.65))
             }
 
-            ZStack(alignment: .top) {
-                WheelPicker(selectedDate: $selectedDate, config: Config())
-                HStack(alignment: .top) {
-                    LinearGradient(
-                        colors: [Color.black, .clear], startPoint: .leading, endPoint: .trailing
-                    )
-                    .frame(width: 20)
-                    Spacer()
-                    LinearGradient(
-                        colors: [.clear, Color.black], startPoint: .leading, endPoint: .trailing
-                    )
-                    .frame(width: 20)
-                }
-            }
+            WheelPicker(selectedDate: $selectedDate, config: Config())
         }
         .fixedSize(horizontal: false, vertical: true)
     }
