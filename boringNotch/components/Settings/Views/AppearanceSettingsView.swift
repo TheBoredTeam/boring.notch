@@ -162,6 +162,7 @@ struct AppearanceSettingsView: View {
                     }
                 }
                 if notchFinish == .dynamicGlass {
+                    dynamicGlassPreview
                     Slider(value: topSectionBinding, in: 0.08...0.84, step: 0.01) {
                         Text("Black top — \(glassSections.top * 100, specifier: "%.0f")%")
                     }
@@ -178,7 +179,7 @@ struct AppearanceSettingsView: View {
         } footer: {
             Text(
                 liquidGlassAvailable
-                    ? "Set the black top, frosted middle, and clear bottom heights. Their proportions stay balanced and add up to the full notch. Glass turns black in Low Power Mode."
+                    ? "Adjust the sliders and preview the result above. The proportions stay balanced and add up to the full notch. The live notch uses glass while expanded and turns black when closed or in Low Power Mode."
                     : "Glass finishes require macOS 26 or later."
             )
             .foregroundStyle(.secondary)
@@ -194,6 +195,44 @@ struct AppearanceSettingsView: View {
         } header: {
             Text("Idle state")
         }
+    }
+
+    private var dynamicGlassPreview: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Live preview")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text("Updates with the sliders")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+
+            ZStack {
+                DynamicGlassPreviewBackdrop()
+
+                NotchSurfaceBackground(
+                    shape: NotchShape(topCornerRadius: 8, bottomCornerRadius: 16),
+                    finish: .dynamicGlass,
+                    glassLevel: glassSections.top,
+                    frostLevel: glassSections.frost,
+                    clearLevel: glassSections.clear,
+                    tinted: tintedGlass
+                )
+            }
+            .frame(height: 94)
+            .clipShape(NotchShape(topCornerRadius: 8, bottomCornerRadius: 16))
+            .overlay {
+                NotchShape(topCornerRadius: 8, bottomCornerRadius: 16)
+                    .stroke(.white.opacity(0.2), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            .accessibilityLabel(
+                "Dynamic Glass preview: black top \(glassSections.top * 100, specifier: "%.0f") percent, frosted middle \(glassSections.frost * 100, specifier: "%.0f") percent, clear bottom \(glassSections.clear * 100, specifier: "%.0f") percent"
+            )
+        }
+        .padding(.vertical, 4)
     }
 
     private var glassSections: DynamicGlassSections {
@@ -272,6 +311,49 @@ struct AppearanceSettingsView: View {
             selectedPresetColor = nil // Multicolor is selected when useCustomAccentColor is false
         } else {
             loadCustomColor()
+        }
+    }
+}
+
+private struct DynamicGlassPreviewBackdrop: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.10, green: 0.24, blue: 0.42),
+                    Color(red: 0.40, green: 0.23, blue: 0.58),
+                    Color(red: 0.94, green: 0.48, blue: 0.32),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            Canvas { context, size in
+                let columns = 26
+                let rows = 5
+                for row in 0..<rows {
+                    for column in 0..<columns {
+                        let diameter: CGFloat = (row + column).isMultiple(of: 4) ? 4 : 2
+                        let point = CGRect(
+                            x: CGFloat(column) * size.width / CGFloat(columns - 1) - diameter / 2,
+                            y: CGFloat(row) * size.height / CGFloat(rows - 1) - diameter / 2,
+                            width: diameter,
+                            height: diameter
+                        )
+                        context.fill(
+                            Path(ellipseIn: point),
+                            with: .color(.white.opacity((row + column).isMultiple(of: 4) ? 0.85 : 0.4))
+                        )
+                    }
+                }
+
+                for column in 0..<9 {
+                    let x = CGFloat(column) * size.width / 8
+                    let height = CGFloat(12 + (column * 17) % 40)
+                    let bar = CGRect(x: x, y: size.height - height, width: 3, height: height)
+                    context.fill(Path(roundedRect: bar, cornerRadius: 1.5), with: .color(.white.opacity(0.75)))
+                }
+            }
         }
     }
 }
