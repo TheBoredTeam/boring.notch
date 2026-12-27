@@ -74,7 +74,7 @@ private struct NotchGlassBackground<S: Shape>: View {
                 DynamicGlassMelt(top: sections.top, frost: sections.frost)
                     .clipShape(shape)
             } else {
-                LiquidGlassFade(shape: shape, tinted: tinted)
+                LiquidGlassFade(shape: shape)
             }
         }
         .animation(
@@ -100,29 +100,25 @@ private struct NotchGlassBackground<S: Shape>: View {
     }
 }
 
-/// Clear system glass with a black fade and a restrained lower rim. The
-/// material remains the source of the refraction; the gradient only tints it.
+/// Clear system glass with the black fade and lower inner rim requested for
+/// the Liquid Glass finish. The system glass remains the refraction source.
 @available(macOS 26.0, *)
 private struct LiquidGlassFade<S: Shape>: View {
     let shape: S
-    let tinted: Bool
 
     var body: some View {
         ZStack {
             Color.clear
                 .glassEffect(.clear, in: shape)
 
-            if tinted {
-                shape.fill(.black.opacity(0.12))
-            }
-
             shape.fill(
                 LinearGradient(
                     stops: [
                         .init(color: .black, location: 0),
-                        .init(color: .black, location: 0.55),
-                        .init(color: .black.opacity(0.5), location: 0.75),
-                        .init(color: .black.opacity(0.05), location: 1),
+                        .init(color: .black, location: 0.45),
+                        .init(color: .black.opacity(0.6), location: 0.65),
+                        .init(color: .black.opacity(0.2), location: 0.82),
+                        .init(color: .clear, location: 1),
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -133,16 +129,17 @@ private struct LiquidGlassFade<S: Shape>: View {
                 LinearGradient(
                     stops: [
                         .init(color: .clear, location: 0),
-                        .init(color: .clear, location: 0.7),
-                        .init(color: .white.opacity(0.05), location: 0.88),
-                        .init(color: .white.opacity(0.28), location: 1),
+                        .init(color: .clear, location: 0.5),
+                        .init(color: .white.opacity(0.14), location: 0.78),
+                        .init(color: .white.opacity(0.45), location: 1),
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 ),
-                lineWidth: 0.6
+                lineWidth: 2
             )
         }
+        .clipShape(shape)
     }
 }
 
