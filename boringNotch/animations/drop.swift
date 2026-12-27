@@ -12,8 +12,14 @@ import SwiftUI
 // MARK: - Standardized Animations
 /// Centralized animation definitions for consistent UI behavior across the app.
 enum StandardAnimations {
-    /// Interactive spring for responsive UI (used for notch interactions)
-    static let interactive = Animation.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0)
+    /// Interactive spring for notch interactions, using the user's speed setting.
+    static var interactive: Animation {
+        guard Defaults[.enableOpeningAnimation] else {
+            return .linear(duration: 0)
+        }
+        let speed = max(Defaults[.animationSpeedMultiplier], 0.1)
+        return .interactiveSpring(response: 0.38 / speed, dampingFraction: 0.8, blendDuration: 0)
+    }
 
     /// Spring animation for opening the notch
     static var open: Animation {
