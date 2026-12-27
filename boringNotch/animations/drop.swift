@@ -36,7 +36,7 @@ enum StandardAnimations {
             return Animation.linear(duration: 0)
         }
         let speed = max(Defaults[.animationSpeedMultiplier], 0.1)
-        return .smooth(duration: 1.35 / speed)
+        return .smooth(duration: 2.0 / speed)
     }
 
     /// Bouncy spring for playful animations
