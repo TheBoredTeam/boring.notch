@@ -6,6 +6,7 @@
 //  Glass (black at the camera, frosted through the middle, clear at the bottom).
 //
 
+import Defaults
 import SwiftUI
 
 /// Whether this Mac can render Liquid Glass (macOS 26 or later).
@@ -104,6 +105,10 @@ private struct NotchGlassBackground<S: Shape>: View {
 /// the Liquid Glass finish. The system glass remains the refraction source.
 @available(macOS 26.0, *)
 private struct LiquidGlassFade<S: Shape>: View {
+    @Default(.glassLipHighlightStrength) private var highlightStrength
+    @Default(.glassLipDispersion) private var dispersion
+    @Default(.glassLipThickness) private var lipThickness
+
     let shape: S
 
     var body: some View {
@@ -124,6 +129,21 @@ private struct LiquidGlassFade<S: Shape>: View {
                     endPoint: .bottom
                 )
             )
+
+            GeometryReader { geometry in
+                Color.white
+                    .colorEffect(
+                        ShaderLibrary.liquidGlassLip(
+                            .float(Float(geometry.size.width)),
+                            .float(Float(geometry.size.height)),
+                            .float(Float(highlightStrength)),
+                            .float(Float(dispersion)),
+                            .float(Float(lipThickness))
+                        )
+                    )
+                    .mask { shape.fill(.white) }
+            }
+            .allowsHitTesting(false)
 
             shape.stroke(
                 LinearGradient(

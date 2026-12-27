@@ -17,6 +17,9 @@ struct AppearanceSettingsView: View {
     @Default(.glassFrostLevel) private var glassFrostLevel
     @Default(.glassClearLevel) private var glassClearLevel
     @Default(.tintedGlass) private var tintedGlass
+    @Default(.glassLipHighlightStrength) private var glassLipHighlightStrength
+    @Default(.glassLipDispersion) private var glassLipDispersion
+    @Default(.glassLipThickness) private var glassLipThickness
     @State private var customAccentColor: Color = .accentColor
     @State private var selectedPresetColor: PresetAccentColor?
 
@@ -24,6 +27,11 @@ struct AppearanceSettingsView: View {
         Form {
             accentColorSection
             notchChromeSection
+            #if DEBUG
+                if notchFinish == .liquidGlass {
+                    liquidGlassDebugTuningSection
+                }
+            #endif
             idleSection
         }
         .accentColor(.effectiveAccent)
@@ -196,6 +204,37 @@ struct AppearanceSettingsView: View {
             Text("Idle state")
         }
     }
+
+    #if DEBUG
+        private var liquidGlassDebugTuningSection: some View {
+            Section("Liquid Glass debug tuning") {
+                Slider(value: $glassLipHighlightStrength, in: 0...1, step: 0.01) {
+                    HStack {
+                        Text("Highlight strength")
+                        Spacer()
+                        Text(glassLipHighlightStrength, format: .percent.precision(.fractionLength(0)))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Slider(value: $glassLipDispersion, in: 0...1, step: 0.01) {
+                    HStack {
+                        Text("Color dispersion")
+                        Spacer()
+                        Text(glassLipDispersion, format: .percent.precision(.fractionLength(0)))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Slider(value: $glassLipThickness, in: 0.08...0.45, step: 0.01) {
+                    HStack {
+                        Text("Lip thickness")
+                        Spacer()
+                        Text(glassLipThickness, format: .percent.precision(.fractionLength(0)))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    #endif
 
     private var dynamicGlassPreview: some View {
         VStack(alignment: .leading, spacing: 8) {

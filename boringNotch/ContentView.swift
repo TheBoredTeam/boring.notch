@@ -314,10 +314,19 @@ struct ContentView: View {
                     // difference instead of staying flush with the window's
                     // top-anchored origin. That's what read as "the notch
                     // sits a bit off the top of the screen."
-                    .frame(height: vm.notchState == .open ? openNotchHeight : nil, alignment: .top)
+                    // Use concrete closed/open heights so SwiftUI can interpolate
+                    // the panel size. A nil-to-height frame jumps immediately.
+                    .frame(
+                        height: Defaults[.compactMode] && vm.notchState == .open
+                            ? nil
+                            : vm.notchState == .open
+                                ? (openNotchHeight ?? vm.notchSize.height)
+                                : displayClosedNotchHeight,
+                        alignment: .top
+                    )
                     .conditionalModifier(true) { view in
                         return view
-                            .animation(vm.notchState == .open ? StandardAnimations.open : StandardAnimations.close, value: vm.notchState)
+                            .animation(vm.notchState == .open ? StandardAnimations.open : StandardAnimations.close, value: vm.notchSize)
                             .animation(.smooth, value: gestureProgress)
                             // Outermost on purpose: it only fires when the
                             // closed-state content changes (the key is stable

@@ -27,7 +27,7 @@ enum StandardAnimations {
             return Animation.linear(duration: 0)
         }
         let speed = max(Defaults[.animationSpeedMultiplier], 0.1)
-        return .smooth(duration: 0.9 / speed)
+        return .smooth(duration: 2.0 / speed)
     }
 
     /// Spring animation for closing the notch
@@ -36,7 +36,7 @@ enum StandardAnimations {
             return Animation.linear(duration: 0)
         }
         let speed = max(Defaults[.animationSpeedMultiplier], 0.1)
-        return .smooth(duration: 0.75 / speed)
+        return .smooth(duration: 1.35 / speed)
     }
 
     /// Bouncy spring for playful animations

@@ -455,6 +455,9 @@ extension Defaults.Keys {
     static let glassFrostLevel = Key<Double>("glassFrostLevel", default: 0.52)
     static let glassClearLevel = Key<Double>("glassClearLevel", default: 0.30)
     static let tintedGlass = Key<Bool>("tintedGlass", default: false)
+    static let glassLipHighlightStrength = Key<Double>("glassLipHighlightStrength", default: 0.72)
+    static let glassLipDispersion = Key<Double>("glassLipDispersion", default: 0.42)
+    static let glassLipThickness = Key<Double>("glassLipThickness", default: 0.28)
     static var defaultNotchFinish: NotchFinish {
         if #available(macOS 26.0, *) {
             return .dynamicGlass
