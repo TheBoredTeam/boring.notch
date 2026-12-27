@@ -22,11 +22,20 @@ struct NotchSurfaceBackground<S: Shape>: View {
     let shape: S
     let finish: NotchFinish
     let glassLevel: Double
+    let frostLevel: Double
+    let clearLevel: Double
     let tinted: Bool
 
     var body: some View {
         if #available(macOS 26.0, *), finish != .black {
-            NotchGlassBackground(shape: shape, finish: finish, glassLevel: glassLevel, tinted: tinted)
+            NotchGlassBackground(
+                shape: shape,
+                finish: finish,
+                glassLevel: glassLevel,
+                frostLevel: frostLevel,
+                clearLevel: clearLevel,
+                tinted: tinted
+            )
                 .transition(.opacity)
         } else {
             Color.black
@@ -41,7 +50,13 @@ private struct NotchGlassBackground<S: Shape>: View {
     let shape: S
     let finish: NotchFinish
     let glassLevel: Double
+    let frostLevel: Double
+    let clearLevel: Double
     let tinted: Bool
+
+    private var sections: DynamicGlassSections {
+        DynamicGlassSections(top: glassLevel, frost: frostLevel, clear: clearLevel).normalized
+    }
 
     var body: some View {
         ZStack {
@@ -49,14 +64,14 @@ private struct NotchGlassBackground<S: Shape>: View {
                 // Frost is confined to the middle band. The mask reaches zero
                 // before the bottom edge so the desktop is completely clear there.
                 DynamicGlassFrost(
-                    shape: DynamicGlassFrostRegion(level: glassLevel),
+                    shape: DynamicGlassFrostRegion(top: sections.top, frost: sections.frost),
                     tinted: tinted
                 )
                     .mask {
-                        DynamicGlassFrostMask(level: glassLevel)
+                        DynamicGlassFrostMask(top: sections.top, frost: sections.frost)
                     }
-                    .clipShape(DynamicGlassFrostRegion(level: glassLevel))
-                DynamicGlassMelt(level: glassLevel)
+                    .clipShape(DynamicGlassFrostRegion(top: sections.top, frost: sections.frost))
+                DynamicGlassMelt(top: sections.top, frost: sections.frost)
                     .clipShape(shape)
             } else {
                 // The standard Liquid Glass finish stays clear across the full shape.
@@ -69,7 +84,15 @@ private struct NotchGlassBackground<S: Shape>: View {
         }
         .animation(
             reduceMotion ? nil : .easeInOut(duration: 0.24),
-            value: glassLevel
+            value: sections.top
+        )
+        .animation(
+            reduceMotion ? nil : .easeInOut(duration: 0.24),
+            value: sections.frost
+        )
+        .animation(
+            reduceMotion ? nil : .easeInOut(duration: 0.24),
+            value: sections.clear
         )
         .animation(
             reduceMotion ? nil : .easeInOut(duration: 0.28),
@@ -99,29 +122,32 @@ private struct DynamicGlassFrost<S: Shape>: View {
     }
 }
 
-/// Bounds the real glass material to the middle of the notch. The bottom 30%
-/// contains no glass effect, so it stays fully transparent even if the system
+/// Bounds the real glass material to the user-selected middle band. The clear
+/// footer contains no glass effect, so it stays transparent even if the system
 /// glass renderer does not honor a gradient mask.
 struct DynamicGlassFrostRegion: Shape {
-    var level: Double
+    var top: Double
+    var frost: Double
 
-    var animatableData: Double {
-        get { level }
-        set { level = newValue }
+    var animatableData: AnimatablePair<Double, Double> {
+        get { .init(top, frost) }
+        set {
+            top = newValue.first
+            frost = newValue.second
+        }
     }
 
     func path(in rect: CGRect) -> Path {
-        let top = min(max(level, 0.05), 0.6)
-        let proposedBottom = top + (1 - top) * 0.68
-        let bottom = min(proposedBottom, 0.7)
+        let topBoundary = min(max(top, DynamicGlassSections.minimum), 1 - DynamicGlassSections.minimum * 2)
+        let bottom = min(topBoundary + frost, 1 - DynamicGlassSections.minimum)
 
         var path = Path()
         path.addRect(
             CGRect(
                 x: rect.minX,
-                y: rect.minY + rect.height * top,
+                y: rect.minY + rect.height * topBoundary,
                 width: rect.width,
-                height: rect.height * max(0, bottom - top)
+                height: rect.height * max(0, bottom - topBoundary)
             )
         )
         return path
@@ -130,11 +156,15 @@ struct DynamicGlassFrostRegion: Shape {
 
 /// Softens the entry and exit of the frosted band inside its bounded shape.
 struct DynamicGlassFrostMask: View, Animatable {
-    var level: Double
+    var top: Double
+    var frost: Double
 
-    var animatableData: Double {
-        get { level }
-        set { level = newValue }
+    var animatableData: AnimatablePair<Double, Double> {
+        get { .init(top, frost) }
+        set {
+            top = newValue.first
+            frost = newValue.second
+        }
     }
 
     var body: some View {
@@ -142,16 +172,16 @@ struct DynamicGlassFrostMask: View, Animatable {
     }
 
     private var stops: [Gradient.Stop] {
-        let top = min(max(level, 0.05), 0.6)
-        let bottom = min(top + (1 - top) * 0.68, 0.7)
-        let span = max(bottom - top, 0.001)
+        let topBoundary = min(max(top, DynamicGlassSections.minimum), 1 - DynamicGlassSections.minimum * 2)
+        let bottom = min(topBoundary + frost, 1 - DynamicGlassSections.minimum)
+        let span = max(bottom - topBoundary, 0.001)
         return [
             .init(color: .clear, location: 0),
-            .init(color: .clear, location: top),
-            .init(color: .white.opacity(0.3), location: top + span * 0.15),
-            .init(color: .white.opacity(0.68), location: top + span * 0.25),
-            .init(color: .white.opacity(0.68), location: top + span * 0.65),
-            .init(color: .white.opacity(0.24), location: top + span * 0.85),
+            .init(color: .clear, location: topBoundary),
+            .init(color: .white.opacity(0.3), location: topBoundary + span * 0.12),
+            .init(color: .white.opacity(0.68), location: topBoundary + span * 0.24),
+            .init(color: .white.opacity(0.68), location: topBoundary + span * 0.72),
+            .init(color: .white.opacity(0.24), location: topBoundary + span * 0.9),
             .init(color: .clear, location: bottom),
             .init(color: .clear, location: 1),
         ]
@@ -161,21 +191,22 @@ struct DynamicGlassFrostMask: View, Animatable {
 /// Vertical black veil that stays solid through the camera band, then fades
 /// away across the middle so the frosted band can emerge below it.
 struct DynamicGlassMelt: View {
-    let level: Double
+    let top: Double
+    let frost: Double
 
     var body: some View {
         LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
     }
 
     private var stops: [Gradient.Stop] {
-        let top = min(max(level, 0.05), 0.95)
-        let span = 1 - top
+        let topBoundary = min(max(top, DynamicGlassSections.minimum), 1 - DynamicGlassSections.minimum * 2)
+        let fade = max(frost, DynamicGlassSections.minimum) * 0.42
         return [
             .init(color: .black, location: 0),
-            .init(color: .black, location: top),
-            .init(color: .black.opacity(0.5), location: top + span * 0.1),
-            .init(color: .black.opacity(0.15), location: top + span * 0.2),
-            .init(color: .black.opacity(0), location: top + span * 0.34),
+            .init(color: .black, location: topBoundary),
+            .init(color: .black.opacity(0.5), location: topBoundary + fade * 0.3),
+            .init(color: .black.opacity(0.15), location: topBoundary + fade * 0.65),
+            .init(color: .black.opacity(0), location: topBoundary + fade),
             .init(color: .black.opacity(0), location: 1),
         ]
     }
@@ -194,6 +225,8 @@ struct DynamicGlassMelt: View {
                     shape: NotchShape(topCornerRadius: 6, bottomCornerRadius: 14),
                     finish: .dynamicGlass,
                     glassLevel: level,
+                    frostLevel: 0.52,
+                    clearLevel: 0.30,
                     tinted: false
                 )
             }
@@ -202,4 +235,55 @@ struct DynamicGlassMelt: View {
         }
     }
     .padding()
+}
+
+/// The three visible Dynamic Glass zones always fill the full notch height.
+/// Changing one zone proportionally redistributes the remaining space across
+/// the other two while preserving an 8% minimum for each zone.
+struct DynamicGlassSections: Equatable {
+    static let minimum = 0.08
+
+    var top: Double
+    var frost: Double
+    var clear: Double
+
+    var normalized: Self {
+        let topBoundary = min(max(top.isFinite ? top : Self.minimum, Self.minimum), 1 - Self.minimum * 2)
+        let frostWeight = max(frost.isFinite ? frost : Self.minimum, Self.minimum)
+        let clearWeight = max(clear.isFinite ? clear : Self.minimum, Self.minimum)
+        let remaining = 1 - topBoundary
+        let frostShare = remaining * frostWeight / (frostWeight + clearWeight)
+        let frost = min(max(frostShare, Self.minimum), remaining - Self.minimum)
+        return Self(top: topBoundary, frost: frost, clear: remaining - frost)
+    }
+
+    func replacingTop(_ value: Double) -> Self { replacing(.top, with: value) }
+    func replacingFrost(_ value: Double) -> Self { replacing(.frost, with: value) }
+    func replacingClear(_ value: Double) -> Self { replacing(.clear, with: value) }
+
+    private enum Zone { case top, frost, clear }
+
+    private func replacing(_ zone: Zone, with rawValue: Double) -> Self {
+        let current = normalized
+        let value = min(max(rawValue.isFinite ? rawValue : Self.minimum, Self.minimum), 1 - Self.minimum * 2)
+        let others: (Double, Double)
+        switch zone {
+        case .top: others = (current.frost, current.clear)
+        case .frost: others = (current.top, current.clear)
+        case .clear: others = (current.top, current.frost)
+        }
+
+        let remaining = 1 - value
+        let oldTotal = others.0 + others.1
+        let firstShare = oldTotal > 0 ? remaining * others.0 / oldTotal : remaining / 2
+        let first = min(max(firstShare, Self.minimum), remaining - Self.minimum)
+        let second = remaining - first
+        var result = current
+        switch zone {
+        case .top: result = Self(top: value, frost: first, clear: second)
+        case .frost: result = Self(top: first, frost: value, clear: second)
+        case .clear: result = Self(top: first, frost: second, clear: value)
+        }
+        return result
+    }
 }

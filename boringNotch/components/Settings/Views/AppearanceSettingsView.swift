@@ -14,6 +14,8 @@ struct AppearanceSettingsView: View {
     @Default(.customAccentColorData) var customAccentColorData
     @Default(.notchFinish) private var notchFinish
     @Default(.glassLevel) private var glassLevel
+    @Default(.glassFrostLevel) private var glassFrostLevel
+    @Default(.glassClearLevel) private var glassClearLevel
     @Default(.tintedGlass) private var tintedGlass
     @State private var customAccentColor: Color = .accentColor
     @State private var selectedPresetColor: PresetAccentColor?
@@ -160,8 +162,14 @@ struct AppearanceSettingsView: View {
                     }
                 }
                 if notchFinish == .dynamicGlass {
-                    Slider(value: $glassLevel, in: 0.08...0.6, step: 0.01) {
-                        Text("Black top height — \(glassLevel * 100, specifier: "%.0f")%")
+                    Slider(value: topSectionBinding, in: 0.08...0.84, step: 0.01) {
+                        Text("Black top — \(glassSections.top * 100, specifier: "%.0f")%")
+                    }
+                    Slider(value: frostSectionBinding, in: 0.08...0.84, step: 0.01) {
+                        Text("Frosted middle — \(glassSections.frost * 100, specifier: "%.0f")%")
+                    }
+                    Slider(value: clearSectionBinding, in: 0.08...0.84, step: 0.01) {
+                        Text("Clear bottom — \(glassSections.clear * 100, specifier: "%.0f")%")
                     }
                 }
             }
@@ -170,7 +178,7 @@ struct AppearanceSettingsView: View {
         } footer: {
             Text(
                 liquidGlassAvailable
-                    ? "Dynamic Glass stays black at the camera, frosts the middle, and clears fully at the bottom. Glass turns black in Low Power Mode."
+                    ? "Set the black top, frosted middle, and clear bottom heights. Their proportions stay balanced and add up to the full notch. Glass turns black in Low Power Mode."
                     : "Glass finishes require macOS 26 or later."
             )
             .foregroundStyle(.secondary)
@@ -186,6 +194,37 @@ struct AppearanceSettingsView: View {
         } header: {
             Text("Idle state")
         }
+    }
+
+    private var glassSections: DynamicGlassSections {
+        DynamicGlassSections(top: glassLevel, frost: glassFrostLevel, clear: glassClearLevel).normalized
+    }
+
+    private var topSectionBinding: Binding<Double> {
+        Binding(
+            get: { glassSections.top },
+            set: { apply(glassSections.replacingTop($0)) }
+        )
+    }
+
+    private var frostSectionBinding: Binding<Double> {
+        Binding(
+            get: { glassSections.frost },
+            set: { apply(glassSections.replacingFrost($0)) }
+        )
+    }
+
+    private var clearSectionBinding: Binding<Double> {
+        Binding(
+            get: { glassSections.clear },
+            set: { apply(glassSections.replacingClear($0)) }
+        )
+    }
+
+    private func apply(_ sections: DynamicGlassSections) {
+        glassLevel = sections.top
+        glassFrostLevel = sections.frost
+        glassClearLevel = sections.clear
     }
 
     private func forceUiUpdate() {

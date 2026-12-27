@@ -40,6 +40,8 @@ struct ContentView: View {
     @Default(.showNotHumanFace) var showNotHumanFace
     @Default(.notchFinish) private var notchFinish
     @Default(.glassLevel) private var glassLevel
+    @Default(.glassFrostLevel) private var glassFrostLevel
+    @Default(.glassClearLevel) private var glassClearLevel
     @Default(.tintedGlass) private var tintedGlass
 
     // Use standardized animations from StandardAnimations enum
@@ -285,6 +287,8 @@ struct ContentView: View {
                             shape: currentNotchShape,
                             finish: notchSurface,
                             glassLevel: glassLevel,
+                            frostLevel: glassFrostLevel,
+                            clearLevel: glassClearLevel,
                             tinted: tintedGlass
                         )
                     }
