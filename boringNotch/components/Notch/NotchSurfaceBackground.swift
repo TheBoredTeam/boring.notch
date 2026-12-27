@@ -74,12 +74,7 @@ private struct NotchGlassBackground<S: Shape>: View {
                 DynamicGlassMelt(top: sections.top, frost: sections.frost)
                     .clipShape(shape)
             } else {
-                // The standard Liquid Glass finish stays clear across the full shape.
-                Color.clear
-                    .glassEffect(
-                        tinted ? .regular.tint(.black.opacity(0.12)) : .clear,
-                        in: shape
-                    )
+                LiquidGlassFade(shape: shape, tinted: tinted)
             }
         }
         .animation(
@@ -102,6 +97,52 @@ private struct NotchGlassBackground<S: Shape>: View {
             reduceMotion ? nil : .easeInOut(duration: 0.22),
             value: tinted
         )
+    }
+}
+
+/// Clear system glass with a black fade and a restrained lower rim. The
+/// material remains the source of the refraction; the gradient only tints it.
+@available(macOS 26.0, *)
+private struct LiquidGlassFade<S: Shape>: View {
+    let shape: S
+    let tinted: Bool
+
+    var body: some View {
+        ZStack {
+            Color.clear
+                .glassEffect(.clear, in: shape)
+
+            if tinted {
+                shape.fill(.black.opacity(0.12))
+            }
+
+            shape.fill(
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: 0),
+                        .init(color: .black, location: 0.55),
+                        .init(color: .black.opacity(0.5), location: 0.75),
+                        .init(color: .black.opacity(0.05), location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+
+            shape.stroke(
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .clear, location: 0.7),
+                        .init(color: .white.opacity(0.05), location: 0.88),
+                        .init(color: .white.opacity(0.28), location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 0.6
+            )
+        }
     }
 }
 
