@@ -44,8 +44,8 @@ struct ContentView: View {
     @Default(.glassClearLevel) private var glassClearLevel
     @Default(.tintedGlass) private var tintedGlass
 
-    // Use standardized animations from StandardAnimations enum
-    private let animationSpring = StandardAnimations.interactive
+    // Resolve this for each interaction so slider changes apply immediately.
+    private var animationSpring: Animation { StandardAnimations.interactive }
 
     private let extendedHoverPadding: CGFloat = 30
     private let zeroHeightHoverPadding: CGFloat = 10
@@ -107,9 +107,6 @@ struct ContentView: View {
               notchFinish != .black,
               liquidGlassAvailable
         else {
-            return .black
-        }
-        if notchFinish == .liquidGlass && batteryModel.isInLowPowerMode {
             return .black
         }
         return notchFinish
