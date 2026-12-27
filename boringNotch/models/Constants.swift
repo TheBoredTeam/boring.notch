@@ -448,13 +448,20 @@ extension Defaults.Keys {
     static let enableShadow = Key<Bool>("enableShadow", default: true)
     static let cornerRadiusScaling = Key<Bool>("cornerRadiusScaling", default: true)
     // Glass finishes use the macOS 26 Liquid Glass renderer; older systems stay black.
-    static let notchFinish = Key<NotchFinish>("notchFinish", default: .black)
+    static let notchFinish = Key<NotchFinish>("notchFinish", default: defaultNotchFinish)
     // Height of the solid black area above the frosted band (Dynamic Glass only).
     static let glassLevel = Key<Double>("glassLevel", default: 0.18)
     // Heights of the frosted middle and clear footer (Dynamic Glass only).
     static let glassFrostLevel = Key<Double>("glassFrostLevel", default: 0.52)
     static let glassClearLevel = Key<Double>("glassClearLevel", default: 0.30)
     static let tintedGlass = Key<Bool>("tintedGlass", default: false)
+    static var defaultNotchFinish: NotchFinish {
+        if #available(macOS 26.0, *) {
+            return .dynamicGlass
+        } else {
+            return .black
+        }
+    }
     static let showNotHumanFace = Key<Bool>("showNotHumanFace", default: false)
     static let tileShowLabels = Key<Bool>("tileShowLabels", default: false)
     static let showCalendar = Key<Bool>("showCalendar", default: false)
