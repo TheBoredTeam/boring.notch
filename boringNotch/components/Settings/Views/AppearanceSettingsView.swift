@@ -179,7 +179,7 @@ struct AppearanceSettingsView: View {
         } footer: {
             Text(
                 liquidGlassAvailable
-                    ? "Adjust the sliders and preview the result above. The proportions stay balanced and add up to the full notch. The live notch uses glass while expanded and turns black when closed or in Low Power Mode."
+                    ? "Adjust the sliders and preview the result above. The proportions stay balanced and add up to the full notch. Dynamic Glass stays active in Low Power Mode; the closed notch remains black."
                     : "Glass finishes require macOS 26 or later."
             )
             .foregroundStyle(.secondary)

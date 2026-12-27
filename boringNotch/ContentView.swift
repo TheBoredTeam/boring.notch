@@ -101,13 +101,15 @@ struct ContentView: View {
         )
     }
 
-    /// Glass is available only on macOS 26+, and is disabled in Low Power Mode.
+    /// Dynamic Glass keeps its configured transparency in Low Power Mode.
     private var notchSurface: NotchFinish {
         guard vm.notchState == .open,
               notchFinish != .black,
-              liquidGlassAvailable,
-              !batteryModel.isInLowPowerMode
+              liquidGlassAvailable
         else {
+            return .black
+        }
+        if notchFinish == .liquidGlass && batteryModel.isInLowPowerMode {
             return .black
         }
         return notchFinish
