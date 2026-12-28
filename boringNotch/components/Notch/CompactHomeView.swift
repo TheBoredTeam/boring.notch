@@ -265,11 +265,17 @@ struct AudioOutputPicker: View {
             HStack(spacing: 10) {
                 deviceIcon(device, isSelected: isSelected)
 
-                Text(device.name)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(device.name)
+                        .font(.system(size: 13))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+
+                    if device.name.localizedCaseInsensitiveContains("AirPods") {
+                        OutputBatteryLevels(name: device.name, icon: device.iconName)
+                    }
+                }
 
                 Spacer(minLength: 10)
             }
@@ -318,5 +324,47 @@ private struct AudioOutputRowButtonStyle: ButtonStyle {
                     isHovering = hovering
                 }
             }
+    }
+}
+
+/// Only read batteries while the output picker is visible.
+private struct OutputBatteryLevels: View {
+    let name: String
+    let icon: String
+    @State private var levels: [String: NSNumber] = [:]
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if levels["Left"] != nil || levels["Right"] != nil {
+                let prefix = icon == "airpodspro" ? "airpodpro" : "airpod"
+                reading("Left", symbol: prefix + ".left")
+                reading("Right", symbol: prefix + ".right")
+            } else {
+                reading("Main", symbol: icon)
+            }
+            reading("Case", symbol: "airpods.chargingcase.fill")
+        }
+        .font(.system(size: 11))
+        .monospacedDigit()
+        .foregroundStyle(.secondary)
+        .task(id: name) {
+            levels = [:]
+            while !Task.isCancelled {
+                let result = await XPCHelperClient.shared.airPodsBattery(name)
+                guard !Task.isCancelled else { return }
+                levels = result
+                do { try await Task.sleep(for: .seconds(15)) } catch { return }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func reading(_ key: String, symbol: String) -> some View {
+        if let level = levels[key] {
+            HStack(spacing: 3) {
+                Image(systemName: symbol)
+                Text(Double(level.intValue) / 100, format: .percent.precision(.fractionLength(0)))
+            }
+        }
     }
 }
