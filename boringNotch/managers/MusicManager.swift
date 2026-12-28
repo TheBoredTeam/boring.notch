@@ -593,10 +593,10 @@ final class MusicManager: ObservableObject {
 
         // The slider extrapolates from (elapsedTime, timestampDate); only
         // republish when an extrapolation input actually changed — otherwise
-        // every no-op stream event invalidates the whole view tree. A pause/
-        // resume must rebase it too, or the estimate overshoots by the pause
-        // duration.
-        if timeChanged || playbackRateChanged || playingStateChanged {
+        // every no-op stream event invalidates the whole view tree. The date
+        // can change on its own, e.g. when a track restarts from the same
+        // elapsed time or resumes from a pause.
+        if state.lastUpdated != self.timestampDate {
             self.timestampDate = state.lastUpdated
         }
     }
