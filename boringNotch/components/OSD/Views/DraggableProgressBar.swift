@@ -14,6 +14,7 @@ public struct DraggableProgressBar: View {
     public var accentColor: Color?
     public var compact: Bool = false
 
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var isDragging = false
 
     public init(value: Binding<CGFloat>, onChange: ((CGFloat) -> Void)? = nil, accentColor: Color? = nil, compact: Bool = false) {
@@ -104,7 +105,7 @@ public struct DraggableProgressBar: View {
 
     private func updateValue(from x: CGFloat, in width: CGFloat) {
         guard width > 0 else { return }
-        let newValue = x / width
+        let newValue = (layoutDirection == .rightToLeft ? width - x : x) / width
         updateValueClamped(newValue)
     }
 
