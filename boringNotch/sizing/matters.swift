@@ -21,10 +21,21 @@ let cornerRadiusInsets: (opened: (top: CGFloat, bottom: CGFloat), closed: (top: 
 /// than a shrunken panel.
 let compactCornerRadiusInsets: (opened: (top: CGFloat, bottom: CGFloat), closed: (top: CGFloat, bottom: CGFloat)) = (opened: (top: 35, bottom: 35), closed: cornerRadiusInsets.closed)
 
-// Horizontal gap between closed-state live-activity content (album art / waveform)
-// and the physical notch edge. Without this margin the hardware bezel clips the
-// adjacent content since the spacer rect used to be narrower than the physical notch.
-let liveActivityEdgeMargin: CGFloat = 8
+/// Splits the empty space on each side of the closed notch's music live activity.
+/// The lower bound keeps the content clear of the rounded corners and the hardware bezel.
+struct MusicLiveActivityMargin {
+    static let range: ClosedRange<CGFloat> = 10...30
+
+    let total: CGFloat
+    /// Between the content (album art / waveform) and the outer edge of the notch.
+    var outer: CGFloat { total / 2 + 3 }
+    /// Between the content and the physical notch edge.
+    var inner: CGFloat { total / 2 - 3 }
+
+    init(_ total: CGFloat) {
+        self.total = min(max(total, Self.range.lowerBound), Self.range.upperBound)
+    }
+}
 
 enum MusicPlayerImageSizes {
     static let cornerRadiusInset: (opened: CGFloat, closed: CGFloat) = (opened: 13.0, closed: 4.0)
