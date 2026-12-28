@@ -10,6 +10,56 @@ import ApplicationServices
 import IOKit
 
 class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
+    private let batteryQueue = DispatchQueue(label: "BoringNotchXPCHelper.battery", qos: .utility)
+    private var batterySnapshot: (data: Data, time: ContinuousClock.Instant)?
+
+    func airPodsBattery(_ name: String, with reply: @escaping ([String: NSNumber]) -> Void) {
+        guard name.localizedCaseInsensitiveContains("AirPods") else { reply([:]); return }
+        batteryQueue.async { [self] in
+            if let snapshot = batterySnapshot, snapshot.time.duration(to: .now) < .seconds(10) {
+                reply(Self.batteryLevels(snapshot.data, for: name))
+                return
+            }
+            let process = Process()
+            let pipe = Pipe()
+            process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
+            process.arguments = ["SPBluetoothDataType", "-json", "-timeout", "5"]
+            process.standardOutput = pipe
+            process.standardError = FileHandle.nullDevice
+            do { try process.run() } catch { reply([:]); return }
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            guard process.terminationStatus == 0, !data.isEmpty else { reply([:]); return }
+            batterySnapshot = (data, .now)
+            reply(Self.batteryLevels(data, for: name))
+        }
+    }
+
+    static func batteryLevels(_ data: Data, for name: String) -> [String: NSNumber] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let radios = root["SPBluetoothDataType"] as? [[String: Any]] else { return [:] }
+        for radio in radios {
+            let devices = radio["device_connected"] as? [[String: [String: Any]]] ?? []
+            for device in devices {
+                guard let info = device[name] else { continue }
+                func level(_ key: String) -> Int? {
+                    guard let value = info["device_batteryLevel" + key],
+                          let n = Int(String(describing: value).trimmingCharacters(in: CharacterSet(charactersIn: "% "))),
+                          (0...100).contains(n) else { return nil }
+                    return n
+                }
+                var levels: [String: NSNumber] = [:]
+                for key in ["Left", "Right", "Main", "Case"] {
+                    if let value = level(key) { levels[key] = NSNumber(value: value) }
+                }
+                if levels["Main"] == nil, let value = level("") { levels["Main"] = NSNumber(value: value) }
+                if levels["Case"] == nil, let value = level("ChargingCase") { levels["Case"] = NSNumber(value: value) }
+                return levels
+            }
+        }
+        return [:]
+    }
+
     private weak var connection: NSXPCConnection?
 
     private let lunarStateQueue = DispatchQueue(label: "BoringNotchXPCHelper.lunar.state")
