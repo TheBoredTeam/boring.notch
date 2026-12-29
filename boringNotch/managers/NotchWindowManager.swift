@@ -276,7 +276,8 @@ final class NotchWindowManager {
             currentScreens.count != previousScreens?.count
             || Set(currentScreens.compactMap { $0.displayUUID })
                 != Set(previousScreens?.compactMap { $0.displayUUID } ?? [])
-            || Set(currentScreens.map { $0.frame }) != Set(previousScreens?.map { $0.frame } ?? [])
+            || Set(currentScreens.map { NSStringFromRect($0.frame) })
+                != Set(previousScreens?.map { NSStringFromRect($0.frame) } ?? [])
 
         previousScreens = currentScreens
 
