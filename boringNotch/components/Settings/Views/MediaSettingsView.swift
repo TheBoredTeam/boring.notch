@@ -45,6 +45,10 @@ struct MediaSettingsView: View {
                 mediaSourceFooter
             }
 
+            if musicManager.effectiveMediaController == .spotify {
+                SpotifyAccountSettingsView()
+            }
+
             Section {
                 Toggle(
                     "Show music live activity",

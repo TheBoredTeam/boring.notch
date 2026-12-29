@@ -7,14 +7,11 @@
 
 import Foundation
 import Combine
+import Defaults
 import SwiftUI
 
 @MainActor
 final class SpotifyController: MediaControllerProtocol {
-    func setFavorite(_ favorite: Bool) async {
-        // Placeholder
-    }
-
     // MARK: - Properties
     @Published private var playbackState: PlaybackState = PlaybackState(
         bundleIdentifier: MediaAppBundleID.spotify
@@ -28,7 +25,7 @@ final class SpotifyController: MediaControllerProtocol {
         return true
     }
 
-    var supportsFavorite: Bool { false }
+    var supportsFavorite: Bool { Defaults[.spotifyConnected] }
 
     private var notificationTask: Task<Void, Never>?
 
@@ -37,6 +34,14 @@ final class SpotifyController: MediaControllerProtocol {
 
     private var lastArtworkURL: String?
     private var artworkFetchTask: Task<Void, Never>?
+
+    /// How long to trust the like state before asking Spotify again, since it can change in Spotify itself.
+    private let favoriteRefreshInterval: TimeInterval = 15
+    private var trackURI = ""
+    private var lastFavoriteCheck = Date.distantPast
+    /// Changes with the track and with every like, so older responses can be ignored.
+    private var favoriteRevision = 0
+    private var favoriteWrite: Task<Void, Never>?
 
     init() {
         setupPlaybackStateChangeObserver()
@@ -89,6 +94,30 @@ final class SpotifyController: MediaControllerProtocol {
         await updatePlaybackInfo()
     }
 
+    func setFavorite(_ favorite: Bool) async {
+        let uri = trackURI
+        guard supportsFavorite, Self.canSave(uri) else { return }
+
+        favoriteRevision += 1
+        let revision = favoriteRevision
+        playbackState.isFavorite = favorite
+
+        // Queued so quick double clicks reach Spotify in order.
+        let previousWrite = favoriteWrite
+        let write = Task {
+            await previousWrite?.value
+            do {
+                try await SpotifyAccount.shared.setSaved(favorite, uri: uri)
+                if revision == favoriteRevision { lastFavoriteCheck = Date() }
+            } catch {
+                SpotifyAccount.shared.report(error)
+                if revision == favoriteRevision { playbackState.isFavorite = !favorite }
+            }
+        }
+        favoriteWrite = write
+        await write.value
+    }
+
     func isActive() -> Bool {
         NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == playbackState.bundleIdentifier }
     }
@@ -107,6 +136,7 @@ final class SpotifyController: MediaControllerProtocol {
         let isRepeating = descriptor.atIndex(8)?.booleanValue ?? false
         let volumePercentage = descriptor.atIndex(9)?.int32Value ?? 50
         let artworkURL = descriptor.atIndex(10)?.stringValue ?? ""
+        let trackURI = descriptor.atIndex(11)?.stringValue ?? ""
 
         var state = PlaybackState(
             bundleIdentifier: MediaAppBundleID.spotify,
@@ -128,23 +158,19 @@ final class SpotifyController: MediaControllerProtocol {
             state.artwork = existingArtwork
         }
 
-    playbackState = state
+        publish(state, trackURI: trackURI)
 
         if !artworkURL.isEmpty, let url = URL(string: artworkURL) {
             guard artworkURL != lastArtworkURL || state.artwork == nil else { return }
             artworkFetchTask?.cancel()
-
-            let currentState = state
 
             artworkFetchTask = Task {
                 do {
                     let data = try await ImageService.shared.fetchImageData(from: url)
 
                     await MainActor.run { [weak self] in
-                        guard let self = self else { return }
-                        var updatedState = currentState
-                        updatedState.artwork = data
-                        self.playbackState = updatedState
+                        guard let self, self.trackURI == trackURI else { return }
+                        self.playbackState.artwork = data
                         self.lastArtworkURL = artworkURL
                         self.artworkFetchTask = nil
                     }
@@ -158,6 +184,43 @@ final class SpotifyController: MediaControllerProtocol {
     }
 
 // MARK: - Private Methods
+
+    private func publish(_ newState: PlaybackState, trackURI newURI: String) {
+        var state = newState
+        if newURI == trackURI {
+            state.isFavorite = supportsFavorite && playbackState.isFavorite
+        } else {
+            trackURI = newURI
+            favoriteRevision += 1
+            lastFavoriteCheck = .distantPast
+        }
+        playbackState = state
+        refreshFavoriteIfNeeded()
+    }
+
+    private func refreshFavoriteIfNeeded() {
+        guard supportsFavorite, Self.canSave(trackURI),
+              Date().timeIntervalSince(lastFavoriteCheck) > favoriteRefreshInterval else { return }
+        lastFavoriteCheck = Date()
+
+        let uri = trackURI
+        let revision = favoriteRevision
+        Task { [weak self] in
+            do {
+                let isSaved = try await SpotifyAccount.shared.isSaved(uri: uri)
+                guard let self, self.favoriteRevision == revision,
+                      self.playbackState.isFavorite != isSaved else { return }
+                self.playbackState.isFavorite = isSaved
+            } catch {
+                NSLog("[Spotify] Couldn't check like state: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Ads and local files can't be saved to a Spotify library.
+    private static func canSave(_ uri: String) -> Bool {
+        uri.hasPrefix("spotify:track:") || uri.hasPrefix("spotify:episode:")
+    }
 
     private func executeCommand(_ command: String) async {
         await AppleScriptControllerSupport.executeCommand(command, appName: "Spotify")
@@ -184,9 +247,10 @@ final class SpotifyController: MediaControllerProtocol {
                 set repeatState to repeating
                 set currentVolume to sound volume
                 set artworkURL to artwork url of current track
-                return {playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, trackPosition, trackDuration, shuffleState, repeatState, currentVolume, artworkURL}
+                set trackURI to id of current track
+                return {playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, trackPosition, trackDuration, shuffleState, repeatState, currentVolume, artworkURL, trackURI}
             on error
-                return {false, "Unknown", "Unknown", "Unknown", 0, 0, false, false, 50, ""}
+                return {false, "Unknown", "Unknown", "Unknown", 0, 0, false, false, 50, "", ""}
             end try
         end tell
         """

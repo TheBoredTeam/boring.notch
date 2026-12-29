@@ -379,6 +379,17 @@ final class MusicManager: ObservableObject {
             }
             .store(in: &controllerCancellables)
 
+        if type == .spotify {
+            Defaults.publisher(.spotifyConnected, options: [])
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self, controller] _ in
+                    guard let self, self.activeController === controller else { return }
+                    self.canFavoriteTrack = controller.supportsFavorite
+                    self.forceUpdate()
+                }
+                .store(in: &controllerCancellables)
+        }
+
         if let runtimeController = controller as? any NowPlayingRuntimeControlling {
             runtimeFailureTask = Task { @MainActor [weak self, runtimeController] in
                 for await _ in runtimeController.runtimeFailures {
