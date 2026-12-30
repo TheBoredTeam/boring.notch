@@ -54,6 +54,10 @@ final class NotchWindowManager {
 
     func screenLocked() {
         isScreenLocked = true
+        // A pinned notch would otherwise stay open, with the camera running, on the lock screen.
+        for viewModel in [primaryViewModel] + viewModels.values where viewModel.notchState == .open {
+            viewModel.close()
+        }
         if !Defaults[.showOnLockScreen] {
             cleanupWindows()
         } else {
@@ -249,7 +253,9 @@ final class NotchWindowManager {
             coordinator.selectedScreenUUID = selectedUUID
 
             primaryViewModel.screenUUID = selectedScreen.displayUUID
-            primaryViewModel.notchSize = getClosedNotchSize(screenUUID: selectedScreen.displayUUID)
+            if primaryViewModel.notchState == .closed {
+                primaryViewModel.notchSize = getClosedNotchSize(screenUUID: selectedScreen.displayUUID)
+            }
 
             if primaryWindow == nil {
                 primaryWindow = createBoringNotchWindow(for: selectedScreen, with: primaryViewModel)

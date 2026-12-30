@@ -27,6 +27,7 @@ final class BoringViewModel: NSObject, ObservableObject {
     @Published var isHoveringCalendar: Bool = false
     /// Keeps the open notch alive while a popover is showing.
     @Published var isPopoverActive: Bool = false
+    @Published var isPinned: Bool = false
 
     @Published var screenUUID: String?
 
@@ -197,6 +198,7 @@ final class BoringViewModel: NSObject, ObservableObject {
         self.closedNotchSize = self.notchSize
         self.notchState = .closed
         self.isPopoverActive = false
+        self.isPinned = false
         if self.coordinator.shouldShowSneakPeek(on: self.screenUUID) {
             self.coordinator.toggleSneakPeek(status: false, type: .music, targetScreenUUID: self.screenUUID)
         }
@@ -209,6 +211,13 @@ final class BoringViewModel: NSObject, ObservableObject {
         } else if !coordinator.openLastTabByDefault {
             coordinator.currentView = .home
         }
+    }
+
+    /// For automatic closes (pointer exit, timers); explicit ones call `close()`, which also unpins.
+    func closeIfUnpinned() {
+        // Compact mode hides the pin button, so a pin there could not be undone.
+        guard !isPinned || Defaults[.compactMode] else { return }
+        close()
     }
 
     func closeHello() {

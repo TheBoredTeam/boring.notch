@@ -406,7 +406,7 @@ struct ContentView: View {
 
                 dropInteraction.dropEvent = false
                 if !SharingStateManager.shared.preventNotchClose {
-                    vm.close()
+                    vm.closeIfUnpinned()
                 }
             }
         }
@@ -813,7 +813,7 @@ extension ContentView {
                    !self.isHovering,
                    !self.vm.isPopoverActive,
                    !SharingStateManager.shared.preventNotchClose {
-                    self.vm.close()
+                    self.vm.closeIfUnpinned()
                 }
             }
         }
@@ -875,7 +875,7 @@ extension ContentView {
                     if self.vm.notchState == .open,
                        !self.vm.isPopoverActive,
                        !SharingStateManager.shared.preventNotchClose {
-                        self.vm.close()
+                        self.vm.closeIfUnpinned()
                     }
                 }
             }

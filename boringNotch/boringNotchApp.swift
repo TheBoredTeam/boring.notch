@@ -310,7 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         do {
                             try await Task.sleep(for: .seconds(3))
                             await MainActor.run {
-                                viewModel?.close()
+                                viewModel?.closeIfUnpinned()
                             }
                         } catch { }
                     }
