@@ -52,8 +52,9 @@ class SettingsWindowController: NSWindowController {
         window.toolbarStyle = .unified
         window.isMovableByWindowBackground = true
 
-        // Make it behave like a regular app window with proper Spaces support
-        window.collectionBehavior = [.managed, .participatesInCycle, .fullScreenAuxiliary]
+        // Make it behave like a regular app window with proper Spaces support.
+        // Keep it out of other apps' full-screen spaces, where its pop-up menus don't work.
+        window.collectionBehavior = [.managed, .participatesInCycle, .fullScreenNone]
 
         // Ensure proper window behavior
         window.hidesOnDeactivate = false
