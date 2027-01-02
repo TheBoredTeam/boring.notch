@@ -198,6 +198,7 @@ struct CompactHomeView: View {
                 .resizable().scaledToFill()
                 .frame(width: albumArtWidth, height: albumArtWidth)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+                .modifier(PlaybackCoverScale(playing: musicManager.isPlaying))
 
             // Badge scaled to this art. AlbumArtView's is a fixed 30pt with
             // a +10/+10 offset, sized for the 120pt art in the full layout —
@@ -210,6 +211,26 @@ struct CompactHomeView: View {
             }
         }
         .frame(width: albumArtWidth, height: albumArtWidth)
+    }
+}
+
+private struct PlaybackCoverScale: ViewModifier {
+    let playing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        let shrinkDuration = 0.22
+        let motion: Animation = playing
+            ? .spring(response: 0.34, dampingFraction: 0.82)
+            : .easeOut(duration: shrinkDuration)
+        let tint = Animation.easeOut(duration: 0.16).delay(playing ? 0 : shrinkDuration)
+        content
+            .animation(reduceMotion ? nil : tint) { artwork in
+                artwork.colorMultiply(Color(white: playing ? 1 : 0.78))
+            }
+            .animation(reduceMotion ? nil : motion) { artwork in
+                artwork.scaleEffect(playing ? 1 : 0.80, anchor: .center)
+            }
     }
 }
 

@@ -112,6 +112,7 @@ struct AlbumArtView: View {
 }
 
 struct MusicControlsView: View {
+    @ObservedObject private var lyrics = LyricsService.shared
     @ObservedObject var musicManager = MusicManager.shared
     @EnvironmentObject var vm: BoringViewModel
     let horizontalMediaGestureFeedback: CGFloat
@@ -154,7 +155,10 @@ struct MusicControlsView: View {
             )
             .fontWeight(.medium)
             if Defaults[.enableLyrics] {
-                TimelineView(.animation(minimumInterval: 0.25)) { timeline in
+                TimelineView(.animation(
+                    minimumInterval: 0.25,
+                    paused: !musicManager.isPlaying || lyrics.syncedLyrics.isEmpty
+                )) { timeline in
                     let currentElapsed: Double = {
                         guard musicManager.isPlaying else { return musicManager.elapsedTime }
                         let delta = timeline.date.timeIntervalSince(musicManager.timestampDate)
@@ -162,9 +166,9 @@ struct MusicControlsView: View {
                         return min(max(progressed, 0), musicManager.songDuration)
                     }()
                     let lyricDisplay: (line: String, displayDuration: Double?, animationID: Double?) = {
-                        if LyricsService.shared.isFetchingLyrics { return ("Loading lyrics…", nil, nil) }
-                        if !LyricsService.shared.syncedLyrics.isEmpty {
-                            let context = LyricsService.shared.lyricLineContext(at: currentElapsed)
+                        if lyrics.isFetchingLyrics { return ("Loading lyrics…", nil, nil) }
+                        if !lyrics.syncedLyrics.isEmpty {
+                            let context = lyrics.lyricLineContext(at: currentElapsed)
                             let displayDuration = context.endTime.map { max($0 - currentElapsed, 0) }
                             return (context.text, displayDuration, context.startTime)
                         }
