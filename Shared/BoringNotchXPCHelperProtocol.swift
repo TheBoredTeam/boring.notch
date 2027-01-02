@@ -43,6 +43,9 @@ final class BNLunarBrightnessEvent: NSObject, NSSecureCoding {
 }
 
 @objc protocol BoringNotchXPCHelperProtocol {
+    /// Left, right, main and case percentages when reported by macOS.
+    func airPodsBattery(_ name: String, with reply: @escaping ([String: NSNumber]) -> Void)
+
     func isAccessibilityAuthorized(with reply: @escaping (Bool) -> Void)
     func migrateLegacyAppBundle(from sourcePath: String, to destinationPath: String, with reply: @escaping (Bool) -> Void)
     func requestAccessibilityAuthorization()
