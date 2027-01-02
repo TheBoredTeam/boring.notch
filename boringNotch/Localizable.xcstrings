@@ -29140,6 +29140,17 @@
         }
       }
     },
+    "Speakers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speakers"
+          }
+        }
+      }
+    },
     "Speed" : {
       "extractionState" : "stale",
       "localizations" : {

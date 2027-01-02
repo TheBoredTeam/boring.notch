@@ -21,7 +21,11 @@ struct InlineOSD: View {
             HStack(spacing: 5) {
                 OSDIconView(eventType: type, icon: icon, value: value, accent: accent)
 
-                Text(osdTypeName(type))
+                Text(Self.label(
+                    for: type,
+                    outputLabel: AudioOutputRouteResolver.shared.outputLabel,
+                    volumeSource: Defaults[.osdVolumeSource]
+                ))
                     .font(.subheadline)
                     .fontWeight(.medium)
                     .lineLimit(1)
@@ -79,10 +83,12 @@ struct InlineOSD: View {
         .frame(height: vm.closedNotchSize.height + (hoverAnimation ? 8 : 0), alignment: .center)
     }
 
-    func osdTypeName(_ type: SneakContentType) -> String {
+    static func label(for type: SneakContentType, outputLabel: String?, volumeSource: OSDControlSource) -> String {
         switch type {
             case .volume:
-                return NSLocalizedString("Volume", comment: "")
+                // BetterDisplay reports a display's volume, which may not be the default output.
+                let deviceLabel = volumeSource == .builtin ? outputLabel : nil
+                return deviceLabel ?? NSLocalizedString("Volume", comment: "")
             case .brightness:
                 return NSLocalizedString("Brightness", comment: "")
             case .backlight:

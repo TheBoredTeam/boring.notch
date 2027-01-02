@@ -25,6 +25,19 @@ final class AudioOutputRouteResolver {
 
     private let stateQueue = DispatchQueue(label: "AudioOutputRouteResolver.state")
     private var cachedRouteKind: AudioOutputRouteKind = .unknown
+    private var cachedDeviceName = ""
+
+    /// Label for the current output device, or nil when CoreAudio can't name it.
+    var outputLabel: String? {
+        let (name, kind) = stateQueue.sync { (cachedDeviceName, cachedRouteKind) }
+        return Self.outputLabel(deviceName: name, kind: kind)
+    }
+
+    /// Built-in names like "MacBook Air Speakers" don't fit beside the notch.
+    static func outputLabel(deviceName: String, kind: AudioOutputRouteKind) -> String? {
+        if kind == .builtInSpeaker { return NSLocalizedString("Speakers", comment: "") }
+        return deviceName.isEmpty ? nil : deviceName
+    }
 
     /// Symbol for the current output route, independent of volume level —
     /// for the media-output button, which shows *where* audio is going
@@ -81,15 +94,16 @@ final class AudioOutputRouteResolver {
     }
 
     private func refreshCachedRouteKind() {
-        let currentRoute = currentRouteKind()
+        let (routeKind, deviceName) = currentRoute()
         stateQueue.sync {
-            self.cachedRouteKind = currentRoute
+            self.cachedRouteKind = routeKind
+            self.cachedDeviceName = deviceName
         }
     }
 
-    private func currentRouteKind() -> AudioOutputRouteKind {
+    private func currentRoute() -> (kind: AudioOutputRouteKind, deviceName: String) {
         let deviceID = systemOutputDeviceID()
-        guard deviceID != kAudioObjectUnknown else { return .unknown }
+        guard deviceID != kAudioObjectUnknown else { return (.unknown, "") }
 
         let deviceName = readStringProperty(deviceID: deviceID, selector: kAudioObjectPropertyName)
         let manufacturer = readStringProperty(
@@ -98,11 +112,12 @@ final class AudioOutputRouteResolver {
         )
         let transportType = readTransportType(deviceID: deviceID)
 
-        return classifyOutputRoute(
+        let kind = classifyOutputRoute(
             deviceName: deviceName,
             manufacturer: manufacturer,
             transportType: transportType
         )
+        return (kind, deviceName)
     }
 
     private func systemOutputDeviceID() -> AudioObjectID {
