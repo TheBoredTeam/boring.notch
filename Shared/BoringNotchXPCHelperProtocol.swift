@@ -60,6 +60,7 @@ final class BNLunarBrightnessEvent: NSObject, NSSecureCoding {
     func startNotificationWatching(with reply: @escaping (Bool) -> Void)
     func stopNotificationWatching()
     func setNotificationFilter(_ bundleIDs: [String], allApps: Bool)
+    func frontmostAppMenuBarItemBounds(for processIdentifier: Int32, with reply: @escaping ([[String: Double]]) -> Void)
 }
 
 @objc protocol BoringNotchXPCHelperDelegate {

@@ -40,6 +40,12 @@ struct ContentView: View {
     @Default(.showNotHumanFace) var showNotHumanFace
     @Default(.menuBarCollisionBehavior) var menuBarCollisionBehavior
 
+    private var showingStandardMusicPeek: Bool {
+        coordinator.shouldShowSneakPeek(on: vm.screenUUID)
+            && coordinator.sneakPeekState(for: vm.screenUUID).type == .music
+            && Defaults[.sneakPeekStyles] == .standard
+    }
+
     private var isMenuBarCollisionActive: Bool {
         vm.notchState == .closed
             && vm.menuBarCollisionDetected
@@ -47,6 +53,8 @@ struct ContentView: View {
             && (musicManager.isPlaying || !musicManager.isPlayerIdle)
             && coordinator.musicLiveActivityEnabled
             && !vm.hideOnClosed
+            && !showingInlineMusicPeek
+            && !showingStandardMusicPeek
     }
 
     private var shouldHideNowPlayingForMenuBar: Bool {
@@ -131,7 +139,7 @@ struct ContentView: View {
         // The inline song-change peek is drawn inside the music pill, so it
         // has to bring the pill with it even when the persistent live
         // activity is turned off — otherwise the peek never appears.
-        if (musicIsShowing || showingInlineMusicPeek) && !shouldHideNowPlayingForMenuBar {
+        if showingInlineMusicPeek || (musicIsShowing && !shouldHideNowPlayingForMenuBar) {
             items.append(.music)
         }
 
@@ -519,7 +527,7 @@ struct ContentView: View {
                           }
                            // Old sneak peek music
                            else if coordinator.sneakPeekState(for: vm.screenUUID).type == .music {
-                               if vm.notchState == .closed && !vm.hideOnClosed && !shouldHideNowPlayingForMenuBar && Defaults[.sneakPeekStyles] == .standard {
+                               if vm.notchState == .closed && !vm.hideOnClosed && Defaults[.sneakPeekStyles] == .standard {
                                    HStack(alignment: .center) {
                                        Image(systemName: "music.note")
                                        GeometryReader { geo in
@@ -528,13 +536,12 @@ struct ContentView: View {
                                    }
                                    .foregroundStyle(.gray)
                                    .padding(.bottom, 10)
-                                   .opacity(shouldMakeNowPlayingTransparentForMenuBar ? 0.18 : 1.0)
                                }
                            }
                        }
                         }
                       }
-                      .conditionalModifier((coordinator.shouldShowSneakPeek(on: vm.screenUUID) && (coordinator.sneakPeekState(for: vm.screenUUID).type == .music) && vm.notchState == .closed && !vm.hideOnClosed && !shouldHideNowPlayingForMenuBar && Defaults[.sneakPeekStyles] == .standard) || (coordinator.shouldShowSneakPeek(on: vm.screenUUID) && (coordinator.sneakPeekState(for: vm.screenUUID).type != .music) && (vm.notchState == .closed))) { view in
+                      .conditionalModifier((coordinator.shouldShowSneakPeek(on: vm.screenUUID) && (coordinator.sneakPeekState(for: vm.screenUUID).type == .music) && vm.notchState == .closed && !vm.hideOnClosed && Defaults[.sneakPeekStyles] == .standard) || (coordinator.shouldShowSneakPeek(on: vm.screenUUID) && (coordinator.sneakPeekState(for: vm.screenUUID).type != .music) && (vm.notchState == .closed))) { view in
                           view
                               .fixedSize()
                       }

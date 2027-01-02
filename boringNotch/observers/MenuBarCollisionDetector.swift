@@ -7,7 +7,6 @@
 //
 
 import AppKit
-import ApplicationServices
 import Combine
 import Defaults
 
@@ -20,6 +19,7 @@ final class MenuBarCollisionDetector: ObservableObject {
     @Published private(set) var collidingScreens: [String: Bool] = [:]
 
     private var pollingTask: Task<Void, Never>?
+    private var refreshTask: Task<Void, Never>?
     private var cancellables: Set<AnyCancellable> = []
     private var workspaceObservers: [NSObjectProtocol] = []
 
@@ -33,6 +33,7 @@ final class MenuBarCollisionDetector: ObservableObject {
 
     deinit {
         pollingTask?.cancel()
+        refreshTask?.cancel()
         for observer in workspaceObservers {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
             NotificationCenter.default.removeObserver(observer)
@@ -94,6 +95,8 @@ final class MenuBarCollisionDetector: ObservableObject {
         guard isEnabled && isMusicActive else {
             pollingTask?.cancel()
             pollingTask = nil
+            refreshTask?.cancel()
+            refreshTask = nil
             if !collidingScreens.isEmpty {
                 collidingScreens = [:]
             }
@@ -114,34 +117,50 @@ final class MenuBarCollisionDetector: ObservableObject {
 
     func refreshCollisions() {
         guard Defaults[.menuBarCollisionBehavior] != .off else {
+            refreshTask?.cancel()
+            refreshTask = nil
             if !collidingScreens.isEmpty {
                 collidingScreens = [:]
             }
             return
         }
 
-        let screens = NSScreen.screens
-        guard let primaryScreenHeight = screens.first?.frame.height else {
-            collidingScreens = [:]
-            return
-        }
+        let frontAppPID = frontmostApplicationPID()
 
-        let statusItemBounds = fetchStatusItemBounds()
-        let appMenuBounds = fetchFrontmostAppMenuBounds()
-        let allMenuItemBounds = statusItemBounds + appMenuBounds
+        refreshTask?.cancel()
+        refreshTask = Task { [weak self] in
+            let appMenuBounds = await self?.fetchFrontmostAppMenuBounds(for: frontAppPID) ?? []
+            guard !Task.isCancelled,
+                  let self,
+                  Defaults[.menuBarCollisionBehavior] != .off
+            else {
+                return
+            }
 
-        var updated: [String: Bool] = [:]
-        for screen in screens {
-            guard let uuid = screen.displayUUID else { continue }
-            updated[uuid] = hasCollision(
-                on: screen,
-                primaryScreenHeight: primaryScreenHeight,
-                menuItemBounds: allMenuItemBounds
-            )
-        }
+            let screens = NSScreen.screens
+            guard let primaryScreenHeight = screens.first?.frame.height else {
+                if !self.collidingScreens.isEmpty {
+                    self.collidingScreens = [:]
+                }
+                return
+            }
 
-        if updated != collidingScreens {
-            collidingScreens = updated
+            let statusItemBounds = self.fetchStatusItemBounds()
+            let allMenuItemBounds = statusItemBounds + appMenuBounds
+
+            var updated: [String: Bool] = [:]
+            for screen in screens {
+                guard let uuid = screen.displayUUID else { continue }
+                updated[uuid] = self.hasCollision(
+                    on: screen,
+                    primaryScreenHeight: primaryScreenHeight,
+                    menuItemBounds: allMenuItemBounds
+                )
+            }
+
+            if updated != self.collidingScreens {
+                self.collidingScreens = updated
+            }
         }
     }
 
@@ -237,50 +256,19 @@ final class MenuBarCollisionDetector: ObservableObject {
         return rects
     }
 
-    /// Queries frontmost app menu bar items via Accessibility when authorized.
-    private func fetchFrontmostAppMenuBounds() -> [CGRect] {
-        guard AXIsProcessTrusted(),
-              let frontApp = NSWorkspace.shared.frontmostApplication,
-              frontApp.processIdentifier != ProcessInfo.processInfo.processIdentifier else {
-            return []
+    private func frontmostApplicationPID() -> pid_t? {
+        guard let frontApp = NSWorkspace.shared.frontmostApplication,
+              frontApp.processIdentifier != ProcessInfo.processInfo.processIdentifier
+        else {
+            return nil
         }
+        return frontApp.processIdentifier
+    }
 
-        let appElement = AXUIElementCreateApplication(frontApp.processIdentifier)
-        var menuBarRef: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(appElement, kAXMenuBarAttribute as CFString, &menuBarRef) == .success,
-              let menuBar = menuBarRef else {
-            return []
-        }
-
-        var childrenRef: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(menuBar as! AXUIElement, kAXChildrenAttribute as CFString, &childrenRef) == .success,
-              let children = childrenRef as? [AXUIElement] else {
-            return []
-        }
-
-        var rects: [CGRect] = []
-        rects.reserveCapacity(children.count)
-
-        for child in children {
-            var posRef: CFTypeRef?
-            var sizeRef: CFTypeRef?
-            guard AXUIElementCopyAttributeValue(child, kAXPositionAttribute as CFString, &posRef) == .success,
-                  AXUIElementCopyAttributeValue(child, kAXSizeAttribute as CFString, &sizeRef) == .success,
-                  let posAX = posRef,
-                  let sizeAX = sizeRef else {
-                continue
-            }
-
-            var origin = CGPoint.zero
-            var size = CGSize.zero
-            if AXValueGetValue(posAX as! AXValue, .cgPoint, &origin),
-               AXValueGetValue(sizeAX as! AXValue, .cgSize, &size),
-               size.width > 1,
-               size.height > 1 {
-                rects.append(CGRect(origin: origin, size: size))
-            }
-        }
-
-        return rects
+    /// Queries frontmost app menu bar items via the unsandboxed XPC helper
+    /// because App Sandbox restricts Accessibility API calls in the main app.
+    private func fetchFrontmostAppMenuBounds(for processIdentifier: pid_t?) async -> [CGRect] {
+        guard let processIdentifier else { return [] }
+        return await XPCHelperClient.shared.frontmostAppMenuBarItemBounds(for: processIdentifier)
     }
 }

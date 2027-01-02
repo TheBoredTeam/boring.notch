@@ -169,6 +169,91 @@ class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
             Self.watcher.configureFilter(bundleIDs: Set(bundleIDs), allApps: allApps)
         }
     }
+
+    // MARK: - Menu Bar Accessibility Lookup
+
+    private static let menuBarAXQueue = DispatchQueue(
+        label: "BoringNotchXPCHelper.menuBarAX",
+        qos: .userInitiated
+    )
+
+    @objc func frontmostAppMenuBarItemBounds(
+        for processIdentifier: Int32,
+        with reply: @escaping ([[String: Double]]) -> Void
+    ) {
+        Self.menuBarAXQueue.async {
+            guard AXIsProcessTrusted(), processIdentifier > 0 else {
+                reply([])
+                return
+            }
+
+            let appElement = AXUIElementCreateApplication(processIdentifier)
+            AXUIElementSetMessagingTimeout(appElement, 0.25)
+
+            var menuBarRef: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(appElement, kAXMenuBarAttribute as CFString, &menuBarRef) == .success,
+                  let menuBarRaw = menuBarRef,
+                  CFGetTypeID(menuBarRaw) == AXUIElementGetTypeID()
+            else {
+                reply([])
+                return
+            }
+
+            let menuBar = menuBarRaw as! AXUIElement
+            AXUIElementSetMessagingTimeout(menuBar, 0.25)
+
+            var childrenRef: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(menuBar, kAXChildrenAttribute as CFString, &childrenRef) == .success,
+                  let children = childrenRef as? [AXUIElement]
+            else {
+                reply([])
+                return
+            }
+
+            var rects: [[String: Double]] = []
+            rects.reserveCapacity(children.count)
+
+            for child in children {
+                AXUIElementSetMessagingTimeout(child, 0.25)
+
+                var posRef: CFTypeRef?
+                var sizeRef: CFTypeRef?
+                guard AXUIElementCopyAttributeValue(child, kAXPositionAttribute as CFString, &posRef) == .success,
+                      AXUIElementCopyAttributeValue(child, kAXSizeAttribute as CFString, &sizeRef) == .success,
+                      let posRaw = posRef,
+                      let sizeRaw = sizeRef,
+                      CFGetTypeID(posRaw) == AXValueGetTypeID(),
+                      CFGetTypeID(sizeRaw) == AXValueGetTypeID()
+                else {
+                    continue
+                }
+
+                let posAX = posRaw as! AXValue
+                let sizeAX = sizeRaw as! AXValue
+                guard AXValueGetType(posAX) == .cgPoint,
+                      AXValueGetType(sizeAX) == .cgSize
+                else {
+                    continue
+                }
+
+                var origin = CGPoint.zero
+                var size = CGSize.zero
+                if AXValueGetValue(posAX, .cgPoint, &origin),
+                   AXValueGetValue(sizeAX, .cgSize, &size),
+                   size.width > 1,
+                   size.height > 1 {
+                    rects.append([
+                        "x": Double(origin.x),
+                        "y": Double(origin.y),
+                        "w": Double(size.width),
+                        "h": Double(size.height)
+                    ])
+                }
+            }
+
+            reply(rects)
+        }
+    }
     private class KeyboardBrightnessClient {
         private static let keyboardID: UInt64 = 1
         private var clientInstance: NSObject?
