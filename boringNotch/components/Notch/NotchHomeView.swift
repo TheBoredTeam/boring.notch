@@ -87,10 +87,22 @@ struct AlbumArtView: View {
             .allowsHitTesting(false)
     }
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var albumArtImage: some View {
-        Image(nsImage: musicManager.albumArt)
-            .interpolation(.high)
-            .resizable().scaledToFit()
+        let artwork = musicManager.albumArt
+        return ZStack {
+            Image(nsImage: artwork)
+                .interpolation(.high)
+                .resizable().scaledToFit()
+                .blendMode(.plusLighter)
+                .id(ObjectIdentifier(artwork))
+                .transition(reduceMotion ? .identity : .opacity)
+        }
+            // Blend the two images together without adding the background.
+            .compositingGroup()
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.28),
+                       value: ObjectIdentifier(artwork))
             .clipShape(
                 RoundedRectangle(
                     cornerRadius: MusicPlayerImageSizes.cornerRadiusInset.opened)
