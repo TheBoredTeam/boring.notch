@@ -50,6 +50,18 @@ enum MusicControlButton: String, CaseIterable, Identifiable, Codable, Defaults.S
         .mediaOutput
     ]
 
+    static let supportedSkipSymbolIntervals: Set<Int> = [5, 10, 15, 30, 45, 60, 75, 90]
+
+    static func backwardIconName(for seconds: Int) -> String {
+        let clamped = max(1, seconds)
+        return supportedSkipSymbolIntervals.contains(clamped) ? "gobackward.\(clamped)" : "gobackward"
+    }
+
+    static func forwardIconName(for seconds: Int) -> String {
+        let clamped = max(1, seconds)
+        return supportedSkipSymbolIntervals.contains(clamped) ? "goforward.\(clamped)" : "goforward"
+    }
+
     var label: String {
         switch self {
         case .shuffle:
@@ -67,9 +79,9 @@ enum MusicControlButton: String, CaseIterable, Identifiable, Codable, Defaults.S
         case .favorite:
             return String(localized: "Favorite")
         case .goBackward:
-            return String(localized: "Backward 15s")
+            return String(localized: "Backward \(max(1, Defaults[.skipInterval]))s")
         case .goForward:
-            return String(localized: "Forward 15s")
+            return String(localized: "Forward \(max(1, Defaults[.skipInterval]))s")
         case .mediaOutput:
             return String(localized: "Audio output")
         case .none:
@@ -83,6 +95,18 @@ enum MusicControlButton: String, CaseIterable, Identifiable, Codable, Defaults.S
             return isPlaying ? String(localized: "Pause") : String(localized: "Play")
         case .favorite:
             return isFavorite ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")
+        default:
+            return label
+        }
+    }
+
+    func label(for skipInterval: Int) -> String {
+        let interval = max(1, skipInterval)
+        switch self {
+        case .goBackward:
+            return String(localized: "Backward \(interval)s")
+        case .goForward:
+            return String(localized: "Forward \(interval)s")
         default:
             return label
         }
@@ -105,15 +129,26 @@ enum MusicControlButton: String, CaseIterable, Identifiable, Codable, Defaults.S
         case .favorite:
             return "heart"
         case .goBackward:
-            return "gobackward.15"
+            return Self.backwardIconName(for: Defaults[.skipInterval])
         case .goForward:
-            return "goforward.15"
+            return Self.forwardIconName(for: Defaults[.skipInterval])
         case .mediaOutput:
             // Placeholder for the settings picker; the live button swaps in
             // the actual route's glyph (Mac / headphones / AirPods).
             return "macbook"
         case .none:
             return ""
+        }
+    }
+
+    func iconName(for skipInterval: Int) -> String {
+        switch self {
+        case .goBackward:
+            return Self.backwardIconName(for: skipInterval)
+        case .goForward:
+            return Self.forwardIconName(for: skipInterval)
+        default:
+            return iconName
         }
     }
 

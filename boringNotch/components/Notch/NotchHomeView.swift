@@ -259,6 +259,7 @@ struct MusicControlsView: View {
 /// bounce — and can't drift apart.
 struct MusicControlSlotButton: View {
     @ObservedObject var musicManager = MusicManager.shared
+    @Default(.skipInterval) private var skipInterval
     let slot: MusicControlButton
     let horizontalMediaGestureFeedback: CGFloat
 
@@ -296,12 +297,14 @@ struct MusicControlSlotButton: View {
             case .favorite:
                 FavoriteControlButton()
             case .goBackward:
-                HoverButton(icon: "gobackward.15", scale: .medium) {
-                    MusicManager.shared.skip(seconds: -15)
+                let interval = max(1, skipInterval)
+                HoverButton(icon: MusicControlButton.backwardIconName(for: interval), scale: .medium) {
+                    MusicManager.shared.skip(seconds: -TimeInterval(interval))
                 }
             case .goForward:
-                HoverButton(icon: "goforward.15", scale: .medium) {
-                    MusicManager.shared.skip(seconds: 15)
+                let interval = max(1, skipInterval)
+                HoverButton(icon: MusicControlButton.forwardIconName(for: interval), scale: .medium) {
+                    MusicManager.shared.skip(seconds: TimeInterval(interval))
                 }
             case .none:
                 Color.clear.frame(height: 1)

@@ -18,6 +18,10 @@ struct MediaSettingsView: View {
 
     @Default(.enableLyrics) var enableLyrics
     @ObservedObject private var musicManager = MusicManager.shared
+    @Default(.skipInterval) private var skipInterval
+    @State private var isCustomSkipInterval = !MediaSettingsView.presetSkipIntervals.contains(Defaults[.skipInterval])
+
+    private static let presetSkipIntervals = [5, 10, 15, 30]
 
     private var realtimeAudioWaveformSupported: Bool {
         if #available(macOS 14.2, *) {
@@ -97,6 +101,26 @@ struct MediaSettingsView: View {
 
             Section {
                 MusicSlotConfigurationView()
+                Picker("Skip interval", selection: skipIntervalSelectionBinding) {
+                    ForEach(Self.presetSkipIntervals, id: \.self) { seconds in
+                        Text("\(seconds) seconds").tag(seconds)
+                    }
+                    Text("Custom").tag(-1)
+                }
+                if isCustomSkipInterval {
+                    HStack {
+                        Text("Custom skip interval")
+                        Spacer()
+                        TextField("", value: customSkipIntervalBinding, format: .number)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 64)
+                            .multilineTextAlignment(.trailing)
+                        Text("seconds")
+                            .foregroundStyle(.secondary)
+                        Stepper("", value: customSkipIntervalBinding, in: 1...300, step: 1)
+                            .labelsHidden()
+                    }
+                }
                 Defaults.Toggle(key: .enableLyrics) {
                     HStack {
                         Text("Show lyrics below artist name")
@@ -216,5 +240,33 @@ struct MediaSettingsView: View {
         Text(text)
             .foregroundStyle(.secondary)
             .font(.caption)
+    }
+
+    private var skipIntervalSelectionBinding: Binding<Int> {
+        Binding(
+            get: {
+                if isCustomSkipInterval || !Self.presetSkipIntervals.contains(skipInterval) {
+                    return -1
+                }
+                return skipInterval
+            },
+            set: { newValue in
+                if newValue == -1 {
+                    isCustomSkipInterval = true
+                } else {
+                    isCustomSkipInterval = false
+                    skipInterval = newValue
+                }
+            }
+        )
+    }
+
+    private var customSkipIntervalBinding: Binding<Int> {
+        Binding(
+            get: { max(1, min(300, skipInterval)) },
+            set: { newValue in
+                skipInterval = max(1, min(300, newValue))
+            }
+        )
     }
 }
