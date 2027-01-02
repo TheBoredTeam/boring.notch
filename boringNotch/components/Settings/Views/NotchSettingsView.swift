@@ -21,6 +21,7 @@ struct NotchSettingsView: View {
     @Default(.openNotchOnHover) var openNotchOnHover
     @Default(.enableHaptics) var enableHaptics
     @Default(.hapticStrength) var hapticStrength
+    @State private var fallbackHapticTrigger: Bool = false
     @Default(.enableOpeningAnimation) var enableOpeningAnimation
     @Default(.animationSpeedMultiplier) var animationSpeedMultiplier
 
@@ -138,7 +139,12 @@ struct NotchSettingsView: View {
                         Text(LocalizedStringKey(strength.rawValue)).tag(strength)
                     }
                 }
-                .sensoryFeedback(hapticStrength.sensoryFeedback, trigger: hapticStrength)
+                .sensoryFeedback(hapticStrength.sensoryFeedback, trigger: fallbackHapticTrigger)
+                .onChange(of: hapticStrength) { _, _ in
+                    performHapticFeedback {
+                        fallbackHapticTrigger.toggle()
+                    }
+                }
             }
             Toggle("Remember last tab", isOn: $coordinator.openLastTabByDefault)
             if openNotchOnHover {

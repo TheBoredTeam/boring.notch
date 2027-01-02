@@ -217,6 +217,22 @@ final class XPCHelperClient: NSObject, ObservableObject {
         }
     }
 
+    // MARK: - Haptic Feedback
+
+    func playHapticFeedback(intensity: Float) async -> Bool {
+        do {
+            let service = ensureRemoteService()
+            return try await service.withContinuation { service, continuation in
+                service.playHapticFeedback(intensity: intensity) { played in
+                    continuation.resume(returning: played)
+                }
+            }
+        } catch {
+            lastError = .transport(underlying: error)
+            return false
+        }
+    }
+
     // MARK: - Keyboard Brightness
 
     func currentKeyboardBrightness() async -> Float? {

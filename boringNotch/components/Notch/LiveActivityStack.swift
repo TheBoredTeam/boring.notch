@@ -96,7 +96,7 @@ struct LiveActivityStack<Content: View>: View {
         let next = clampedIndex + delta
         guard items.indices.contains(next) else { return }
         withAnimation(.smooth(duration: 0.3)) { index = next }
-        if Defaults[.enableHaptics] { haptics.toggle() }
+        performHapticFeedback { haptics.toggle() }
     }
 }
 

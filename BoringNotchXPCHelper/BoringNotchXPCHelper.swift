@@ -169,6 +169,151 @@ class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
             Self.watcher.configureFilter(bundleIDs: Set(bundleIDs), allApps: allApps)
         }
     }
+
+    // MARK: - Trackpad Haptic Feedback (MultitouchSupport)
+
+    /// Drives the Force Touch trackpad actuator directly via the private
+    /// `MultitouchSupport` framework so haptic strength can be scaled
+    /// continuously (`0.0 ... 1.0`), adapted from https://github.com/os6/nospeaker.
+    /// Runs in the unsandboxed XPC helper and returns `false` when unavailable
+    /// so the app can fall back to public `SensoryFeedback`.
+    private final class TrackpadHapticClient {
+        private typealias CreateList = @convention(c) () -> Unmanaged<CFArray>?
+        private typealias GetID = @convention(c) (UnsafeMutableRawPointer, UnsafeMutablePointer<UInt64>) -> Int32
+        private typealias IsBuiltIn = @convention(c) (UnsafeMutableRawPointer) -> Bool
+        private typealias ActuatorCreate = @convention(c) (UInt64) -> Unmanaged<CFTypeRef>?
+        private typealias ActuatorOpen = @convention(c) (CFTypeRef) -> Int32
+        private typealias ActuatorClose = @convention(c) (CFTypeRef) -> Int32
+        private typealias ActuationCreate = @convention(c) (CFDictionary, Int32) -> UnsafeMutableRawPointer?
+        private typealias ActuationPlay = @convention(c) (UnsafeMutableRawPointer, UnsafeMutableRawPointer, UInt32, Float, Float) -> Int32
+
+        private let queue = DispatchQueue(label: "BoringNotchXPCHelper.haptics", qos: .userInteractive)
+        private let handle: UnsafeMutableRawPointer?
+        private let createList: CreateList?
+        private let getID: GetID?
+        private let isBuiltIn: IsBuiltIn?
+        private let actuatorCreate: ActuatorCreate?
+        private let actuatorOpen: ActuatorOpen?
+        private let actuatorClose: ActuatorClose?
+        private let actuationCreate: ActuationCreate?
+        private let actuationPlay: ActuationPlay?
+        private var actuator: CFTypeRef?
+
+        init() {
+            let loaded = dlopen(
+                "/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport",
+                RTLD_NOW
+            )
+            self.handle = loaded
+
+            func sym<T>(_ name: String, _: T.Type) -> T? {
+                guard let loaded, let pointer = dlsym(loaded, name) else { return nil }
+                return unsafeBitCast(pointer, to: T.self)
+            }
+
+            self.createList = sym("MTDeviceCreateList", CreateList.self)
+            self.getID = sym("MTDeviceGetDeviceID", GetID.self)
+            self.isBuiltIn = sym("MTDeviceIsBuiltIn", IsBuiltIn.self)
+            self.actuatorCreate = sym("MTActuatorCreateFromDeviceID", ActuatorCreate.self)
+            self.actuatorOpen = sym("MTActuatorOpen", ActuatorOpen.self)
+            self.actuatorClose = sym("MTActuatorClose", ActuatorClose.self)
+            self.actuationCreate = sym("MTActuationCreateFromDictionary", ActuationCreate.self)
+            self.actuationPlay = sym("MTActuationActuate", ActuationPlay.self)
+        }
+
+        deinit {
+            queue.sync {
+                closeActuatorLocked()
+            }
+        }
+
+        func play(intensity: Float, completion: @escaping (Bool) -> Void) {
+            queue.async { [weak self] in
+                guard let self else {
+                    completion(false)
+                    return
+                }
+                completion(self.playLocked(intensity: intensity))
+            }
+        }
+
+        private func playLocked(intensity: Float) -> Bool {
+            let clampedLevel = min(1.0, max(0.0, intensity))
+            guard clampedLevel > 0 else { return true }
+
+            guard let actuationCreate, let actuationPlay else { return false }
+            guard let motor = ensureActuatorLocked() else { return false }
+
+            // Short Gaussian pulse with empty Tones for a crisp tactile tap without audible buzz.
+            // Never drive overall level past 1.0 (higher values can stall the trackpad driver).
+            let shape: [String: Any] = [
+                "BaseWaveform": [
+                    "Type": "Gaussian",
+                    "Amplitude": 1.0,
+                    "DurationMS": 12.0
+                ],
+                "Tones": [[String: Any]]()
+            ]
+
+            guard let actuation = actuationCreate(shape as CFDictionary, 0) else {
+                return false
+            }
+            defer {
+                Unmanaged<AnyObject>.fromOpaque(actuation).release()
+            }
+
+            let motorPointer = Unmanaged.passUnretained(motor as AnyObject).toOpaque()
+            let status = actuationPlay(actuation, motorPointer, 0, clampedLevel, 0)
+            if status != 0 {
+                // Re-open on the next call in case the trackpad was disconnected or reset.
+                closeActuatorLocked()
+                return false
+            }
+            return true
+        }
+
+        private func ensureActuatorLocked() -> CFTypeRef? {
+            if let actuator { return actuator }
+            guard let createList, let getID, let actuatorCreate, let actuatorOpen else {
+                return nil
+            }
+            guard let list = createList()?.takeRetainedValue(), CFArrayGetCount(list) > 0 else {
+                return nil
+            }
+
+            var candidates: [(id: UInt64, builtIn: Bool)] = []
+            for index in 0..<CFArrayGetCount(list) {
+                guard let raw = CFArrayGetValueAtIndex(list, index) else { continue }
+                let device = UnsafeMutableRawPointer(mutating: raw)
+                var id: UInt64 = 0
+                if getID(device, &id) == 0 {
+                    candidates.append((id: id, builtIn: isBuiltIn?(device) ?? false))
+                }
+            }
+
+            // Prefer the built-in Force Touch trackpad; fall back to an external Magic Trackpad.
+            for candidate in candidates.sorted(by: { $0.builtIn && !$1.builtIn }) {
+                if let ref = actuatorCreate(candidate.id)?.takeRetainedValue(), actuatorOpen(ref) == 0 {
+                    actuator = ref
+                    return ref
+                }
+            }
+            return nil
+        }
+
+        private func closeActuatorLocked() {
+            if let actuator {
+                _ = actuatorClose?(actuator)
+                self.actuator = nil
+            }
+        }
+    }
+
+    private static let hapticClient = TrackpadHapticClient()
+
+    @objc func playHapticFeedback(intensity: Float, with reply: @escaping (Bool) -> Void) {
+        Self.hapticClient.play(intensity: intensity, completion: reply)
+    }
     private class KeyboardBrightnessClient {
         private static let keyboardID: UInt64 = 1
         private var clientInstance: NSObject?

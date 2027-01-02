@@ -55,7 +55,7 @@ struct WheelPicker: View {
                                 scrollPosition = index
                             }
                             if Defaults[.enableHaptics] {
-                                haptics.toggle()
+                                performHapticFeedback { haptics.toggle() }
                             }
                         }
                     }
@@ -138,9 +138,7 @@ struct WheelPicker: View {
                 }
                 let newDate = dateForItemIndex(index: newIndex, spacerNum: spacerNum)
                 selectedDate = newDate
-                if Defaults[.enableHaptics] {
-                    haptics.toggle()
-                }
+                performHapticFeedback { haptics.toggle() }
             }
         }
     }
@@ -194,9 +192,7 @@ struct WheelPicker: View {
         let date = dateForItemIndex(index: newIndex, spacerNum: spacerNum)
         if !Calendar.current.isDate(date, inSameDayAs: selectedDate) {
             selectedDate = date
-            if Defaults[.enableHaptics] {
-                haptics.toggle()
-            }
+            performHapticFeedback { haptics.toggle() }
         }
     }
 
@@ -371,9 +367,7 @@ struct WeekStripPicker: View {
             }
             selectedDate = newDate
         }
-        if Defaults[.enableHaptics] {
-            haptics.toggle()
-        }
+        performHapticFeedback { haptics.toggle() }
     }
 
     /// Chevrons page the visible week and carry the selection along (same weekday column).
@@ -385,18 +379,14 @@ struct WeekStripPicker: View {
             displayedWeekStart = newStart
             selectedDate = newSelection
         }
-        if Defaults[.enableHaptics] {
-            haptics.toggle()
-        }
+        performHapticFeedback { haptics.toggle() }
     }
 
     private func selectDate(_ date: Date) {
         withAnimation {
             selectedDate = date
         }
-        if Defaults[.enableHaptics] {
-            haptics.toggle()
-        }
+        performHapticFeedback { haptics.toggle() }
     }
 
     private func startOfWeek(for date: Date) -> Date {
