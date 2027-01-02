@@ -39,6 +39,9 @@ struct ContentView: View {
 
     @Default(.showNotHumanFace) var showNotHumanFace
 
+    @Default(.musicLiveActivityMargin) private var musicLiveActivityMarginSetting
+    private var musicMargin: MusicLiveActivityMargin { .init(musicLiveActivityMarginSetting) }
+
     // Use standardized animations from StandardAnimations enum
     private let animationSpring = StandardAnimations.interactive
 
@@ -205,7 +208,7 @@ struct ContentView: View {
             case .notification:
                 chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
             case .music:
-                chinWidth += (2 * max(0, displayClosedNotchHeight - 12) + 20 + 2 * liveActivityEdgeMargin + 2)
+                chinWidth += (2 * max(0, displayClosedNotchHeight - 12) + 2 * musicMargin.total - 6)
                 // The inline song-change peek widens the pill itself, so the
                 // chin has to grow with it — otherwise the hover region is
                 // narrower than what's on screen.
@@ -646,10 +649,10 @@ struct ContentView: View {
     /// as wide as the notch itself, so on a wider notch there was no room
     /// left for the artist and the labels collided. Sizing from
     /// closedNotchSize keeps a fixed label budget either side whatever the
-    /// hardware is, and keeps liveActivityEdgeMargin in play so content
+    /// hardware is, and keeps the inner margin in play so content
     /// clears the bezel — the inline path had dropped it entirely.
     private var musicActivityCenterWidth: CGFloat {
-        let margin = vm.closedNotchSize.width - 4 + (2 * liveActivityEdgeMargin)
+        let margin = vm.closedNotchSize.width - 4 + (2 * musicMargin.inner)
         guard showingInlineMusicPeek else { return margin }
         return margin + (2 * inlineMusicPeekLabelWidth)
     }
@@ -691,7 +694,8 @@ struct ContentView: View {
                     width: scaledArtSize,
                     height: scaledArtSize
                 )
-                .offset(x: artVerticalInset - liveActivityEdgeMargin)
+                // Only ever outwards: the center section would cover the art's inner edge.
+                .offset(x: min(0, artVerticalInset - (musicMargin.outer - cornerRadiusInsets.closed.top)))
 
             Rectangle()
                 .fill(.black)
@@ -763,6 +767,8 @@ struct ContentView: View {
             height: displayClosedNotchHeight,
             alignment: .center
         )
+        // The closed notch already adds its own horizontal padding around every activity.
+        .padding(.horizontal, musicMargin.outer - cornerRadiusInsets.closed.bottom)
     }
 
     @ViewBuilder
