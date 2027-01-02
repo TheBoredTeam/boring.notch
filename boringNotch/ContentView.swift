@@ -636,6 +636,7 @@ struct ContentView: View {
         coordinator.expandingView.show
             && coordinator.expandingView.type == .music
             && Defaults[.sneakPeekStyles] == .inline
+            && coordinator.isSneakPeekAllowed(on: vm.screenUUID)
     }
 
     /// Width of the black centre section of the closed music pill.
@@ -700,19 +701,13 @@ struct ContentView: View {
                     // vertically centered, so top-aligned labels sat visibly
                     // high against it.
                     HStack(alignment: .center) {
-                        if coordinator.expandingView.show
-                            && coordinator.expandingView.type == .music {
+                        if showingInlineMusicPeek {
                             MarqueeText(
                                 musicManager.songTitle,
                                 color: Defaults[.coloredSpectrogram]
                                     ? Color(nsColor: musicManager.avgColor) : Color.gray,
                                 delayDuration: 0.4,
                                 frameWidth: inlineMusicPeekLabelWidth
-                            )
-                            .opacity(
-                                (coordinator.expandingView.show
-                                    && Defaults[.sneakPeekStyles] == .inline)
-                                    ? 1 : 0
                             )
                             Spacer(minLength: vm.closedNotchSize.width)
                             // Song Artist
@@ -724,12 +719,6 @@ struct ContentView: View {
                                     Defaults[.coloredSpectrogram]
                                         ? Color(nsColor: musicManager.avgColor)
                                         : Color.gray
-                                )
-                                .opacity(
-                                    (coordinator.expandingView.show
-                                        && coordinator.expandingView.type == .music
-                                        && Defaults[.sneakPeekStyles] == .inline)
-                                        ? 1 : 0
                                 )
                         }
                     }
