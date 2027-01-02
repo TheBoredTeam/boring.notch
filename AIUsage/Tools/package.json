@@ -1,0 +1,8 @@
+{
+  "name": "boringnotch-copilot-usage",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@microsoft/copilot-sdk": "2.0.9"
+  }
+}

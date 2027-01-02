@@ -57,7 +57,7 @@ final class BoringViewCoordinator: ObservableObject {
         didSet {
             if !alwaysShowTabs {
                 openLastTabByDefault = false
-                if ShelfStateViewModel.shared.isEmpty || !Defaults[.openShelfByDefault] {
+                if currentView == .shelf && (ShelfStateViewModel.shared.isEmpty || !Defaults[.openShelfByDefault]) {
                     currentView = .home
                 }
             }
@@ -71,6 +71,8 @@ final class BoringViewCoordinator: ObservableObject {
             }
         }
     }
+
+    @AppStorage("openUsageByDefault") var openUsageByDefault = false
 
     // Legacy storage for migration
     @AppStorage("preferred_screen_name") private var legacyPreferredScreenName: String?

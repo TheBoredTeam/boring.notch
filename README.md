@@ -159,6 +159,52 @@ brew install --cask TheBoredTeam/boring-notch/boring-notch
 3. **Build and Run**:
     - Click the "Run" button or press `Cmd + R`. Watch the magic unfold!
 
+### AI Usage
+
+Build and run the app from this branch. For an install that shares neither settings nor update feeds with the official app, build using the Cosmaxis bundle IDs:
+
+```sh
+xcodebuild -project boringNotch.xcodeproj -scheme boringNotch -configuration Debug \
+  -xcconfig AIUsage/Cosmaxis.xcconfig -derivedDataPath .build/cosmaxis build
+```
+
+Copy `.build/cosmaxis/Build/Products/Debug/Boring Notch.app` to Applications as `Boring Notch AI Usage.app`. This build does not check the official update feed.
+
+In Terminal, install the pinned Copilot SDK and start the local reader:
+
+```sh
+npm ci --ignore-scripts --omit=optional --prefix AIUsage/Tools
+swift run --package-path AIUsage boringnotch-usage
+```
+
+Use Node.js 22+, Codex CLI, and GitHub Copilot CLI. Sign into the official tools with `codex login` and `/login` inside `copilot`, if needed. The reader uses your existing sessions and does not start agent conversations.
+
+For Devin, sign into the official CLI with `devin auth login`. Start the reader with `--devin-credentials "/absolute/path/to/credentials.toml"` to opt into reading that file. The [default location](https://docs.devin.ai/cli/enterprise/devin-auth#credentials-file-location) is `~/.local/share/devin/credentials.toml`. Devin uses an undocumented quota endpoint; it may not return quota for every plan. Never paste or upload this file.
+
+To keep quota live without leaving Terminal open, stop the foreground reader and install the per-user reader:
+
+```sh
+bash AIUsage/Tools/reader-service.sh install --devin-credentials "$HOME/.local/share/devin/credentials.toml"
+```
+
+Omit `--devin-credentials` if you don't use Devin. The reader starts now and at login, but only checks providers on request. Run the same command to update it after rebuilding from source; use `bash AIUsage/Tools/reader-service.sh uninstall` to stop it and remove the login item without clearing history or pairing. Use the foreground reader if your provider API keys are exported only in your shell; the login item does not copy them.
+
+The reader detects supported CLIs on `PATH` and checks their existing sign-ins. It does not scan the home directory, browser storage, Keychain, or OMP.
+
+- **Claude Code:** The reader detects sign-in via `claude auth status`. For quota, opt in to the [Claude Code status line](https://code.claude.com/docs/en/statusline#rate-limit-usage). Build the reader with `swift build --package-path AIUsage`, get its directory with `swift build --package-path AIUsage --show-bin-path`, and run the reader executable from your status-line command with `--claude-statusline`. Keep your existing status-line script if you have one; send a copy of its input to the reader. Only Claude Code's reported quota fields are saved. Use an eligible Claude subscription or apps gateway; API-key sessions without a gateway cap do not report this data.
+- **OpenRouter:** Set `OPENROUTER_API_KEY` in the reader's environment. The [key API](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key) reports the configured key budget and free-request allowance, not the whole account balance.
+- **DeepSeek:** Set `DEEPSEEK_API_KEY` in the reader's environment. The [balance API](https://api-docs.deepseek.com/api/get-user-balance/) reports the available API balance in its original currency.
+
+Open **Settings → AI Usage → Pair Reader** and choose the `Exchange` directory printed by the reader. The **Usage** notch tab shows fresh remaining percentages when available and labels Claude Code data as last-session usage. Select a provider for its last reading, timestamp, and reset times. To open there by default, enable **Settings → Notch → Open AI Usage by default**. Compact mode remains player-only. Boring Notch reads quota snapshots, not credentials, and requests checks at most once a minute while a usage view is open.
+
+In a provider’s details, open **History** for quota trends. Enable **Record quota history** there or in **Settings → AI Usage** to keep up to seven days of readings on this Mac. **Clear Quota History** removes those local samples. The chart fits the checks recorded in the selected range, leaves gaps where no checks ran, and does not infer token counts from quota changes.
+
+**Codex → History → Tokens** uses the signed-in Codex CLI’s [daily usage report](https://learn.chatgpt.com/docs/app-server). Daily totals load on an existing quota check while Tokens is open. No transcript scanning or background polling is added.
+
+Use `--once` before `--devin-credentials` for a one-off quota check without pairing.
+
+Provider artwork is from [Lobe Icons](https://github.com/lobehub/lobe-icons/tree/7b99c6da401e58a966f9f6f3373b000be01b14ba), under the [MIT notice](AIUsage/LobeIcons-LICENSE.txt). Provider marks identify their respective services.
+
 ## 🤝 Contributing
 
 We’re all about good vibes and awesome contributions! Read [CONTRIBUTING.md](CONTRIBUTING.md) to learn how you can join the fun!

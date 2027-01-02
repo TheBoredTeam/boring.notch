@@ -130,7 +130,10 @@ struct NotchSettingsView: View {
             Defaults.Toggle(key: .enableHaptics) {
                 Text("Enable haptic feedback")
             }
+            Toggle("Open AI Usage by default", isOn: $coordinator.openUsageByDefault)
+                .help("Overrides the usual startup tab when the notch is not in Compact Mode.")
             Toggle("Remember last tab", isOn: $coordinator.openLastTabByDefault)
+                .disabled(coordinator.openUsageByDefault)
             if openNotchOnHover {
                 Slider(value: $minimumHoverDuration, in: 0...1, step: 0.1) {
                     HStack {

@@ -14,6 +14,7 @@ class SettingsWindowController: NSWindowController {
     static let shared = SettingsWindowController()
     private var updaterController: SPUStandardUpdaterController?
     private var camera: CameraModel?
+    private let navigation = SettingsNavigation()
 
     private init() {
         let window = NSWindow(
@@ -64,12 +65,17 @@ class SettingsWindowController: NSWindowController {
         window.identifier = NSUserInterfaceItemIdentifier("BoringNotchSettingsWindow")
 
         // Create the SwiftUI content
-        let settingsView = SettingsView(updaterController: updaterController, camera: camera)
+        let settingsView = SettingsView(updaterController: updaterController, camera: camera, navigation: navigation)
         let hostingView = NSHostingView(rootView: settingsView)
         window.contentView = hostingView
 
         // Handle window closing
         window.delegate = self
+    }
+
+    func showWindow(tab: SettingsTab) {
+        navigation.tab = tab
+        showWindow()
     }
 
     func showWindow() {

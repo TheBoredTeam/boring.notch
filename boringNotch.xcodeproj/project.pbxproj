@@ -329,6 +329,8 @@
 		11F748502EC9AABA00F841DB /* BoringNotchXPCHelper */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (11F7485C2EC9AABA00F841DB /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = BoringNotchXPCHelper; sourceTree = "<group>"; };
 		8137A8BA990F4D9CBA56CC7A /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Shared; sourceTree = "<group>"; };
 		A5167213301F85B40018095A /* boringNotchTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = boringNotchTests; sourceTree = "<group>"; };
+		A17A04CE032F19AD8C9072B1 /* UsageSnapshot */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AIUsage/Sources/UsageSnapshot; sourceTree = "<group>"; };
+		A17A04CE032F19AD8C9072B2 /* AI Usage UI */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); name = "AI Usage UI"; path = boringNotch/components/AIUsage; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -614,6 +616,8 @@
 				14CEF4142C5CAED300855D72 /* boringNotch */,
 				11F748502EC9AABA00F841DB /* BoringNotchXPCHelper */,
 				A5167213301F85B40018095A /* boringNotchTests */,
+				A17A04CE032F19AD8C9072B1 /* UsageSnapshot */,
+				A17A04CE032F19AD8C9072B2 /* AI Usage UI */,
 				14CEF4132C5CAED300855D72 /* Products */,
 				14D031EC2C689DB70096E6A1 /* Frameworks */,
 				600E881A3042DEAD00B17BFC /* Recovered References */,
@@ -832,6 +836,8 @@
 				11DAAB463061BE1600E15887 /* LiveActivities */,
 				11DAAB583061BE3000E15887 /* extensions */,
 				8137A8BA990F4D9CBA56CC7A /* Shared */,
+				A17A04CE032F19AD8C9072B1 /* UsageSnapshot */,
+				A17A04CE032F19AD8C9072B2 /* AI Usage UI */,
 			);
 			name = boringNotch;
 			packageProductDependencies = (

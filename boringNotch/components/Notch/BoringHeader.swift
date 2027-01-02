@@ -13,11 +13,14 @@ struct BoringHeader: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @StateObject var shelfState = ShelfStateViewModel.shared
+    @ObservedObject private var usage = AIUsageStore.shared
     var body: some View {
         HStack(spacing: 0) {
             HStack {
-                if (!shelfState.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf] {
-                    TabSelectionView()
+                let showShelf = (!shelfState.isEmpty || coordinator.alwaysShowTabs) && Defaults[.boringShelf]
+                let showUsage = vm.notchState == .open && !usage.isLocked && !Defaults[.compactMode]
+                if showShelf || showUsage {
+                    TabSelectionView(showShelf: showShelf, showUsage: showUsage)
                 } else if vm.notchState == .open {
                     EmptyView()
                 }

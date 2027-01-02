@@ -48,23 +48,21 @@ struct DynamicNotchApp: App {
     @Default(.menubarIcon) var showMenuBarIcon
     @Environment(\.openWindow) var openWindow
 
-    private let sparkleUpdaterDelegate: BoringSparkleUpdaterDelegate
-    let updaterController: SPUStandardUpdaterController
+    private let sparkleUpdaterDelegate = BoringSparkleUpdaterDelegate()
 
     init() {
         #if DEBUG
         OTPDetector.runSelfCheck()
         #endif
-        let sparkleUpdaterDelegate = BoringSparkleUpdaterDelegate()
-        self.sparkleUpdaterDelegate = sparkleUpdaterDelegate
-        updaterController = SPUStandardUpdaterController(
+        // Fork builds must not feed their app bundle to the official updater or legacy migration.
+        guard Bundle.main.bundleIdentifier == "theboringteam.boringnotch" else { return }
+        let updaterController = SPUStandardUpdaterController(
             startingUpdater: false, updaterDelegate: sparkleUpdaterDelegate, userDriverDelegate: nil)
         SoftwareUpdateStore.updater = updaterController.updater
 
         // Initialize the settings window controller with the updater controller
         SettingsWindowController.shared.setUpdaterController(updaterController)
 
-        let updaterController = self.updaterController
         Task { @MainActor in
             let sourceURL = Bundle.main.bundleURL
             if let destinationURL = LegacyAppBundleMigration.destinationURL(for: sourceURL) {
@@ -92,7 +90,9 @@ struct DynamicNotchApp: App {
                 }
             }
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
-            CheckForUpdatesView(updater: updaterController.updater)
+            if let updater = SoftwareUpdateStore.updater {
+                CheckForUpdatesView(updater: updater)
+            }
             Button("Restart Boring Notch") {
                 ApplicationRelauncher.restart()
             }

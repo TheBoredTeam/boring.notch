@@ -22,6 +22,7 @@ Carthage/Build/
 # Swift Package Manager
 .swiftpm/
 .build/
+AIUsage/Tools/node_modules/
 
 # Derived data
 DerivedData/

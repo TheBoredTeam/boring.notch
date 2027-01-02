@@ -172,9 +172,14 @@ final class BoringViewModel: NSObject, ObservableObject {
         return false
     }
 
+    @MainActor
     @discardableResult
     func open() -> Bool {
         guard !coordinator.firstLaunch, notchState != .open else { return false }
+
+        if coordinator.openUsageByDefault && !Defaults[.compactMode] && !AIUsageStore.shared.isLocked {
+            coordinator.currentView = .usage
+        }
 
         self.notchSize = openNotchSize
         self.notchState = .open

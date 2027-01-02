@@ -1,0 +1,53 @@
+syntax = "proto3";
+package notch.devin;
+
+// Used fields of the unary status RPC; field numbers from OMP v19.4.9's
+// packages/catalog/src/discovery/devin-proto.ts (MIT).
+message StatusRequest {
+  Metadata metadata = 1;
+}
+message Metadata {
+  string ide_name = 1;
+  string extension_version = 2;
+  string api_key = 3;
+  string locale = 4;
+  string os = 5;
+  string ide_version = 7;
+  string extension_name = 12;
+  string ide_type = 28;
+}
+message StatusResponse {
+  UserStatus user_status = 1;
+  PlanInfo plan_info = 2;
+}
+message UserStatus {
+  PlanStatus plan_status = 13;
+}
+enum BillingStrategy {
+  UNSPECIFIED = 0;
+  CREDITS = 1;
+  QUOTA = 2;
+  ACU = 3;
+}
+message PlanInfo {
+  int32 monthly_prompt_credits = 12;
+  int32 monthly_flow_credits = 13;
+  int32 monthly_flex_credit_purchase_amount = 14;
+  BillingStrategy billing_strategy = 35;
+  bool hide_daily_quota = 36;
+  bool hide_weekly_quota = 37;
+}
+message PlanStatus {
+  PlanInfo plan_info = 1;
+  int32 available_flex_credits = 4;
+  int32 used_flow_credits = 5;
+  int32 used_prompt_credits = 6;
+  int32 used_flex_credits = 7;
+  int32 available_prompt_credits = 8;
+  int32 available_flow_credits = 9;
+  optional int32 daily_remaining_percent = 14;
+  optional int32 weekly_remaining_percent = 15;
+  optional int64 overage_balance_micros = 16;
+  int64 daily_reset_at_unix = 17;
+  int64 weekly_reset_at_unix = 18;
+}
