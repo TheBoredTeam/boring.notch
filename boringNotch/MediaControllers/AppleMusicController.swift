@@ -257,13 +257,10 @@ final class AppleMusicController: MediaControllerProtocol {
         let script = """
         tell application "Music"
             set isRunning to true
+            set shuffleState to false
+            set repeatValue to 0
+            set currentVolume to 50
             try
-                set playerState to player state is playing
-                set currentTrackName to name of current track
-                set currentTrackArtist to artist of current track
-                set currentTrackAlbum to album of current track
-                set trackPosition to player position
-                set trackDuration to duration of current track
                 set shuffleState to shuffle enabled
                 set repeatState to song repeat
                 if repeatState is off then
@@ -273,6 +270,15 @@ final class AppleMusicController: MediaControllerProtocol {
                 else if repeatState is all then
                     set repeatValue to 3
                 end if
+                set currentVolume to sound volume
+            end try
+            try
+                set playerState to player state is playing
+                set currentTrackName to name of current track
+                set currentTrackArtist to artist of current track
+                set currentTrackAlbum to album of current track
+                set trackPosition to player position
+                set trackDuration to duration of current track
 
                 try
                     set artData to data of artwork 1 of current track
@@ -280,11 +286,10 @@ final class AppleMusicController: MediaControllerProtocol {
                     set artData to ""
                 end try
 
-                set currentVolume to sound volume
                 set favoriteState to favorited of current track
                 return {playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, trackPosition, trackDuration, shuffleState, repeatValue, currentVolume, artData, favoriteState}
             on error
-                return {false, "Not Playing", "Unknown", "Unknown", 0, 0, false, 0, 50, "", false}
+                return {false, "Not Playing", "Unknown", "Unknown", 0, 0, shuffleState, repeatValue, currentVolume, "", false}
             end try
         end tell
         """

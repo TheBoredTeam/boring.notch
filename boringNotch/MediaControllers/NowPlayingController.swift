@@ -256,16 +256,18 @@ final class NowPlayingController: NowPlayingRuntimeControlling {
             newPlaybackState.currentTime = 0
         }
 
+        let bundleChanged = resolvedBundleIdentifier != self.playbackState.bundleIdentifier
+
         if let shuffleMode = payload.shuffleMode {
             newPlaybackState.isShuffled = shuffleMode != 1
-        } else if !diff {
+        } else if !diff && bundleChanged {
             newPlaybackState.isShuffled = false
         } else {
             newPlaybackState.isShuffled = self.playbackState.isShuffled
         }
         if let repeatModeValue = payload.repeatMode {
             newPlaybackState.repeatMode = RepeatMode(rawValue: repeatModeValue) ?? .off
-        } else if !diff {
+        } else if !diff && bundleChanged {
             newPlaybackState.repeatMode = .off
         } else {
             newPlaybackState.repeatMode = self.playbackState.repeatMode
@@ -301,24 +303,49 @@ final class NowPlayingController: NowPlayingRuntimeControlling {
     }
 
     private func fetchFavoriteStateIfSupported() async {
-        guard playbackState.bundleIdentifier == MediaAppBundleID.appleMusic else { return }
+        let bundleID = playbackState.bundleIdentifier
 
-        let runningApps = NSRunningApplication.runningApplications(withBundleIdentifier: MediaAppBundleID.appleMusic)
-        guard !runningApps.isEmpty else { return }
+        if bundleID == MediaAppBundleID.appleMusic {
+            let runningApps = NSRunningApplication.runningApplications(withBundleIdentifier: MediaAppBundleID.appleMusic)
+            guard !runningApps.isEmpty else { return }
 
-        let script = """
-        tell application "Music"
-            try
-                return favorited of current track
-            on error
-                return false
-            end try
-        end tell
-        """
-        if let result = try? await AppleScriptHelper.execute(script) {
-            var updated = playbackState
-            updated.isFavorite = result.booleanValue
-            playbackState = updated
+            let script = """
+            tell application "Music"
+                try
+                    set fav to false
+                    try
+                        set fav to favorited of current track
+                    end try
+                    return {fav, shuffle enabled}
+                on error
+                    return {false, false}
+                end try
+            end tell
+            """
+            if let result = try? await AppleScriptHelper.execute(script) {
+                var updated = playbackState
+                updated.isFavorite = result.atIndex(1)?.booleanValue ?? false
+                updated.isShuffled = result.atIndex(2)?.booleanValue ?? updated.isShuffled
+                playbackState = updated
+            }
+        } else if bundleID == MediaAppBundleID.spotify {
+            let runningApps = NSRunningApplication.runningApplications(withBundleIdentifier: MediaAppBundleID.spotify)
+            guard !runningApps.isEmpty else { return }
+
+            let script = """
+            tell application "Spotify"
+                try
+                    return shuffling
+                on error
+                    return false
+                end try
+            end tell
+            """
+            if let result = try? await AppleScriptHelper.execute(script) {
+                var updated = playbackState
+                updated.isShuffled = result.booleanValue
+                playbackState = updated
+            }
         }
     }
 }
