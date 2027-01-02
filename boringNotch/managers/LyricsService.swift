@@ -34,7 +34,7 @@ final class LyricsService: ObservableObject {
 
     // MARK: - Public API
 
-    /// Fetches lyrics for the given track, preferring native Apple Music lyrics when available.
+    /// Fetches lyrics for the given track, preferring the player's own (Apple Music, LX Music) when available.
     func fetchLyrics(bundleIdentifier: String?, title: String, artist: String) async {
         // Cancel any pending fetch
         currentFetchTask?.cancel()
@@ -46,7 +46,9 @@ final class LyricsService: ObservableObject {
 
         // Check cache first
         let cacheKey = cacheKey(title: title, artist: artist)
-        if let cached = lyricsCache.object(forKey: cacheKey as NSString) {
+        let cached = lyricsCache.object(forKey: cacheKey as NSString)
+        let isLXMusic = LXMusicOpenAPI.supports(bundleIdentifier)
+        if let cached, !isLXMusic {
             currentLyrics = cached.plain
             syncedLyrics = cached.synced
             isFetchingLyrics = false
@@ -59,6 +61,18 @@ final class LyricsService: ObservableObject {
 
         let task = Task { [weak self] in
             guard let self = self else { return }
+
+            // LX Music has the lyrics of exactly the recording it plays. What is cached came from the web.
+            if isLXMusic {
+                let lyrics = await LXMusicOpenAPI.lyrics(title: title, artist: artist)
+                guard !Task.isCancelled else { return }
+                if let entry = lyrics.map({ LyricsEntry(plain: $0, synced: self.parseLRC($0)) }) ?? cached {
+                    self.currentLyrics = entry.plain
+                    self.syncedLyrics = entry.synced
+                    self.isFetchingLyrics = false
+                    return
+                }
+            }
 
             // Try Apple Music first if applicable
             if let bundleIdentifier = bundleIdentifier, bundleIdentifier.contains(MediaAppBundleID.appleMusic) {
