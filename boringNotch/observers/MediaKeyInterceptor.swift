@@ -29,6 +29,9 @@ final class MediaKeyInterceptor {
     private var runLoopSource: CFRunLoopSource?
     private let step: Float = 1.0 / 16.0
     private var audioPlayer: AVAudioPlayer?
+    /// Tracks media keys whose key-down (`0xA`) event was consumed so the matching
+    /// key-up (`0xB`) event is also consumed instead of leaking to macOS BezelServices.
+    private var consumedKeyDowns: Set<NXKeyType> = []
 
     private init() {}
 
@@ -67,6 +70,12 @@ final class MediaKeyInterceptor {
                     return
                 }
             }
+        }
+
+        // Re-check after awaiting XPC in case Replace System OSD was turned off while in flight.
+        guard !Task.isCancelled, Defaults[.osdReplacement] else {
+            stop()
+            return
         }
 
         if let eventTap, isTapActive {
@@ -126,9 +135,14 @@ final class MediaKeyInterceptor {
 
         runLoopSource = nil
         eventTap = nil
+        consumedKeyDowns.removeAll()
     }
 
     private func reenableEventTap(after type: CGEventType) {
+        guard Defaults[.osdReplacement] else {
+            stop()
+            return
+        }
         guard let eventTap else { return }
         CGEvent.tapEnable(tap: eventTap, enable: true)
 
@@ -148,6 +162,11 @@ final class MediaKeyInterceptor {
     // MARK: - Event Handling
 
     private func handleEvent(_ cgEvent: CGEvent) -> Unmanaged<CGEvent>? {
+        guard Defaults[.osdReplacement] else {
+            consumedKeyDowns.removeAll()
+            return Unmanaged.passUnretained(cgEvent)
+        }
+
         // Ensure the CGEvent has a valid type before converting to NSEvent
         guard cgEvent.type != .null else {
             return Unmanaged.passUnretained(cgEvent)
@@ -163,9 +182,18 @@ final class MediaKeyInterceptor {
         let keyCode = (data1 & 0xFFFF_0000) >> 16
         let stateByte = ((data1 & 0xFF00) >> 8)
 
-        // 0xA = key down, 0xB = key up. Only handle key down.
-        guard stateByte == 0xA,
+        // 0xA = key down (including key repeat), 0xB = key up.
+        guard (stateByte == 0xA || stateByte == 0xB),
               let keyType = NXKeyType(rawValue: keyCode) else {
+            return Unmanaged.passUnretained(cgEvent)
+        }
+
+        if stateByte == 0xB {
+            // Consume key-up if Boring Notch consumed the corresponding key-down;
+            // otherwise macOS plays its native volume feedback chime on key release.
+            if consumedKeyDowns.remove(keyType) != nil {
+                return nil
+            }
             return Unmanaged.passUnretained(cgEvent)
         }
 
@@ -193,6 +221,7 @@ final class MediaKeyInterceptor {
                 if (keyType == .brightnessUp || keyType == .brightnessDown) && command {
                     break
                 }
+                consumedKeyDowns.remove(keyType)
                 return Unmanaged.passUnretained(cgEvent)
             }
         case .lunar:
@@ -200,6 +229,7 @@ final class MediaKeyInterceptor {
                 if (keyType == .brightnessUp || keyType == .brightnessDown) && command {
                     break
                 }
+                consumedKeyDowns.remove(keyType)
                 return Unmanaged.passUnretained(cgEvent)
             }
         case .builtin:
@@ -209,11 +239,13 @@ final class MediaKeyInterceptor {
         // Handle option key action (without shift)
         if option && !shift {
             if handleOptionAction(for: keyType, command: command) {
+                consumedKeyDowns.insert(keyType)
                 return nil
             }
         }
 
         // Handle normal key press
+        consumedKeyDowns.insert(keyType)
         handleKeyPress(keyType: keyType, option: option, shift: shift, command: command)
         return nil
     }
