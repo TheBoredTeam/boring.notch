@@ -12,6 +12,7 @@ struct MediaSettingsView: View {
     @Default(.waitInterval) var waitInterval
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @Default(.hideNotchOption) var hideNotchOption
+    @Default(.menuBarCollisionBehavior) var menuBarCollisionBehavior
     @Default(.enableSneakPeek) private var enableSneakPeek
     @Default(.sneakPeekStyles) var sneakPeekStyles
     @Default(.sliderColor) var sliderColor
@@ -91,8 +92,17 @@ struct MediaSettingsView: View {
                         HideNotchOption.nowPlayingOnly)
                     Text("Never hide").tag(HideNotchOption.never)
                 }
+                Picker("Menu bar overlap behavior", selection: $menuBarCollisionBehavior) {
+                    ForEach(MenuBarCollisionBehavior.allCases) { behavior in
+                        Text(LocalizedStringKey(behavior.rawValue)).tag(behavior)
+                    }
+                }
             } header: {
                 Text("Media playback live activity")
+            } footer: {
+                Text("Detects menu bar items that would overlap the closed Now Playing pill and hides or makes it transparent.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section {

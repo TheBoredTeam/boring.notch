@@ -217,6 +217,35 @@ final class XPCHelperClient: NSObject, ObservableObject {
         }
     }
 
+    // MARK: - Menu Bar Accessibility
+
+    func frontmostAppMenuBarItemBounds(for processIdentifier: pid_t) async -> [CGRect] {
+        guard processIdentifier > 0 else { return [] }
+        do {
+            let service = ensureRemoteService()
+            let rawRects: [[String: Double]] = try await service.withContinuation { service, continuation in
+                service.frontmostAppMenuBarItemBounds(for: processIdentifier) { rects in
+                    continuation.resume(returning: rects)
+                }
+            }
+            return rawRects.compactMap { dict in
+                guard let x = dict["x"],
+                      let y = dict["y"],
+                      let w = dict["w"],
+                      let h = dict["h"],
+                      w > 1,
+                      h > 1
+                else {
+                    return nil
+                }
+                return CGRect(x: x, y: y, width: w, height: h)
+            }
+        } catch {
+            lastError = .transport(underlying: error)
+            return []
+        }
+    }
+
     // MARK: - Keyboard Brightness
 
     func currentKeyboardBrightness() async -> Float? {

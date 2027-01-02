@@ -403,6 +403,15 @@ enum PreferenceCompatibility {
     }
 }
 
+// Behavior when menu bar items collide with the closed Now Playing pill
+enum MenuBarCollisionBehavior: String, CaseIterable, Identifiable, Defaults.Serializable {
+    case off = "Off"
+    case hide = "Hide Now Playing Pill"
+    case transparent = "Make Transparent"
+
+    var id: String { self.rawValue }
+}
+
 extension Defaults.Keys {
     // MARK: General
     static let appLanguage = Key<AppLanguage>("appLanguage", default: .system)
@@ -548,6 +557,9 @@ extension Defaults.Keys {
     // MARK: Fullscreen Media Detection
     static let hideNotchOption = Key<HideNotchOption>("hideNotchOption", default: .nowPlayingOnly)
 
+    // MARK: Menu Bar Collision Detection
+    static let menuBarCollisionBehavior = Key<MenuBarCollisionBehavior>("menuBarCollisionBehavior", default: .off)
+    
     // MARK: Media Controller
     static let mediaController = Key<MediaControllerType>("mediaController", default: defaultMediaController)
     static let didChooseMediaController = Key<Bool>("didChooseMediaController", default: false)

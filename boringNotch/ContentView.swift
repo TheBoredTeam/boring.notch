@@ -38,6 +38,32 @@ struct ContentView: View {
     @Namespace var albumArtNamespace
 
     @Default(.showNotHumanFace) var showNotHumanFace
+    @Default(.menuBarCollisionBehavior) var menuBarCollisionBehavior
+
+    private var showingStandardMusicPeek: Bool {
+        coordinator.shouldShowSneakPeek(on: vm.screenUUID)
+            && coordinator.sneakPeekState(for: vm.screenUUID).type == .music
+            && Defaults[.sneakPeekStyles] == .standard
+    }
+
+    private var isMenuBarCollisionActive: Bool {
+        vm.notchState == .closed
+            && vm.menuBarCollisionDetected
+            && menuBarCollisionBehavior != .off
+            && (musicManager.isPlaying || !musicManager.isPlayerIdle)
+            && coordinator.musicLiveActivityEnabled
+            && !vm.hideOnClosed
+            && !showingInlineMusicPeek
+            && !showingStandardMusicPeek
+    }
+
+    private var shouldHideNowPlayingForMenuBar: Bool {
+        isMenuBarCollisionActive && menuBarCollisionBehavior == .hide
+    }
+
+    private var shouldMakeNowPlayingTransparentForMenuBar: Bool {
+        isMenuBarCollisionActive && menuBarCollisionBehavior == .transparent
+    }
 
     // Use standardized animations from StandardAnimations enum
     private let animationSpring = StandardAnimations.interactive
@@ -113,7 +139,7 @@ struct ContentView: View {
         // The inline song-change peek is drawn inside the music pill, so it
         // has to bring the pill with it even when the persistent live
         // activity is turned off — otherwise the peek never appears.
-        if musicIsShowing || showingInlineMusicPeek {
+        if showingInlineMusicPeek || (musicIsShowing && !shouldHideNowPlayingForMenuBar) {
             items.append(.music)
         }
 
@@ -265,12 +291,12 @@ struct ContentView: View {
                         vm.notchState == .open ? openedInsets.top : cornerRadiusInsets.closed.bottom
                     )
                     .padding([.horizontal, .bottom], vm.notchState == .open ? 12 : 0)
-                    .background(.black)
+                    .background(.black.opacity(shouldMakeNowPlayingTransparentForMenuBar ? 0.2 : 1.0))
                     .clipShape(currentNotchShape)
                           .overlay(alignment: .top) {
                               displayClosedNotchHeight.isZero && vm.notchState == .closed ? nil
                         : Rectangle()
-                            .fill(.black)
+                            .fill(.black.opacity(shouldMakeNowPlayingTransparentForMenuBar ? 0.2 : 1.0))
                             .frame(height: 1)
                             .padding(.horizontal, topCornerRadius)
                     }
@@ -302,6 +328,7 @@ struct ContentView: View {
                             .animation(.smooth(duration: 0.3), value: closedNotchContent)
                     }
                     .contentShape(Rectangle())
+                    .allowsHitTesting(!shouldMakeNowPlayingTransparentForMenuBar)
                     .onHover { hovering in
                         handleHover(hovering)
                     }
@@ -454,6 +481,7 @@ struct ContentView: View {
                               case .music:
                                   MusicLiveActivity()
                                       .frame(alignment: .center)
+                                      .opacity(shouldMakeNowPlayingTransparentForMenuBar ? 0.18 : 1.0)
                               }
                           }
                       } else if !coordinator.expandingView.show && vm.notchState == .closed && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace] && !vm.hideOnClosed {
