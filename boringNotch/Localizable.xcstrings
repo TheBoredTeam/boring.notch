@@ -26712,6 +26712,9 @@
         }
       }
     },
+    "Show flowing lyrics below artist name" : {
+      "comment" : "A toggle to show time-synced lyrics as a sliding row below the artist name in the open notch."
+    },
     "Show in Finder" : {
       "comment" : "Context menu item: Show in Finder",
       "localizations" : {

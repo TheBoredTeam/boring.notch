@@ -190,7 +190,9 @@ final class NowPlayingController: NowPlayingRuntimeControlling {
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
-        process.arguments = [adapterScriptURL.path, adapterFrameworkPath, "stream"]
+        // The default ISO timestamp drops fractions of a second, which would put the
+        // estimated position up to a second ahead.
+        process.arguments = [adapterScriptURL.path, adapterFrameworkPath, "stream", "--micros"]
 
         let session = NowPlayingStreamSession(
             process: process,
@@ -241,9 +243,9 @@ final class NowPlayingController: NowPlayingRuntimeControlling {
         newPlaybackState.title = payload.title ?? (diff ? self.playbackState.title : "")
         newPlaybackState.artist = payload.artist ?? (diff ? self.playbackState.artist : "")
         newPlaybackState.album = payload.album ?? (diff ? self.playbackState.album : "")
-        newPlaybackState.duration = payload.duration ?? (diff ? self.playbackState.duration : 0)
+        newPlaybackState.duration = payload.durationInSeconds ?? (diff ? self.playbackState.duration : 0)
 
-        if let elapsedTime = payload.elapsedTime {
+        if let elapsedTime = payload.elapsedTimeInSeconds {
             newPlaybackState.currentTime = elapsedTime
         } else if diff {
             if payload.playing == false {
@@ -281,8 +283,7 @@ final class NowPlayingController: NowPlayingRuntimeControlling {
             newPlaybackState.artwork = self.playbackState.artwork
         }
 
-        if let dateString = payload.timestamp,
-           let date = ISO8601DateFormatter().date(from: dateString) {
+        if let date = payload.timestampDate {
             newPlaybackState.lastUpdated = date
         } else if !diff {
             newPlaybackState.lastUpdated = Date()

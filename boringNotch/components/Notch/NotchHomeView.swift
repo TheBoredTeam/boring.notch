@@ -121,23 +121,30 @@ struct MusicControlsView: View {
     @Default(.musicControlSlots) private var slotConfig
     @Default(.musicControlSlotLimit) private var slotLimit
     @Default(.showRemainingTime) private var showRemainingTime
+    @Default(.showLiveLyrics) private var showLiveLyrics
+    @ObservedObject private var lyricsService = LyricsService.shared
 
     var body: some View {
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: showsLyricsStrip ? 2 : nil) {
             songInfoAndSlider
             slotToolbar
         }
         .buttonStyle(PlainButtonStyle())
     }
 
+    private var showsLyricsStrip: Bool {
+        showLiveLyrics && !musicManager.songTitle.isEmpty && lyricsService.hasContent
+    }
+
     private var songInfoAndSlider: some View {
         GeometryReader { geo in
-            VStack(alignment: .leading, spacing: 4) {
+            // The lyrics strip is taller than a text line, so the rest moves closer together.
+            VStack(alignment: .leading, spacing: showsLyricsStrip ? 2 : 4) {
                 songInfo(width: geo.size.width)
                 musicSlider
             }
         }
-        .padding(.top, 10)
+        .padding(.top, showsLyricsStrip ? 2 : 10)
         .padding(.leading, 5)
     }
 
@@ -153,7 +160,9 @@ struct MusicControlsView: View {
                 frameWidth: width
             )
             .fontWeight(.medium)
-            if Defaults[.enableLyrics] {
+            if showsLyricsStrip {
+                LiveLyricsView(width: width)
+            } else if Defaults[.enableLyrics] && !showLiveLyrics {
                 TimelineView(.animation(minimumInterval: 0.25)) { timeline in
                     let currentElapsed: Double = {
                         guard musicManager.isPlaying else { return musicManager.elapsedTime }
