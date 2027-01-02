@@ -145,6 +145,9 @@ struct AppearanceSettingsView: View {
             Defaults.Toggle(key: .settingsIconInNotch) {
                 Text("Show settings icon in notch")
             }
+            Defaults.Toggle(key: .pinIconInNotch) {
+                Text("Show pin icon in notch")
+            }
         } header: {
             Text("Notch chrome")
         }

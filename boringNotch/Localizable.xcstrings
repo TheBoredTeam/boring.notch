@@ -28179,6 +28179,39 @@
         }
       }
     },
+    "Show pin icon in notch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show pin icon in notch"
+          }
+        }
+      }
+    },
+    "Unpin notch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin notch"
+          }
+        }
+      }
+    },
+    "Keep notch open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep notch open"
+          }
+        }
+      }
+    },
     "Show settings icon in notch" : {
       "localizations" : {
         "de" : {

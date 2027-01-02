@@ -63,6 +63,23 @@ struct BoringHeader: View {
                             }
                             .buttonStyle(PlainButtonStyle())
                         }
+                        if Defaults[.pinIconInNotch] || vm.isPinned {
+                            Button(action: {
+                                vm.isPinned.toggle()
+                            }) {
+                                Capsule()
+                                    .fill(.black)
+                                    .frame(width: 30, height: 30)
+                                    .overlay {
+                                        Image(systemName: vm.isPinned ? "pin.fill" : "pin")
+                                            .foregroundColor(.white)
+                                            .padding()
+                                            .imageScale(.medium)
+                                    }
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            .accessibilityLabel(vm.isPinned ? Text("Unpin notch") : Text("Keep notch open"))
+                        }
                         if Defaults[.settingsIconInNotch] {
                             Button(action: {
                                 DispatchQueue.main.async {
