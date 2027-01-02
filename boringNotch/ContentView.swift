@@ -383,6 +383,15 @@ struct ContentView: View {
         .background(dragDetector)
         .preferredColorScheme(.dark)
         .environmentObject(vm)
+        .onChange(of: vm.notchState) { _, state in
+            // Stats are sampled only while the notch is open, whichever tab
+            // is showing, so the Stats tab is already up to date when picked.
+            if state == .open {
+                SystemStatsManager.shared.beginObserving()
+            } else {
+                SystemStatsManager.shared.endObserving()
+            }
+        }
         .onChange(of: dropInteraction.anyDropZoneTargeting) { _, isTargeted in
             anyDropDebounceTask?.cancel()
 
@@ -556,6 +565,8 @@ struct ContentView: View {
                                 dropInteraction: vm.dropInteraction,
                                 animation: vm.animation
                             )
+                        case .stats:
+                            SystemStatsView()
                         }
                     }
                 }

@@ -63,6 +63,9 @@
         }
       }
     },
+    "%lld cores" : {
+      "comment" : "System stats: number of processor cores shown under the CPU gauge"
+    },
     "'Now Playing' was the only option on previous versions and works with all media apps." : {
       "localizations" : {
         "cs" : {
@@ -1375,6 +1378,9 @@
           }
         }
       }
+    },
+    "Adds a tab with CPU and memory usage. Stats update every half second while the notch is open, and stop as soon as it closes." : {
+      "comment" : "Footer on the System Stats settings page"
     },
     "All Applications" : {
       "localizations" : {
@@ -8581,6 +8587,9 @@
           }
         }
       }
+    },
+    "CPU" : {
+      "comment" : "System stats gauge title for processor usage"
     },
     "Create PDF" : {
       "comment" : "Context menu item: Create PDF",
@@ -18156,6 +18165,9 @@
         }
       }
     },
+    "Memory" : {
+      "comment" : "System stats gauge title for memory usage"
+    },
     "Mic" : {
       "localizations" : {
         "cs" : {
@@ -20884,6 +20896,9 @@
           }
         }
       }
+    },
+    "Open Activity Monitor" : {
+      "comment" : "Tooltip on the Stats tab"
     },
     "Open Calendar Settings" : {
       "localizations" : {
@@ -28502,6 +28517,9 @@
         }
       }
     },
+    "Show Stats tab" : {
+      "comment" : "Settings toggle that adds the Stats tab to the notch"
+    },
     "Shows a smaller opened notch with just the music player — no tabs, calendar or mirror." : {
       "localizations" : {
         "de" : {
@@ -29724,6 +29742,9 @@
           }
         }
       }
+    },
+    "System Stats" : {
+      "comment" : "Settings sidebar and page title for the system stats feature"
     },
     "The background helper crashed or was closed by macOS. It restarts automatically on the next OSD event." : {
       "localizations" : {
