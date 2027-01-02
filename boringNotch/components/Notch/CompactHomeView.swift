@@ -7,7 +7,7 @@
 //
 //  Layout and proportions follow Atoll's MinimalisticMusicPlayerView
 //  (https://github.com/Ebullioscopic/Atoll, GPL-3.0, itself a boring.notch
-//  fork): 50pt album art, 12/10pt title and artist, a fixed-width
+//  fork): 49pt album art, 15/13pt title and artist, a fixed-width
 //  visualizer block on the right sized to match the trailing time label so
 //  the bars centre over it, a progress row, and a transport row.
 //
@@ -34,6 +34,7 @@ struct CompactHomeView: View {
     @State private var dragging: Bool = false
     @State private var lastDragged: Date = .distantPast
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Default(.coloredSpectrogram) private var coloredSpectrogram
     @Default(.musicControlSlots) private var slotConfig
     @Default(.musicControlSlotLimit) private var slotLimit
@@ -41,11 +42,11 @@ struct CompactHomeView: View {
     @Default(.showRemainingTime) private var showRemainingTime
     @Default(.showMediaSourceAppIcon) private var showMediaSourceAppIcon
 
-    private let albumArtWidth: CGFloat = 45
-    private let headerSpacing: CGFloat = 10
+    private let albumArtWidth: CGFloat = 49
+    private let headerSpacing: CGFloat = 8
     /// Matches the trailing time label's width in the row below, so the
     /// visualizer's bars sit centred over "-0:00" rather than drifting.
-    private let vizBlockWidth: CGFloat = 42
+    private let vizBlockWidth: CGFloat = 36
     private let vizBarWidth: CGFloat = 24
 
     // No idle branch, deliberately. The standard layout has none either —
@@ -58,12 +59,12 @@ struct CompactHomeView: View {
                 .frame(height: albumArtWidth)
 
             progressRow
-                .padding(.top, 6)
+                .padding(.top, 2)
 
             transport
                 .padding(.top, 2)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 10)
         // Atoll's 15/3 formula assumes the player is the whole panel; here
         // a notch-clearance spacer sits above it, so these are trimmed to
         // land the panel at the intended overall height. The 2pt bottom pad
@@ -87,16 +88,16 @@ struct CompactHomeView: View {
             HStack(alignment: .center, spacing: headerSpacing) {
                 compactAlbumArt
 
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 2) {
                     MarqueeText(
                         musicManager.songTitle,
-                        font: .system(size: 12, weight: .semibold),
+                        font: .system(size: 15, weight: .semibold),
                         color: .white,
                         frameWidth: textWidth
                     )
 
                     Text(musicManager.artistName)
-                        .font(.system(size: 10))
+                        .font(.system(size: 13))
                         .foregroundStyle(
                             playerColorTinting
                                 ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.6)
@@ -105,6 +106,8 @@ struct CompactHomeView: View {
                         .lineLimit(1)
                 }
                 .frame(width: textWidth, alignment: .leading)
+                .id([musicManager.songTitle, musicManager.artistName])
+                .transition(.opacity)
 
                 ZStack {
                     MusicVisualizer(
@@ -118,6 +121,7 @@ struct CompactHomeView: View {
                 .frame(width: vizBlockWidth)
             }
         }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: [musicManager.songTitle, musicManager.artistName])
         .overlay(alignment: .topTrailing) {
             // Compact mode hides BoringHeader (it spans the full notch
             // width), which took the battery with it. Overlaid rather than
