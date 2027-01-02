@@ -15,7 +15,10 @@ struct Config: Equatable {
     var steps: Int = 1  // Each step is one day
     var spacing: CGFloat = 0
     var showsText: Bool = true
-    var offset: Int = 2  // Number of dates to the left of the selected date
+
+    // A centered scroll inset provides its own space before the first day and after the last.
+    let usesChineseWeekdays = Locale.current.language.languageCode == "zh"
+    var offset: Int { usesChineseWeekdays ? 0 : 2 }
 }
 
 /// The default scrolling day "dial": a horizontal strip of days centered on the selection.
@@ -31,8 +34,25 @@ struct WheelPicker: View {
     let config: Config
 
     private let scrollThreshold: CGFloat = 2.0
+    private let dayDiameter: CGFloat = 20
+    private let dayPadding: CGFloat = 4
 
     var body: some View {
+        if config.usesChineseWeekdays {
+            GeometryReader { geometry in
+                // Chinese weekday labels fit inside the day circle's width.
+                // Leave one day in the snap area so leading alignment also centers it.
+                let dayWidth = dayDiameter + 2 * dayPadding
+                dayStrip
+                    .safeAreaPadding(.horizontal, max(0, (geometry.size.width - dayWidth) / 2))
+            }
+            .frame(height: 50)
+        } else {
+            dayStrip.safeAreaPadding(.horizontal)
+        }
+    }
+
+    private var dayStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: config.spacing) {
                 let spacerNum = config.offset
@@ -66,7 +86,6 @@ struct WheelPicker: View {
         .scrollIndicators(.never)
         .scrollPosition(id: $scrollPosition, anchor: .center)
         .scrollTargetBehavior(.viewAligned)  // Ensures scroll view snaps the centered view
-        .safeAreaPadding(.horizontal)
         .sensoryFeedback(.alignment, trigger: haptics)
         .onContinuousHover { phase in
             switch phase {
@@ -154,7 +173,7 @@ struct WheelPicker: View {
                 dateCircle(date: date, isToday: isToday, isSelected: isSelected)
             }
             .padding(.vertical, 4)
-            .padding(.horizontal, 4)
+            .padding(.horizontal, dayPadding)
             .background(isSelected ? Color.effectiveAccentBackground : Color.clear)
             .contentShape(.rect)
             .cornerRadius(8)
@@ -173,7 +192,7 @@ struct WheelPicker: View {
         ZStack {
             Circle()
                 .fill(isToday ? Color.effectiveAccent : .clear)
-                .frame(width: 20, height: 20)
+                .frame(width: dayDiameter, height: dayDiameter)
                 .overlay(
                     Circle()
                         .stroke(Color.gray.opacity(0.3), lineWidth: 0)
