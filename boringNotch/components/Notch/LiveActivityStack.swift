@@ -46,6 +46,7 @@ struct LiveActivityStack<Content: View>: View {
 
     @State private var dragOffset: CGFloat = 0
     @State private var haptics: Bool = false
+    @Default(.hapticStrength) private var hapticStrength
 
     private var clampedIndex: Int { min(max(index, 0), max(items.count - 1, 0)) }
 
@@ -88,14 +89,14 @@ struct LiveActivityStack<Content: View>: View {
                     move(by: value.translation.width < 0 ? 1 : -1)
                 }
         )
-        .sensoryFeedback(.alignment, trigger: haptics)
+        .sensoryFeedback(hapticStrength.sensoryFeedback, trigger: haptics)
     }
 
     private func move(by delta: Int) {
         let next = clampedIndex + delta
         guard items.indices.contains(next) else { return }
         withAnimation(.smooth(duration: 0.3)) { index = next }
-        if Defaults[.enableHaptics] { haptics.toggle() }
+        performHapticFeedback { haptics.toggle() }
     }
 }
 

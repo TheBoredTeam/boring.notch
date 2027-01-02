@@ -321,6 +321,55 @@ enum OptionKeyAction: String, CaseIterable, Identifiable, Defaults.Serializable 
     }
 }
 
+// Haptic feedback strength levels for selection in settings.
+// Continuous Force Touch intensity control via MultitouchSupport is adapted from
+// https://github.com/os6/nospeaker (with public SensoryFeedback as fallback).
+enum HapticStrength: String, CaseIterable, Identifiable, Defaults.Serializable {
+    case light = "Light"
+    case medium = "Medium"
+    case strong = "Strong"
+
+    var id: String { self.rawValue }
+
+    /// Continuous actuator level (`0.0 ... 1.0`) passed to `BoringNotchXPCHelper`.
+    var intensity: Float {
+        switch self {
+        case .light:
+            return 0.25
+        case .medium:
+            return 0.6
+        case .strong:
+            return 1.0
+        }
+    }
+
+    var sensoryFeedback: SensoryFeedback {
+        switch self {
+        case .light:
+            return .impact(weight: .light)
+        case .medium:
+            return .impact(weight: .medium)
+        case .strong:
+            return .impact(weight: .heavy)
+        }
+    }
+}
+
+/// Triggers haptic feedback via the unsandboxed XPC helper's `MultitouchSupport`
+/// actuator for real strength scaling, falling back to the caller's SwiftUI
+/// `SensoryFeedback` trigger when unavailable.
+@MainActor
+func performHapticFeedback(fallback: @escaping () -> Void) {
+    guard Defaults[.enableHaptics] else { return }
+    let strength = Defaults[.hapticStrength]
+    Task { @MainActor in
+        let played = await XPCHelperClient.shared.playHapticFeedback(intensity: strength.intensity)
+        if !played {
+            fallback()
+        }
+    }
+}
+
 // Source/provider for OSD control (user-facing: "Source")
 enum OSDControlSource: String, CaseIterable, Identifiable, Defaults.Serializable {
     case builtin
@@ -421,6 +470,7 @@ extension Defaults.Keys {
     static let enableOpeningAnimation = Key<Bool>("enableOpeningAnimation", default: true)
     static let animationSpeedMultiplier = Key<Double>("animationSpeedMultiplier", default: 1.0)
     static let enableHaptics = Key<Bool>("enableHaptics", default: true)
+    static let hapticStrength = Key<HapticStrength>("hapticStrength", default: .medium)
     static let openNotchOnHover = Key<Bool>("openNotchOnHover", default: true)
     static let extendHoverArea = Key<Bool>("extendHoverArea", default: false)
     static let notchHeightMode = Key<WindowHeightMode>(
