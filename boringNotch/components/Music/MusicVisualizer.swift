@@ -11,6 +11,7 @@ import SwiftUI
 
 class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
     private var barLayers: [CAGradientLayer] = []
+    private let barContainerLayer = CALayer()
     private var isPlaying = false
     private var useRealtime = false
     private var tintColor: NSColor = .systemBlue
@@ -27,6 +28,9 @@ class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
     private let barCount = AudioCaptureManager.barCount
     private let spacing: CGFloat = 1
     private let totalHeight: CGFloat = 14
+    private var baseWidth: CGFloat {
+        CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * spacing
+    }
 
     override init(frame frameRect: NSRect) {
         self.lastAppliedLevels = [Float](repeating: 0, count: AudioCaptureManager.barCount)
@@ -46,11 +50,19 @@ class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
         attachedManager?.clearLevelsConsumer(self)
     }
 
+    override func layout() {
+        super.layout()
+        updateBarLayout()
+    }
+
     private func setupBars() {
-        let totalWidth = CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * spacing
-        if frame.width < totalWidth {
-            frame.size = CGSize(width: totalWidth, height: totalHeight)
+        if frame.width < baseWidth {
+            frame.size = CGSize(width: baseWidth, height: totalHeight)
         }
+        barContainerLayer.bounds = CGRect(x: 0, y: 0, width: baseWidth, height: totalHeight)
+        barContainerLayer.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        layer?.addSublayer(barContainerLayer)
+
         let scale = NSScreen.main?.backingScaleFactor ?? 2.0
         for i in 0..<barCount {
             let barLayer = CAGradientLayer()
@@ -62,9 +74,25 @@ class MusicVisualizerModel: NSView, AudioCaptureLevelsConsumer {
             barLayer.startPoint = CGPoint(x: 0.5, y: 0)
             barLayer.endPoint = CGPoint(x: 0.5, y: 1)
             barLayer.colors = [tintColor.withAlphaComponent(0.6).cgColor, tintColor.cgColor]
-            layer?.addSublayer(barLayer)
+            barContainerLayer.addSublayer(barLayer)
             barLayers.append(barLayer)
         }
+
+        updateBarLayout()
+    }
+
+    private func updateBarLayout() {
+        guard bounds.width > 0, bounds.height > 0 else {
+            barContainerLayer.isHidden = true
+            return
+        }
+        barContainerLayer.isHidden = false
+        let scale = min(bounds.width / baseWidth, bounds.height / totalHeight)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        barContainerLayer.transform = CATransform3DMakeScale(scale, scale, 1)
+        barContainerLayer.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        CATransaction.commit()
     }
 
     private func expandBars(animated: Bool) {
