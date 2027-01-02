@@ -13,6 +13,8 @@ struct PowerStatusNotice: View {
     let notchWidth: CGFloat
     let height: CGFloat
 
+    @Environment(\.accessibilityReduceMotion) private var reduceBannerMotion
+
     /// Both sides hold the label and the battery stacked, one of them hidden, so
     /// they always measure the same: the black centre stays under the physical
     /// notch however long the (translated) label is, and the pill is only as
@@ -26,7 +28,7 @@ struct PowerStatusNotice: View {
 
             Rectangle()
                 .fill(.black)
-                .frame(width: notchWidth + 10)
+                .frame(width: max(0, notchWidth) + 10)
 
             ZStack(alignment: .trailing) {
                 label.hidden()
@@ -34,24 +36,33 @@ struct PowerStatusNotice: View {
             }
         }
         .frame(height: height, alignment: .center)
+        .fixedSize(horizontal: true, vertical: false)
+        .transition(reduceBannerMotion ? .opacity : .opacity.combined(with: .offset(y: -5)))
     }
 
     private var label: some View {
         Text(batteryModel.statusText)
-            .font(.subheadline)
+            .font(.system(size: 14, weight: .medium))
             .foregroundStyle(.white)
             .lineLimit(1)
+            .minimumScaleFactor(0.78)
+            .frame(minWidth: 75, alignment: .leading)
+            .padding(.leading, 12)
     }
 
     private var battery: some View {
         BoringBatteryView(
-            batteryWidth: 30,
+            batteryWidth: 26,
             isCharging: batteryModel.isCharging,
             isInLowPowerMode: batteryModel.isInLowPowerMode,
             isPluggedIn: batteryModel.isPluggedIn,
             levelBattery: batteryModel.levelBattery,
+            maxCapacity: batteryModel.maxCapacity,
+            timeToFullCharge: batteryModel.timeToFullCharge,
+            timeToDischarge: batteryModel.timeToDischarge,
             maxAdapterWatts: batteryModel.maxAdapterWatts,
             isForNotification: true
         )
+        .padding(.trailing, 12)
     }
 }
