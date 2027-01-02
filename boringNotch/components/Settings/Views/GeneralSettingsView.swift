@@ -65,8 +65,16 @@ struct GeneralSettings: View {
                     }
                 }
                 .disabled(displayMode == .activeDisplay || displayMode == .allDisplays)
+
+                Defaults.Toggle(key: .sneakPeekPrimaryDisplayOnly) {
+                    Text("Show sneak peeks on primary display only")
+                }
             } header: {
                 Text("Displays")
+            } footer: {
+                Text("Hides music and OSD sneak peeks on secondary monitors when displaying the notch on multiple screens.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .toolbar {

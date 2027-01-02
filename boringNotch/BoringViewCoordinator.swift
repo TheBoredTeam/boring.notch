@@ -265,8 +265,13 @@ final class BoringViewCoordinator: ObservableObject {
             }
 
             if let targetUUID = targetScreenUUID {
-                // Update specific screen
-                updateState(for: targetUUID)
+                // Update specific screen (skip showing on non-primary screens when restricted)
+                if !status || self.isSneakPeekAllowed(on: targetUUID) {
+                    updateState(for: targetUUID)
+                }
+            } else if status && Defaults[.sneakPeekPrimaryDisplayOnly],
+                      let primaryUUID = self.primarySneakPeekScreenUUID {
+                updateState(for: primaryUUID)
             } else {
                 // Update ALL connected screens + the main screen as fallback
                 // We use known screen UUIDs from NSScreen
@@ -329,8 +334,25 @@ final class BoringViewCoordinator: ObservableObject {
         }
     }
 
+    /// The display treated as primary for sneak peeks when restricted to one screen.
+    /// Uses the selected/preferred display when connected, otherwise falls back to `NSScreen.main`.
+    var primarySneakPeekScreenUUID: String? {
+        if let selectedUUID = NSScreen.screen(withUUID: selectedScreenUUID)?.displayUUID {
+            return selectedUUID
+        }
+        return NSScreen.main?.displayUUID
+    }
+
+    func isSneakPeekAllowed(on screenUUID: String?) -> Bool {
+        guard Defaults[.sneakPeekPrimaryDisplayOnly] else { return true }
+        guard let uuid = screenUUID, let primaryUUID = primarySneakPeekScreenUUID else {
+            return true
+        }
+        return uuid == primaryUUID
+    }
+
     func shouldShowSneakPeek(on screenUUID: String?) -> Bool {
-        guard let uuid = screenUUID else { return false }
+        guard let uuid = screenUUID, isSneakPeekAllowed(on: uuid) else { return false }
         return sneakPeekStates[uuid]?.show == true
     }
 
