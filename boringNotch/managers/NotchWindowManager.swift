@@ -368,10 +368,12 @@ final class NotchWindowManager {
         if Defaults[.displayMode] == .allDisplays, let viewModel = contexts[uuid]?.viewModel {
             if viewModel.open() {
                 coordinator.currentView = .shelf
+                viewModel.shelfOpenedByDrag = true
             }
         } else if Defaults[.displayMode] != .allDisplays, let windowScreen = primaryWindow?.screen, screen == windowScreen {
             if primaryViewModel.open() {
                 coordinator.currentView = .shelf
+                primaryViewModel.shelfOpenedByDrag = true
             }
         }
     }

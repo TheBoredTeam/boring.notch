@@ -24,6 +24,10 @@ final class BoringViewModel: NSObject, ObservableObject {
     @Published var hideOnClosed: Bool = true
 
     @Published var edgeAutoOpenActive: Bool = false
+    /// True while the notch is open because a file drag opened it on the
+    /// Shelf. Compact mode has no tab bar, so this is the only way it shows
+    /// the Shelf; cleared on close so ordinary hovers still show the player.
+    @Published var shelfOpenedByDrag: Bool = false
     @Published var isHoveringCalendar: Bool = false
     /// Keeps the open notch alive while a popover is showing.
     @Published var isPopoverActive: Bool = false
@@ -201,6 +205,7 @@ final class BoringViewModel: NSObject, ObservableObject {
             self.coordinator.toggleSneakPeek(status: false, type: .music, targetScreenUUID: self.screenUUID)
         }
         self.edgeAutoOpenActive = false
+        self.shelfOpenedByDrag = false
 
         // Set the current view to shelf if it contains files and the user enables openShelfByDefault
         // Otherwise, if the user has not enabled openLastShelfByDefault, set the view to home
