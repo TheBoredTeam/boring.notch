@@ -147,8 +147,8 @@ struct ShelfItem: Identifiable, Codable, Equatable {
         guard case let .file(bookmarkData) = kind,
               let url = Bookmark(data: bookmarkData).resolvedURL else { return }
 
-        // Handle temporary files
-        if isTemporary {
+        // Handle temporary files and legacy Caches/TemporaryDrop copies
+        if isTemporary || TemporaryFileStorageService.shared.isTemporaryDropURL(url) {
             TemporaryFileStorageService.shared.removeTemporaryFileIfNeeded(at: url)
             return
         }

@@ -46,14 +46,50 @@ final class ShelfStateViewModel: ObservableObject {
             if !seen.contains(key) {
                 merged.append(it)
                 seen.insert(key)
+            } else if it.isTemporary {
+                let existingURLs = Set(merged.compactMap { $0.fileURL?.standardizedFileURL.resolvingSymlinksInPath() })
+                if let dupURL = it.fileURL?.standardizedFileURL.resolvingSymlinksInPath(),
+                   !existingURLs.contains(dupURL) {
+                    it.cleanupStoredData()
+                }
             }
         }
         items = merged
     }
 
     func remove(_ item: ShelfItem) {
-        item.cleanupStoredData()
         items.removeAll { $0.id == item.id }
+        let remainingURLs = activeFileURLs()
+        if let itemURL = item.fileURL?.standardizedFileURL.resolvingSymlinksInPath(),
+           remainingURLs.contains(itemURL) {
+            return
+        }
+        item.cleanupStoredData()
+    }
+
+    func clear() {
+        let removedItems = items
+        items.removeAll()
+        ShelfSelectionModel.shared.clear()
+        for item in removedItems {
+            item.cleanupStoredData()
+        }
+        TemporaryFileStorageService.shared.cleanupOrphanedTemporaryFiles(referencedURLs: [])
+    }
+
+    func activeFileURLs() -> Set<URL> {
+        var urls: Set<URL> = []
+        for item in items {
+            if case .file(let bookmarkData) = item.kind,
+               let resolved = Bookmark(data: bookmarkData).resolvedURL {
+                urls.insert(resolved.standardizedFileURL.resolvingSymlinksInPath())
+            }
+        }
+        return urls
+    }
+
+    func cleanupOrphanedTemporaryFiles() {
+        TemporaryFileStorageService.shared.cleanupOrphanedTemporaryFiles(referencedURLs: activeFileURLs())
     }
 
     func updateBookmark(for item: ShelfItem, bookmark: Data) {
@@ -92,7 +128,10 @@ final class ShelfStateViewModel: ObservableObject {
                     keep.append(item)
                 }
             }
-            await MainActor.run { self.items = keep }
+            await MainActor.run {
+                self.items = keep
+                self.cleanupOrphanedTemporaryFiles()
+            }
         }
     }
 

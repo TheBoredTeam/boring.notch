@@ -18,6 +18,17 @@ enum TempFileType {
 final class TemporaryFileStorageService {
     static let shared = TemporaryFileStorageService()
 
+    private var tempDirectory: URL {
+        URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL.resolvingSymlinksInPath()
+    }
+
+    private var legacyTemporaryDropDirectory: URL {
+        temporaryDirectory
+            .appendingPathComponent("TemporaryDrop", isDirectory: true)
+            .standardizedFileURL
+            .resolvingSymlinksInPath()
+    }
+
     // MARK: - Public Interface
 
     /// Creates a temporary file and tracks it for manual cleanup
@@ -28,32 +39,108 @@ final class TemporaryFileStorageService {
         }
     }
 
-    func removeTemporaryFileIfNeeded(at url: URL) {
-        let tempDirectory = URL(fileURLWithPath: NSTemporaryDirectory())
+    func isTemporaryDropURL(_ url: URL) -> Bool {
+        let normalized = url.standardizedFileURL.resolvingSymlinksInPath()
+        return isURL(normalized, inside: legacyTemporaryDropDirectory)
+    }
 
-        guard url.path.hasPrefix(tempDirectory.path) else {
+    func cleanupOrphanedTemporaryFiles(referencedURLs: Set<URL>) {
+        let fm = FileManager.default
+        let normalizedRefs = Set(referencedURLs.map { $0.standardizedFileURL.resolvingSymlinksInPath() })
+
+        func isReferenced(_ candidate: URL) -> Bool {
+            let normalized = candidate.standardizedFileURL.resolvingSymlinksInPath()
+            if normalizedRefs.contains(normalized) {
+                return true
+            }
+            let prefix = normalized.path.hasSuffix("/") ? normalized.path : normalized.path + "/"
+            return normalizedRefs.contains { $0.path.hasPrefix(prefix) }
+        }
+
+        // Clean up legacy Caches/TemporaryDrop/<UUID> directories
+        let dropDir = legacyTemporaryDropDirectory
+        if fm.fileExists(atPath: dropDir.path),
+           let entries = try? fm.contentsOfDirectory(at: dropDir, includingPropertiesForKeys: nil, options: []) {
+            for entry in entries where !isReferenced(entry) {
+                try? fm.removeItem(at: entry)
+            }
+            if let remaining = try? fm.contentsOfDirectory(atPath: dropDir.path), remaining.isEmpty {
+                try? fm.removeItem(at: dropDir)
+            }
+        }
+
+        // Clean up orphaned UUID and zip_<UUID> directories created by TemporaryFileStorageService
+        let activeTempDir = tempDirectory
+        if let entries = try? fm.contentsOfDirectory(at: activeTempDir, includingPropertiesForKeys: [.isDirectoryKey], options: []) {
+            for entry in entries {
+                let isDir = (try? entry.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                guard isDir, isOwnedTemporaryDirectoryName(entry.lastPathComponent) else { continue }
+                if !isReferenced(entry) {
+                    try? fm.removeItem(at: entry)
+                }
+            }
+        }
+    }
+
+    func removeTemporaryFileIfNeeded(at url: URL) {
+        let normalizedURL = url.standardizedFileURL.resolvingSymlinksInPath()
+        let activeTempDir = tempDirectory
+        let legacyDropDir = legacyTemporaryDropDirectory
+
+        let matchedBaseDir: URL?
+        if isURL(normalizedURL, inside: activeTempDir) {
+            matchedBaseDir = activeTempDir
+        } else if isURL(normalizedURL, inside: legacyDropDir) {
+            matchedBaseDir = legacyDropDir
+        } else {
+            matchedBaseDir = nil
+        }
+
+        guard let baseDir = matchedBaseDir else {
             Log.shelf.debug("Attempted to remove temporary file outside temp directory: \(url.path)")
             return
         }
 
-        let folderURL = url.deletingLastPathComponent()
+        let folderURL = normalizedURL.deletingLastPathComponent()
 
         do {
-            try FileManager.default.removeItem(at: url)
-            Log.shelf.debug("Deleted file: \(url.path)")
+            if FileManager.default.fileExists(atPath: normalizedURL.path) {
+                try FileManager.default.removeItem(at: normalizedURL)
+                Log.shelf.debug("Deleted file: \(normalizedURL.path)")
+            }
 
-            let contents = try FileManager.default.contentsOfDirectory(atPath: folderURL.path)
-            if contents.isEmpty {
+            if folderURL.path != baseDir.path,
+               isURL(folderURL, inside: baseDir),
+               let contents = try? FileManager.default.contentsOfDirectory(atPath: folderURL.path),
+               contents.isEmpty {
                 try FileManager.default.removeItem(at: folderURL)
                 Log.shelf.debug("Folder was empty, deleted folder: \(folderURL.path)")
-            } else {
-                Log.shelf.debug("Folder not deleted — it still contains \(contents.count) item(s).")
+            }
+
+            if baseDir == legacyDropDir,
+               let remaining = try? FileManager.default.contentsOfDirectory(atPath: legacyDropDir.path),
+               remaining.isEmpty {
+                try? FileManager.default.removeItem(at: legacyDropDir)
             }
         } catch {
             Log.shelf.error("Error: \(error.localizedDescription)")
         }
     }
 
+    private func isURL(_ url: URL, inside directory: URL) -> Bool {
+        let dirPath = directory.path.hasSuffix("/") ? directory.path : directory.path + "/"
+        return url.path.hasPrefix(dirPath)
+    }
+
+    private func isOwnedTemporaryDirectoryName(_ name: String) -> Bool {
+        if UUID(uuidString: name) != nil {
+            return true
+        }
+        if name.hasPrefix("zip_") {
+            return UUID(uuidString: String(name.dropFirst(4))) != nil
+        }
+        return false
+    }
     // MARK: - Private Implementation
 
     private func createTempFile(for type: TempFileType) -> URL? {

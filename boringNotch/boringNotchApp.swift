@@ -189,7 +189,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observers.removeAll()
 
         displayModeTask?.cancel()
-        MainActor.assumeIsolated { setActiveDisplayObserver(enabled: false, reposition: false) }
+        MainActor.assumeIsolated {
+            setActiveDisplayObserver(enabled: false, reposition: false)
+            ShelfStateViewModel.shared.cleanupOrphanedTemporaryFiles()
+        }
     }
 
     @MainActor
@@ -205,6 +208,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         SettingsWindowController.shared.setCamera(camera)
         migrateDisplayModeIfNeeded()
+        Task { @MainActor in
+            ShelfStateViewModel.shared.cleanupOrphanedTemporaryFiles()
+        }
 
         NotificationCenter.default.addObserver(
             self,
