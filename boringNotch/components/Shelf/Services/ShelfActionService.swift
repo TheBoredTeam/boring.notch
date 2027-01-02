@@ -43,4 +43,8 @@ enum ShelfActionService {
     static func remove(_ item: ShelfItem) {
         ShelfStateViewModel.shared.remove(item)
     }
+
+    static func removeAll() {
+        ShelfStateViewModel.shared.removeAll()
+    }
 }
