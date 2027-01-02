@@ -89,6 +89,7 @@ final class BoringViewCoordinator: ObservableObject {
 
     @Published var optionKeyPressed: Bool = true
     private var accessibilityObserver: Any?
+    private var sneakPeekDisplayCancellable: AnyCancellable?
     private var osdReplacementCancellable: AnyCancellable?
     private var boringShelfCancellable: AnyCancellable?
     private var osdSourceCancellables: [AnyCancellable] = []
@@ -156,6 +157,14 @@ final class BoringViewCoordinator: ObservableObject {
                         self.toggleExpandingView(status: true, type: type)
                     }
                 }
+            }
+
+        // Both standard and inline peeks read the display policy through this coordinator.
+        // Redraw active peeks even when no new media or OSD event arrives.
+        sneakPeekDisplayCancellable = Defaults.publisher(.sneakPeekPrimaryDisplayOnly, options: [])
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
             }
 
         // Observe changes to osdReplacement
