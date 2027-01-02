@@ -26,6 +26,7 @@ struct ContentView: View {
     @State private var activityIndex: Int = 0
     @State private var hoverTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
+    @State private var hasLyricsBelowNotch = false
     @State private var anyDropDebounceTask: Task<Void, Never>?
 
     @State private var gestureProgress: CGFloat = .zero
@@ -454,6 +455,7 @@ struct ContentView: View {
                               case .music:
                                   MusicLiveActivity()
                                       .frame(alignment: .center)
+                                      .closedNotchLyrics(isBelowNotch: $hasLyricsBelowNotch)
                               }
                           }
                       } else if !coordinator.expandingView.show && vm.notchState == .closed && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace] && !vm.hideOnClosed {
@@ -819,6 +821,11 @@ extension ContentView {
         }
     }
 
+    private var isPointerBelowNotch: Bool {
+        guard let screenFrame = getScreenFrame(vm.screenUUID) else { return false }
+        return NSEvent.mouseLocation.y < screenFrame.maxY - displayClosedNotchHeight
+    }
+
     private func handleHover(_ hovering: Bool) {
         if coordinator.firstLaunch { return }
         hoverTask?.cancel()
@@ -848,6 +855,10 @@ extension ContentView {
 
             hoverTask = Task {
                 try? await Task.sleep(for: .seconds(Defaults[.minimumHoverDuration]))
+                // Lyrics cover the top of other windows. Pointing there is no reason to open the notch.
+                while !Task.isCancelled, hasLyricsBelowNotch, isPointerBelowNotch {
+                    try? await Task.sleep(for: .milliseconds(100))
+                }
                 guard !Task.isCancelled else { return }
 
                 await MainActor.run {
