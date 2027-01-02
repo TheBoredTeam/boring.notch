@@ -49,6 +49,57 @@ class BoringNotchSkyLightWindow: NSPanel {
 
         configureWindow()
         setupObservers()
+        setupClickThrough()
+    }
+
+    // MARK: - Click-through outside the visible notch
+
+    /// Where the visible notch is inside this window (top-left origin), reported by ContentView.
+    /// The window is always as big as the open notch, so without this its transparent area
+    /// swallowed clicks on the menu-bar items next to the notch (#926, #940).
+    var visibleNotchFrame: CGRect = .zero {
+        didSet { updateClickThrough() }
+    }
+    private var mouseMonitors: [Any] = []
+
+    private func setupClickThrough() {
+        let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] event in
+            self?.updateClickThrough(dragging: event.type == .leftMouseDragged)
+        }) {
+            mouseMonitors.append(global)
+        }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: events, handler: { [weak self] event in
+            self?.updateClickThrough(dragging: event.type == .leftMouseDragged)
+            return event
+        }) {
+            mouseMonitors.append(local)
+        }
+    }
+
+    /// Accepts mouse events only while the pointer is over the visible notch, or anywhere in the
+    /// window while something is being dragged (so files can still be dropped on it).
+    private func updateClickThrough(dragging: Bool = false) {
+        let mouse = NSEvent.mouseLocation
+        let inside: Bool
+        if dragging || visibleNotchFrame.isEmpty {
+            inside = frame.contains(mouse)
+        } else {
+            let f = visibleNotchFrame
+            let onScreen = NSRect(x: frame.minX + f.minX, y: frame.maxY - f.maxY, width: f.width, height: f.height)
+            inside = onScreen.insetBy(dx: -6, dy: -6).contains(mouse)
+        }
+        guard ignoresMouseEvents == inside else { return }
+        if inside {
+            ignoresMouseEvents = false
+        } else {
+            // Let the event that left the notch reach SwiftUI first, so hover ends normally.
+            DispatchQueue.main.async { [weak self] in self?.ignoresMouseEvents = true }
+        }
+    }
+
+    deinit {
+        mouseMonitors.forEach(NSEvent.removeMonitor)
     }
 
     private func configureWindow() {
