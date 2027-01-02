@@ -30,6 +30,7 @@ struct MarqueeText: View {
     let delayDuration: Double
     let frameWidth: CGFloat
 
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var animate = false
     @State private var textSize: CGSize = .zero
     @State private var offset: CGFloat = 0
@@ -83,6 +84,7 @@ struct MarqueeText: View {
             .frame(width: frameWidth, alignment: .leading)
             .clipped()
         }
+        .environment(\.layoutDirection, needsScrolling ? text.writingDirection ?? layoutDirection : layoutDirection)
         .frame(height: textSize.height * 1.3)
     }
 }
@@ -107,6 +109,7 @@ struct TimedLyricText: View {
         static let startDelayShare: Double = 0.28
     }
 
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var textSize: CGSize = .zero
     @State private var offset: CGFloat = 0
     @State private var animationToken = UUID()
@@ -189,6 +192,7 @@ struct TimedLyricText: View {
         }
         .frame(width: frameWidth, alignment: .leading)
         .clipped()
+        .environment(\.layoutDirection, needsScrolling ? text.writingDirection ?? layoutDirection : layoutDirection)
         .frame(height: textSize.height * 1.3)
     }
 

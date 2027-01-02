@@ -74,6 +74,7 @@ struct MusicSlotConfigurationView: View {
             .padding(12)
             .background(Color(NSColor.controlBackgroundColor))
             .cornerRadius(8)
+            .environment(\.layoutDirection, .leftToRight)
 
             VStack(spacing: 8) {
                 ZStack {

@@ -44,6 +44,7 @@ struct LiveActivityStack<Content: View>: View {
     @Binding var index: Int
     @ViewBuilder let content: (LiveActivityItem) -> Content
 
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var dragOffset: CGFloat = 0
     @State private var haptics: Bool = false
 
@@ -60,7 +61,7 @@ struct LiveActivityStack<Content: View>: View {
             if let item = items[safe: clampedIndex] {
                 content(item)
                     .id(item.id)
-                    .offset(x: dragOffset)
+                    .offset(x: layoutDirection == .rightToLeft ? -dragOffset : dragOffset)
                     .transition(.asymmetric(
                         insertion: .move(edge: .top).combined(with: .opacity),
                         removal: .opacity

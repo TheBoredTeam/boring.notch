@@ -21,6 +21,7 @@ struct Config: Equatable {
 /// The default scrolling day "dial": a horizontal strip of days centered on the selection.
 struct WheelPicker: View {
     @EnvironmentObject var vm: BoringViewModel
+    @Environment(\.layoutDirection) private var layoutDirection
     @Binding var selectedDate: Date
     @State private var scrollPosition: Int?
     @State private var haptics: Bool = false
@@ -62,11 +63,12 @@ struct WheelPicker: View {
             }
             .frame(height: 50)
             .scrollTargetLayout()
+            .padding(.horizontal, layoutDirection == .rightToLeft ? nil : 0)
         }
         .scrollIndicators(.never)
         .scrollPosition(id: $scrollPosition, anchor: .center)
         .scrollTargetBehavior(.viewAligned)  // Ensures scroll view snaps the centered view
-        .safeAreaPadding(.horizontal)
+        .safeAreaPadding(.horizontal, layoutDirection == .rightToLeft ? 0 : nil)
         .sensoryFeedback(.alignment, trigger: haptics)
         .onContinuousHover { phase in
             switch phase {
