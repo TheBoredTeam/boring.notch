@@ -46,6 +46,16 @@ final class BoringViewCoordinator: ObservableObject {
     static let shared = BoringViewCoordinator()
 
     @Published var currentView: NotchViews = .home
+    /// 1 when the chosen tab is to the right of the last one, -1 when it is to the left.
+    private(set) var tabDirection: CGFloat = 1
+
+    func show(_ view: NotchViews) {
+        guard view != currentView else { return }
+        let order = tabs.map(\.view)
+        tabDirection = (order.firstIndex(of: view) ?? 0) >= (order.firstIndex(of: currentView) ?? 0) ? 1 : -1
+        withAnimation(Motion.tab) { currentView = view }
+    }
+
     @Published var helloAnimationRunning: Bool = false
     private var osdEnableTask: Task<Void, Never>?
 

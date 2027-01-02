@@ -172,12 +172,20 @@ final class BoringViewModel: NSObject, ObservableObject {
         return false
     }
 
+    /// Home is taller while it shows the Amphetamine buttons.
+    var openSize: CGSize {
+        var size = openNotchSize
+        if coordinator.currentView == .home && HomeAwakeButtons.isShown { size.height += homeAwakeButtonsHeight }
+        return size
+    }
+
     @discardableResult
     func open() -> Bool {
         guard !coordinator.firstLaunch, notchState != .open else { return false }
 
-        self.notchSize = openNotchSize
+        self.notchSize = openSize
         self.notchState = .open
+        ExternalDisplayManager.shared.refresh()
 
         // Force music information update when notch is opened
         MusicManager.shared.forceUpdate()

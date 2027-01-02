@@ -14,8 +14,12 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     case notch
     case appearance
     case media
+    case spotify
     case calendar
     case shelf
+    case windows
+    case display
+    case amphetamine
     case mirror
     case battery
     case osd
@@ -36,8 +40,12 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .notch: "Notch"
         case .appearance: "Appearance"
         case .media: "Media"
+        case .spotify: "Spotify"
         case .calendar: "Calendar"
         case .shelf: "Shelf"
+        case .windows: "Windows"
+        case .display: "Display"
+        case .amphetamine: "Amphetamine"
         case .mirror: "Mirror"
         case .battery: "Battery"
         case .osd: "OSD"
@@ -53,8 +61,12 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .notch: .custom("notch")
         case .appearance: .system("paintbrush")
         case .media: .system("play.rectangle")
+        case .spotify: .system("music.note.list")
         case .calendar: .system("calendar")
         case .shelf: .system("tray.and.arrow.down")
+        case .windows: .system("macwindow.on.rectangle")
+        case .display: .system("display")
+        case .amphetamine: .system("pill")
         case .mirror: .system("video")
         case .battery: .system("battery.100.bolt")
         case .osd: .system("dial.medium.fill")
@@ -109,6 +121,14 @@ struct SettingsView: View {
                     BatterySettingsView()
                 case .shelf:
                     ShelfSettingsView()
+                case .spotify:
+                    SpotifySettings()
+                case .windows:
+                    WindowsSettings()
+                case .display:
+                    ExternalDisplaySettings()
+                case .amphetamine:
+                    AwakeSettings()
                 case .mirror:
                     WebcamSettingsView(camera: camera)
                 case .shortcuts:

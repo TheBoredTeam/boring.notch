@@ -312,6 +312,41 @@ class BoringNotchXPCHelper: NSObject, BoringNotchXPCHelperProtocol {
         reply(nil)
     }
 
+    // MARK: - External Display Brightness
+
+    @objc func externalDisplayBrightness(_ displayID: UInt32, with reply: @escaping (NSNumber?) -> Void) {
+        ExternalDisplayBrightness.shared.read(displayID) { reply($0.map { NSNumber(value: $0) }) }
+    }
+
+    @objc func setExternalDisplayBrightness(_ value: Float, displayID: UInt32, with reply: @escaping (Bool) -> Void) {
+        ExternalDisplayBrightness.shared.write(value, to: displayID, reply: reply)
+    }
+
+    // MARK: - Spotify
+
+    @objc func spotifyPlaylists(with reply: @escaping (Data?) -> Void) {
+        reply(SpotifyAppLibrary.playlists().flatMap { try? JSONEncoder().encode($0) })
+    }
+
+    // MARK: - Windows of other apps
+
+    @objc func appWindows(_ pids: [NSNumber], with reply: @escaping (Data?) -> Void) {
+        guard AXIsProcessTrusted() else { return reply(nil) }
+        reply(try? JSONEncoder().encode(WindowAccess.windows(of: pids.map(\.int32Value))))
+    }
+
+    @objc func performWindowAction(_ action: String, windowID: UInt32, pid: Int32, with reply: @escaping (Bool) -> Void) {
+        reply(WindowAccess.perform(action, windowID: windowID, pid: pid))
+    }
+
+    @objc func dockItem(atX x: Double, y: Double, with reply: @escaping (Data?) -> Void) {
+        reply(WindowAccess.dockItem(at: CGPoint(x: x, y: y)).flatMap { try? JSONEncoder().encode($0) })
+    }
+
+    @objc func appSwitcherSelection(with reply: @escaping (Data?) -> Void) {
+        reply(WindowAccess.appSwitcherSelection().flatMap { try? JSONEncoder().encode($0) })
+    }
+
     // MARK: - Lunar Events
 
     @objc func displayIDForBrightness(with reply: @escaping (NSNumber?) -> Void) {

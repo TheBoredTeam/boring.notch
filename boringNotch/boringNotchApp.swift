@@ -205,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         SettingsWindowController.shared.setCamera(camera)
         migrateDisplayModeIfNeeded()
+        WindowOverlays.shared.start()
 
         NotificationCenter.default.addObserver(
             self,

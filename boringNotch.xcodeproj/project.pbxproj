@@ -139,6 +139,20 @@
 		F1F2A0A100000000000000F1 /* AudioCaptureManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1F2A0A200000000000000F2 /* AudioCaptureManager.swift */; };
 		F38DE6482D8243E7008B5C6D /* BatteryActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38DE6472D8243E2008B5C6D /* BatteryActivityManager.swift */; };
 		A330CD0EA12B4CD187E237FA /* PowerStatusNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B78717F39D486190A1E34C /* PowerStatusNotice.swift */; };
+		8445CC2E7764B2C7219F426F /* AwakeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 267EF69A1AC31CA74F3EF443 /* AwakeView.swift */; };
+		0212C744A8A6246F9A9F5AF2 /* DisplayBrightnessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 271B79D9F99B2EDF6891BEC9 /* DisplayBrightnessView.swift */; };
+		51564450A5D335CD21A1E589 /* WindowCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831E01090C82AF3232910476 /* WindowCard.swift */; };
+		3A4471CF7ED166134932980F /* WindowOverlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52D1D4B8ADBA7DC3D36469D8 /* WindowOverlays.swift */; };
+		C2DDD0C1A2F7879502999559 /* WindowsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45019669B43EA4C287BF4B1B /* WindowsView.swift */; };
+		9752878076DA129797DE996E /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F823C92A441B34028D94984 /* Motion.swift */; };
+		9F81936E8244FA035AA00D67 /* PlaylistPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01180A4185A025E0FFA954D6 /* PlaylistPicker.swift */; };
+		2574C245BB9205ABE13D4872 /* GoogleSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = E088752CAFD4B0AC34D2C0CD /* GoogleSession.swift */; };
+		C5CC3048268D354AAF4C3B3F /* AccessibilityStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAFBF8F8385A8DF190ACA69 /* AccessibilityStatus.swift */; };
+		6447CEC184D1129E92F51A90 /* AmphetamineManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3342FE79257375BED13566B /* AmphetamineManager.swift */; };
+		786C387B60385FFCADC332CB /* ExternalDisplayManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C9052B9169DA263AFEF9F75 /* ExternalDisplayManager.swift */; };
+		F681E0D7D7E19FD91C0FE1D4 /* GoogleCalendarManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80C36E667D3C27C9D178D5BD /* GoogleCalendarManager.swift */; };
+		5F62C4180FB6F677F215C2AB /* SpotifyLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A49DE4EB6426B32097F1173C /* SpotifyLibrary.swift */; };
+		772AA6ABA5DB506BDA5EF19D /* WindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945B1E2CF5DE663B8D147909 /* WindowManager.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -309,6 +323,20 @@
 		F1F2A0A200000000000000F2 /* AudioCaptureManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCaptureManager.swift; sourceTree = "<group>"; };
 		F38DE6472D8243E2008B5C6D /* BatteryActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryActivityManager.swift; sourceTree = "<group>"; };
 		D8B78717F39D486190A1E34C /* PowerStatusNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerStatusNotice.swift; sourceTree = "<group>"; };
+		267EF69A1AC31CA74F3EF443 /* AwakeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwakeView.swift; sourceTree = "<group>"; };
+		271B79D9F99B2EDF6891BEC9 /* DisplayBrightnessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayBrightnessView.swift; sourceTree = "<group>"; };
+		831E01090C82AF3232910476 /* WindowCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCard.swift; sourceTree = "<group>"; };
+		52D1D4B8ADBA7DC3D36469D8 /* WindowOverlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowOverlays.swift; sourceTree = "<group>"; };
+		45019669B43EA4C287BF4B1B /* WindowsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowsView.swift; sourceTree = "<group>"; };
+		6F823C92A441B34028D94984 /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
+		01180A4185A025E0FFA954D6 /* PlaylistPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistPicker.swift; sourceTree = "<group>"; };
+		E088752CAFD4B0AC34D2C0CD /* GoogleSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleSession.swift; sourceTree = "<group>"; };
+		EEAFBF8F8385A8DF190ACA69 /* AccessibilityStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityStatus.swift; sourceTree = "<group>"; };
+		B3342FE79257375BED13566B /* AmphetamineManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmphetamineManager.swift; sourceTree = "<group>"; };
+		3C9052B9169DA263AFEF9F75 /* ExternalDisplayManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalDisplayManager.swift; sourceTree = "<group>"; };
+		80C36E667D3C27C9D178D5BD /* GoogleCalendarManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleCalendarManager.swift; sourceTree = "<group>"; };
+		A49DE4EB6426B32097F1173C /* SpotifyLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyLibrary.swift; sourceTree = "<group>"; };
+		945B1E2CF5DE663B8D147909 /* WindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -457,6 +485,7 @@
 			children = (
 				116398952DF5D6C00052E6AF /* CalendarServiceProviding.swift */,
 				B9B2A5E5F4D28F1DD9CD0B09 /* MeetingLinkDetector.swift */,
+				E088752CAFD4B0AC34D2C0CD /* GoogleSession.swift */,
 			);
 			path = Providers;
 			sourceTree = "<group>";
@@ -568,6 +597,8 @@
 				14D570BF2C5EA5870011E668 /* AnimatedFace.swift */,
 				507266DA2C908E2E00A2D00D /* HoverButton.swift */,
 				0268933F488E47DFB58E48CF /* VisualEffectView.swift */,
+				4325B986E53409CBF741964D /* Display */,
+				6556C2B3E2FA96F12C2B0A69 /* Windows */,
 			);
 			path = components;
 			sourceTree = "<group>";
@@ -587,6 +618,13 @@
 				F1F2A0A200000000000000F2 /* AudioCaptureManager.swift */,
 				C1A6A2AF2D00000100000001 /* CameraSessionEngine.swift */,
 				14C08BB52C8DE42D000F8AA0 /* CalendarManager.swift */,
+				01180A4185A025E0FFA954D6 /* PlaylistPicker.swift */,
+				EEAFBF8F8385A8DF190ACA69 /* AccessibilityStatus.swift */,
+				B3342FE79257375BED13566B /* AmphetamineManager.swift */,
+				3C9052B9169DA263AFEF9F75 /* ExternalDisplayManager.swift */,
+				80C36E667D3C27C9D178D5BD /* GoogleCalendarManager.swift */,
+				A49DE4EB6426B32097F1173C /* SpotifyLibrary.swift */,
+				945B1E2CF5DE663B8D147909 /* WindowManager.swift */,
 			);
 			path = managers;
 			sourceTree = "<group>";
@@ -664,6 +702,7 @@
 			isa = PBXGroup;
 			children = (
 				14CEF41C2C5CAED400855D72 /* Preview Assets.xcassets */,
+				6F823C92A441B34028D94984 /* Motion.swift */,
 			);
 			path = "Preview Content";
 			sourceTree = "<group>";
@@ -785,6 +824,25 @@
 				B186543B2C6F49AE000B926A /* ShortcutConstants.swift */,
 			);
 			path = Shortcuts;
+			sourceTree = "<group>";
+		};
+		4325B986E53409CBF741964D /* Display */ = {
+			isa = PBXGroup;
+			children = (
+				267EF69A1AC31CA74F3EF443 /* AwakeView.swift */,
+				271B79D9F99B2EDF6891BEC9 /* DisplayBrightnessView.swift */,
+			);
+			path = Display;
+			sourceTree = "<group>";
+		};
+		6556C2B3E2FA96F12C2B0A69 /* Windows */ = {
+			isa = PBXGroup;
+			children = (
+				831E01090C82AF3232910476 /* WindowCard.swift */,
+				52D1D4B8ADBA7DC3D36469D8 /* WindowOverlays.swift */,
+				45019669B43EA4C287BF4B1B /* WindowsView.swift */,
+			);
+			path = Windows;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1084,6 +1142,20 @@
 				B1F0A0022E60000100000001 /* BrightnessManager.swift in Sources */,
 				3C1B922F0813671B2886CF43 /* MeetingLink.swift in Sources */,
 				07FE456E7AEA085D9FCA6D97 /* MeetingLinkDetector.swift in Sources */,
+				8445CC2E7764B2C7219F426F /* AwakeView.swift in Sources */,
+				0212C744A8A6246F9A9F5AF2 /* DisplayBrightnessView.swift in Sources */,
+				51564450A5D335CD21A1E589 /* WindowCard.swift in Sources */,
+				3A4471CF7ED166134932980F /* WindowOverlays.swift in Sources */,
+				C2DDD0C1A2F7879502999559 /* WindowsView.swift in Sources */,
+				9752878076DA129797DE996E /* Motion.swift in Sources */,
+				9F81936E8244FA035AA00D67 /* PlaylistPicker.swift in Sources */,
+				2574C245BB9205ABE13D4872 /* GoogleSession.swift in Sources */,
+				C5CC3048268D354AAF4C3B3F /* AccessibilityStatus.swift in Sources */,
+				6447CEC184D1129E92F51A90 /* AmphetamineManager.swift in Sources */,
+				786C387B60385FFCADC332CB /* ExternalDisplayManager.swift in Sources */,
+				F681E0D7D7E19FD91C0FE1D4 /* GoogleCalendarManager.swift in Sources */,
+				5F62C4180FB6F677F215C2AB /* SpotifyLibrary.swift in Sources */,
+				772AA6ABA5DB506BDA5EF19D /* WindowManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1326,7 +1398,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSBackgroundOnly = NO;
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "This app uses AppleEvents to control music";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "This app uses AppleEvents to control music and Amphetamine";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "This app uses the calendar to display your calendar events";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to display a live camera view";
 				INFOPLIST_KEY_NSContactsUsageDescription = "This app matches notification senders to your contacts to show their photo";
@@ -1395,7 +1467,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSBackgroundOnly = NO;
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "This app uses AppleEvents to control music";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "This app uses AppleEvents to control music and Amphetamine";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "This app uses the calendar to display your calendar events";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to display a live camera view";
 				INFOPLIST_KEY_NSContactsUsageDescription = "This app matches notification senders to your contacts to show their photo";

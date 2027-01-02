@@ -49,6 +49,7 @@ class BoringNotchSkyLightWindow: NSPanel {
 
         configureWindow()
         setupObservers()
+        followPointer()
     }
 
     private func configureWindow() {
@@ -143,6 +144,7 @@ class BoringNotchSkyLightWindow: NSPanel {
         Task { @MainActor in
             self.observers.forEach { $0.cancel() }
             self.observers.removeAll()
+            self.stopFollowingPointer()
         }
     }
 
@@ -167,4 +169,86 @@ class BoringNotchSkyLightWindow: NSPanel {
 
     override var canBecomeKey: Bool { wantsKeyForTextInput }
     override var canBecomeMain: Bool { false }
+
+    // MARK: - Pointer
+
+    private var pointerMonitor: Any?
+    private var pointerTimer: Timer?
+    /// Where the pointer was in the last mouse event that reached the app.
+    private var heardPointer = NSPoint.zero
+    /// Where the pointer was when `lookForPointer()` last checked.
+    private var seenPointer = NSPoint.zero
+
+    /// While the Dock previews watch the pointer everywhere (`WindowOverlays`), macOS drops
+    /// most mouse-moved events for the app's own windows, sometimes even the last one.
+    /// SwiftUI's `onHover` then never learns that the pointer came to rest on the notch, or
+    /// left it, until the pointer moves again.
+    ///
+    /// So while the pointer moves near the notch, compare its real position with the last
+    /// event, and pass a mouse-moved event to the content view if they differ.
+    private func followPointer() {
+        pointerMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.mouseMoved, .mouseEntered, .mouseExited]
+        ) { [weak self] event in
+            guard let self else { return event }
+            self.heardPointer = event.window?.convertPoint(toScreen: event.locationInWindow) ?? event.locationInWindow
+            if self.pointerTimer == nil && self.isNear(self.heardPointer) {
+                self.pointerTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.lookForPointer() }
+                }
+            }
+            return event
+        }
+    }
+
+    private func stopFollowingPointer() {
+        if let pointerMonitor {
+            NSEvent.removeMonitor(pointerMonitor)
+        }
+        pointerMonitor = nil
+        pointerTimer?.invalidate()
+        pointerTimer = nil
+    }
+
+    private func lookForPointer() {
+        let pointer = NSEvent.mouseLocation
+        let isResting = pointer.isNextTo(seenPointer)
+        seenPointer = pointer
+
+        if !pointer.isNextTo(heardPointer) {
+            // Leave drags alone, they have their own events.
+            guard NSEvent.pressedMouseButtons == 0 else { return }
+            heardPointer = pointer
+            if let event = NSEvent.mouseEvent(
+                with: .mouseMoved,
+                location: convertPoint(fromScreen: pointer),
+                modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: windowNumber,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 0,
+                pressure: 0
+            ) {
+                contentView?.mouseMoved(with: event)
+            }
+        }
+
+        if isResting || !isNear(pointer) {
+            pointerTimer?.invalidate()
+            pointerTimer = nil
+        }
+    }
+
+    /// Slightly larger than the window, because a pointer at the very top of the screen
+    /// is just outside its frame.
+    private func isNear(_ point: NSPoint) -> Bool {
+        frame.insetBy(dx: -2, dy: -2).contains(point)
+    }
+}
+
+private extension NSPoint {
+    func isNextTo(_ other: NSPoint) -> Bool {
+        abs(x - other.x) < 1 && abs(y - other.y) < 1
+    }
 }

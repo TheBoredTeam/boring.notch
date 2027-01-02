@@ -60,6 +60,42 @@ final class BNLunarBrightnessEvent: NSObject, NSSecureCoding {
     func startNotificationWatching(with reply: @escaping (Bool) -> Void)
     func stopNotificationWatching()
     func setNotificationFilter(_ bundleIDs: [String], allApps: Bool)
+    // External display brightness over DDC/CI.
+    func externalDisplayBrightness(_ displayID: UInt32, with reply: @escaping (NSNumber?) -> Void)
+    func setExternalDisplayBrightness(_ value: Float, displayID: UInt32, with reply: @escaping (Bool) -> Void)
+    // Windows of other apps, through Accessibility. Replies are JSON.
+    func appWindows(_ pids: [NSNumber], with reply: @escaping (Data?) -> Void)
+    func performWindowAction(_ action: String, windowID: UInt32, pid: Int32, with reply: @escaping (Bool) -> Void)
+    func dockItem(atX x: Double, y: Double, with reply: @escaping (Data?) -> Void)
+    func appSwitcherSelection(with reply: @escaping (Data?) -> Void)
+    // Playlists saved on this Mac by the Spotify app. The reply is JSON.
+    func spotifyPlaylists(with reply: @escaping (Data?) -> Void)
+}
+
+/// A window as the helper reports it. Coordinates start at the top left of the main display.
+struct HelperWindow: Codable {
+    let id: UInt32
+    let pid: Int32
+    let title: String
+    let frame: CGRect
+    let isMinimized: Bool
+    let isFullScreen: Bool
+}
+
+/// An icon in the Dock or in the Command-Tab switcher.
+struct HelperAppIcon: Codable {
+    let title: String
+    let path: String?
+    let frame: CGRect
+}
+
+/// A playlist as the Spotify app stores it. The name is missing until Spotify has loaded the playlist once.
+struct HelperPlaylist: Codable {
+    let uri: String
+    let name: String?
+    let count: Int?
+    let isEpisodes: Bool
+    let imageURL: URL?
 }
 
 @objc protocol BoringNotchXPCHelperDelegate {

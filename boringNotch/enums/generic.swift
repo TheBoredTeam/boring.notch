@@ -21,6 +21,9 @@ enum NotchState {
 enum NotchViews {
     case home
     case shelf
+    case display
+    case awake
+    case windows
 }
 
 enum DownloadIndicatorStyle: String, Defaults.Serializable {
