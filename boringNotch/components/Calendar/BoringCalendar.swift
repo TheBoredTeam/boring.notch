@@ -21,10 +21,12 @@ struct Config: Equatable {
 /// The default scrolling day "dial": a horizontal strip of days centered on the selection.
 struct WheelPicker: View {
     @EnvironmentObject var vm: BoringViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var selectedDate: Date
     @State private var scrollPosition: Int?
     @State private var haptics: Bool = false
     @State private var byClick: Bool = false
+    @Namespace private var selectionAnimation
     @State private var scrollAccumulator: CGFloat = 0
     @State private var isHovering: Bool = false
     @State private var scrollMonitor: Any?
@@ -48,9 +50,11 @@ struct WheelPicker: View {
                         let date = dateForItemIndex(index: index, spacerNum: spacerNum)
                         let isSelected = Calendar.current.isDate(date, inSameDayAs: selectedDate)
                         dateButton(date: date, isSelected: isSelected, id: index) {
-                            selectedDate = date
                             byClick = true
-                            withAnimation {
+                            withAnimation(
+                                reduceMotion ? nil : .snappy(duration: 0.34, extraBounce: 0.04)
+                            ) {
+                                selectedDate = date
                                 scrollPosition = index
                             }
                             if Defaults[.enableHaptics] {
@@ -67,6 +71,18 @@ struct WheelPicker: View {
         .scrollPosition(id: $scrollPosition, anchor: .center)
         .scrollTargetBehavior(.viewAligned)  // Ensures scroll view snaps the centered view
         .safeAreaPadding(.horizontal)
+        .mask {
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: .black, location: 0.12),
+                    .init(color: .black, location: 0.88),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        }
         .sensoryFeedback(.alignment, trigger: haptics)
         .onContinuousHover { phase in
             switch phase {
@@ -109,7 +125,9 @@ struct WheelPicker: View {
             let targetIndex = indexForDate(newValue)
             if scrollPosition != targetIndex {
                 byClick = true
-                withAnimation {
+                withAnimation(
+                    reduceMotion ? nil : .snappy(duration: 0.34, extraBounce: 0.04)
+                ) {
                     scrollPosition = targetIndex
                 }
             }
@@ -132,7 +150,9 @@ struct WheelPicker: View {
 
             if newIndex != currentIndex {
                 byClick = true
-                withAnimation {
+                withAnimation(
+                    reduceMotion ? nil : .snappy(duration: 0.34, extraBounce: 0.04)
+                ) {
                     scrollPosition = newIndex
                 }
                 let newDate = dateForItemIndex(index: newIndex, spacerNum: spacerNum)
@@ -149,40 +169,38 @@ struct WheelPicker: View {
     ) -> some View {
         let isToday = Calendar.current.isDateInToday(date)
         return Button(action: onClick) {
-            VStack(spacing: 8) {
-                dayText(date: dateToString(for: date), isToday: isToday, isSelected: isSelected)
-                dateCircle(date: date, isToday: isToday, isSelected: isSelected)
+            VStack(spacing: 5) {
+                Text(date.formatted(.dateTime.weekday(.abbreviated)))
+                    .font(.system(.caption2, design: .rounded, weight: .medium))
+                    .foregroundStyle(isSelected ? .white : Color.white.opacity(0.68))
+
+                ZStack {
+                    Circle()
+                        .fill(isToday ? Color.effectiveAccent : .clear)
+                        .frame(width: 25, height: 25)
+                    Text(date.formatted(.dateTime.day()))
+                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(isSelected || isToday ? 1 : 0.78))
+                }
             }
-            .padding(.vertical, 4)
-            .padding(.horizontal, 4)
-            .background(isSelected ? Color.effectiveAccentBackground : Color.clear)
+            .frame(width: 36, height: 52)
+            .background {
+                if isSelected {
+                    Capsule()
+                        .fill(Color.effectiveAccentBackground)
+                        .overlay {
+                            Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 0.7)
+                        }
+                        .matchedGeometryEffect(id: "calendar-selected-date", in: selectionAnimation)
+                        .padding(.vertical, 1)
+                }
+            }
+            .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: isSelected)
             .contentShape(.rect)
-            .cornerRadius(8)
         }
         .buttonStyle(PlainButtonStyle())
         .id(id)
-    }
-
-    private func dayText(date: String, isToday: Bool, isSelected: Bool) -> some View {
-        Text(date)
-            .font(.caption)
-            .foregroundColor(isSelected ? .white : Color(white: 0.65))
-    }
-
-    private func dateCircle(date: Date, isToday: Bool, isSelected: Bool) -> some View {
-        ZStack {
-            Circle()
-                .fill(isToday ? Color.effectiveAccent : .clear)
-                .frame(width: 20, height: 20)
-                .overlay(
-                    Circle()
-                        .stroke(Color.gray.opacity(0.3), lineWidth: 0)
-                )
-            Text("\(date.date)")
-                .font(.body)
-                .fontWeight(.medium)
-                .foregroundColor(isSelected ? .white : Color(white: isToday ? 0.9 : 0.65))
-        }
     }
 
     func handleScrollChange(newValue: Int?, config: Config) {
@@ -232,16 +250,12 @@ struct WheelPicker: View {
         return Int(ceil(Double(range) / Double(step))) + 1
     }
 
-    private func dateToString(for date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "E"
-        return formatter.string(from: date)
-    }
 }
 
 /// Optional week-aligned strip: shows one week at a time, starting on the user's chosen
 /// first weekday. The wheel and the ‹ › chevrons page a whole week.
 struct WeekStripPicker: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var selectedDate: Date
     @Default(.weekStartDay) private var weekStartDay
     @State private var displayedWeekStart: Date = Date()
@@ -334,7 +348,7 @@ struct WeekStripPicker: View {
             }
         }
         .id(displayedWeekStart)
-        .transition(.push(from: slideForward ? .trailing : .leading))
+        .transition(reduceMotion ? .opacity : .push(from: slideForward ? .trailing : .leading))
     }
 
     // MARK: - Navigation
@@ -360,7 +374,7 @@ struct WeekStripPicker: View {
         let crossesForward = selDay >= windowEnd
         let crossesBackward = selDay < displayedWeekStart
 
-        withAnimation {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3, extraBounce: 0.03)) {
             if crossesForward || crossesBackward {
                 slideForward = crossesForward
                 displayedWeekStart = calendar.date(
@@ -379,7 +393,7 @@ struct WeekStripPicker: View {
         slideForward = direction > 0
         let newStart = calendar.date(byAdding: .day, value: direction * 7, to: displayedWeekStart) ?? displayedWeekStart
         let newSelection = calendar.date(byAdding: .day, value: direction * 7, to: selectedDate) ?? selectedDate
-        withAnimation {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3, extraBounce: 0.03)) {
             displayedWeekStart = newStart
             selectedDate = newSelection
         }
@@ -389,7 +403,7 @@ struct WeekStripPicker: View {
     }
 
     private func selectDate(_ date: Date) {
-        withAnimation {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3, extraBounce: 0.03)) {
             selectedDate = date
         }
         if Defaults[.enableHaptics] {
@@ -438,6 +452,7 @@ struct WeekStripPicker: View {
                         .matchedGeometryEffect(id: "weekSelection-\(displayedWeekStart)", in: selectionNamespace)
                 }
             }
+            .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: isSelected)
             .contentShape(.rect)
         }
         .buttonStyle(PlainButtonStyle())
@@ -466,28 +481,33 @@ struct WeekStripPicker: View {
 
 struct CalendarView: View {
     @EnvironmentObject var vm: BoringViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var calendarManager = CalendarManager.shared
     @State private var selectedDate = Date()
     @Default(.calendarWeekView) private var calendarWeekView
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 3) {
             if calendarWeekView {
                 weekHeader
             } else {
                 dialHeader
             }
 
-            let filteredEvents = EventListView.filteredEvents(
-                events: calendarManager.events
-            )
-            if filteredEvents.isEmpty {
-                EmptyEventsView(selectedDate: selectedDate)
-                    .frame(maxHeight: .infinity, alignment: .center)
-            } else {
-                EventListView(events: calendarManager.events)
-            }
+            Rectangle()
+                .fill(.white.opacity(0.09))
+                .frame(height: 0.5)
+                .padding(.horizontal, 4)
+
+            dayContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .id(Calendar.current.startOfDay(for: selectedDate))
+                .transition(.opacity.combined(with: .offset(y: 3)))
         }
+        .animation(
+            reduceMotion ? nil : .smooth(duration: 0.24),
+            value: Calendar.current.startOfDay(for: selectedDate)
+        )
         .onChange(of: selectedDate) {
             Task {
                 await calendarManager.updateCurrentDate(selectedDate)
@@ -507,21 +527,40 @@ struct CalendarView: View {
         }
     }
 
+    @ViewBuilder
+    private var dayContent: some View {
+        let filteredEvents = EventListView.filteredEvents(events: calendarManager.events)
+        if filteredEvents.isEmpty {
+            EmptyEventsView(selectedDate: selectedDate)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            EventListView(events: calendarManager.events)
+        }
+    }
+
     /// Week-aligned layout: a month/year header above a fixed, full-width week strip.
     private var weekHeader: some View {
         VStack(spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(selectedDate.formatted(.dateTime.month(.abbreviated)))
-                    .font(.title3)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.white)
+                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .contentTransition(.opacity)
                 Text(selectedDate.formatted(.dateTime.year()))
-                    .font(.title3)
-                    .fontWeight(.light)
-                    .foregroundColor(Color(white: 0.65))
+                    .font(.system(.title3, design: .rounded, weight: .light))
+                    .foregroundStyle(.white.opacity(0.64))
+                    .contentTransition(.numericText())
                 Spacer()
             }
             .padding(.horizontal, 4)
+            .animation(
+                reduceMotion ? nil : .easeInOut(duration: 0.22),
+                value: selectedDate.formatted(.dateTime.month(.abbreviated))
+            )
+            .animation(
+                reduceMotion ? nil : .easeInOut(duration: 0.22),
+                value: Calendar.current.component(.year, from: selectedDate)
+            )
 
             WeekStripPicker(selectedDate: $selectedDate)
         }
@@ -533,30 +572,26 @@ struct CalendarView: View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading) {
                 Text(selectedDate.formatted(.dateTime.month(.abbreviated)))
-                    .font(.title3)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.white)
+                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .contentTransition(.opacity)
                 Text(selectedDate.formatted(.dateTime.year()))
-                    .font(.title3)
-                    .fontWeight(.light)
-                    .foregroundColor(Color(white: 0.65))
+                    .font(.system(.title3, design: .rounded, weight: .light))
+                    .foregroundStyle(.white.opacity(0.64))
+                    .contentTransition(.numericText())
             }
 
-            ZStack(alignment: .top) {
-                WheelPicker(selectedDate: $selectedDate, config: Config())
-                HStack(alignment: .top) {
-                    LinearGradient(
-                        colors: [Color.black, .clear], startPoint: .leading, endPoint: .trailing
-                    )
-                    .frame(width: 20)
-                    Spacer()
-                    LinearGradient(
-                        colors: [.clear, Color.black], startPoint: .leading, endPoint: .trailing
-                    )
-                    .frame(width: 20)
-                }
-            }
+            WheelPicker(selectedDate: $selectedDate, config: Config())
+                .frame(height: 54)
         }
+        .animation(
+            reduceMotion ? nil : .easeInOut(duration: 0.22),
+            value: selectedDate.formatted(.dateTime.month(.abbreviated))
+        )
+        .animation(
+            reduceMotion ? nil : .easeInOut(duration: 0.22),
+            value: Calendar.current.component(.year, from: selectedDate)
+        )
         .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -567,15 +602,16 @@ struct EmptyEventsView: View {
     var body: some View {
         VStack {
             Image(systemName: "calendar.badge.checkmark")
-                .font(.title)
-                .foregroundColor(Color(white: 0.65))
+                .font(.system(size: 19, weight: .regular))
+                .foregroundStyle(.white.opacity(0.56))
             Text(Calendar.current.isDateInToday(selectedDate) ? "No events today" : "No events")
-                .font(.subheadline)
-                .foregroundColor(.white)
+                .font(.system(.callout, design: .rounded, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.92))
             Text("Enjoy your free time!")
-                .font(.caption)
-                .foregroundColor(Color(white: 0.65))
+                .font(.system(.caption, design: .rounded))
+                .foregroundStyle(.white.opacity(0.58))
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

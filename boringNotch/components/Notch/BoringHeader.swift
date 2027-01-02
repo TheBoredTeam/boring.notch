@@ -52,8 +52,9 @@ struct BoringHeader: View {
                                 vm.toggleCameraPreview()
                             }) {
                                 Capsule()
-                                    .fill(.black)
+                                    .fill(.clear)
                                     .frame(width: 30, height: 30)
+                                    .notchGlassControl(in: Capsule(), fallback: .black)
                                     .overlay {
                                         Image(systemName: "web.camera")
                                             .foregroundColor(.white)
@@ -70,8 +71,9 @@ struct BoringHeader: View {
                                 }
                             }) {
                                 Capsule()
-                                    .fill(.black)
+                                    .fill(.clear)
                                     .frame(width: 30, height: 30)
+                                    .notchGlassControl(in: Capsule(), fallback: .black)
                                     .overlay {
                                         Image(systemName: "gear")
                                             .foregroundColor(.white)

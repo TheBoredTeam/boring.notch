@@ -71,6 +71,12 @@ enum SliderColorEnum: String, CaseIterable, Defaults.Serializable {
     }
 }
 
+enum NotchFinish: String, CaseIterable, Defaults.Serializable {
+    case black = "Black"
+    case liquidGlass = "Liquid Glass"
+    case dynamicGlass = "Dynamic Glass"
+}
+
 enum WeekStartDay: String, CaseIterable, Identifiable, Defaults.Serializable {
     case system
     case sunday

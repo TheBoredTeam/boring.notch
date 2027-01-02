@@ -12,6 +12,14 @@ struct AppearanceSettingsView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @Default(.useCustomAccentColor) var useCustomAccentColor
     @Default(.customAccentColorData) var customAccentColorData
+    @Default(.notchFinish) private var notchFinish
+    @Default(.glassLevel) private var glassLevel
+    @Default(.glassFrostLevel) private var glassFrostLevel
+    @Default(.glassClearLevel) private var glassClearLevel
+    @Default(.tintedGlass) private var tintedGlass
+    @Default(.glassLipHighlightStrength) private var glassLipHighlightStrength
+    @Default(.glassLipDispersion) private var glassLipDispersion
+    @Default(.glassLipThickness) private var glassLipThickness
     @State private var customAccentColor: Color = .accentColor
     @State private var selectedPresetColor: PresetAccentColor?
 
@@ -19,6 +27,11 @@ struct AppearanceSettingsView: View {
         Form {
             accentColorSection
             notchChromeSection
+            #if DEBUG
+                if notchFinish == .liquidGlass {
+                    liquidGlassDebugTuningSection
+                }
+            #endif
             idleSection
         }
         .accentColor(.effectiveAccent)
@@ -145,8 +158,40 @@ struct AppearanceSettingsView: View {
             Defaults.Toggle(key: .settingsIconInNotch) {
                 Text("Show settings icon in notch")
             }
+            if #available(macOS 26.0, *) {
+                Picker("Notch finish", selection: $notchFinish) {
+                    ForEach(NotchFinish.allCases, id: \.self) { finish in
+                        Text(finish.rawValue).tag(finish)
+                    }
+                }
+                if notchFinish != .black {
+                    Defaults.Toggle(key: .tintedGlass) {
+                        Text("Tinted glass")
+                    }
+                }
+                if notchFinish == .dynamicGlass {
+                    dynamicGlassPreview
+                    Slider(value: topSectionBinding, in: 0.08...0.84, step: 0.01) {
+                        Text("Black top — \(glassSections.top * 100, specifier: "%.0f")%")
+                    }
+                    Slider(value: frostSectionBinding, in: 0.08...0.84, step: 0.01) {
+                        Text("Frosted middle — \(glassSections.frost * 100, specifier: "%.0f")%")
+                    }
+                    Slider(value: clearSectionBinding, in: 0.08...0.84, step: 0.01) {
+                        Text("Clear bottom — \(glassSections.clear * 100, specifier: "%.0f")%")
+                    }
+                }
+            }
         } header: {
             Text("Notch chrome")
+        } footer: {
+            Text(
+                liquidGlassAvailable
+                    ? "Adjust the sliders and preview the result above. The proportions stay balanced and add up to the full notch. Glass finishes stay active in Low Power Mode while expanded; the closed notch remains black."
+                    : "Glass finishes require macOS 26 or later."
+            )
+            .foregroundStyle(.secondary)
+            .font(.caption)
         }
     }
 
@@ -158,6 +203,106 @@ struct AppearanceSettingsView: View {
         } header: {
             Text("Idle state")
         }
+    }
+
+    #if DEBUG
+        private var liquidGlassDebugTuningSection: some View {
+            Section("Liquid Glass debug tuning") {
+                Slider(value: $glassLipHighlightStrength, in: 0...1, step: 0.01) {
+                    HStack {
+                        Text("Highlight strength")
+                        Spacer()
+                        Text(glassLipHighlightStrength, format: .percent.precision(.fractionLength(0)))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Slider(value: $glassLipDispersion, in: 0...1, step: 0.01) {
+                    HStack {
+                        Text("Color dispersion")
+                        Spacer()
+                        Text(glassLipDispersion, format: .percent.precision(.fractionLength(0)))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Slider(value: $glassLipThickness, in: 0.08...0.45, step: 0.01) {
+                    HStack {
+                        Text("Lip thickness")
+                        Spacer()
+                        Text(glassLipThickness, format: .percent.precision(.fractionLength(0)))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    #endif
+
+    private var dynamicGlassPreview: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Live preview")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text("Updates with the sliders")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+
+            ZStack {
+                DynamicGlassPreviewBackdrop()
+
+                NotchSurfaceBackground(
+                    shape: NotchShape(topCornerRadius: 8, bottomCornerRadius: 16),
+                    finish: .dynamicGlass,
+                    glassLevel: glassSections.top,
+                    frostLevel: glassSections.frost,
+                    clearLevel: glassSections.clear,
+                    tinted: tintedGlass
+                )
+            }
+            .frame(height: 94)
+            .clipShape(NotchShape(topCornerRadius: 8, bottomCornerRadius: 16))
+            .overlay {
+                NotchShape(topCornerRadius: 8, bottomCornerRadius: 16)
+                    .stroke(.white.opacity(0.2), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            .accessibilityLabel(
+                "Dynamic Glass preview: black top \(glassSections.top * 100, specifier: "%.0f") percent, frosted middle \(glassSections.frost * 100, specifier: "%.0f") percent, clear bottom \(glassSections.clear * 100, specifier: "%.0f") percent"
+            )
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var glassSections: DynamicGlassSections {
+        DynamicGlassSections(top: glassLevel, frost: glassFrostLevel, clear: glassClearLevel).normalized
+    }
+
+    private var topSectionBinding: Binding<Double> {
+        Binding(
+            get: { glassSections.top },
+            set: { apply(glassSections.replacingTop($0)) }
+        )
+    }
+
+    private var frostSectionBinding: Binding<Double> {
+        Binding(
+            get: { glassSections.frost },
+            set: { apply(glassSections.replacingFrost($0)) }
+        )
+    }
+
+    private var clearSectionBinding: Binding<Double> {
+        Binding(
+            get: { glassSections.clear },
+            set: { apply(glassSections.replacingClear($0)) }
+        )
+    }
+
+    private func apply(_ sections: DynamicGlassSections) {
+        glassLevel = sections.top
+        glassFrostLevel = sections.frost
+        glassClearLevel = sections.clear
     }
 
     private func forceUiUpdate() {
@@ -205,6 +350,49 @@ struct AppearanceSettingsView: View {
             selectedPresetColor = nil // Multicolor is selected when useCustomAccentColor is false
         } else {
             loadCustomColor()
+        }
+    }
+}
+
+private struct DynamicGlassPreviewBackdrop: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.10, green: 0.24, blue: 0.42),
+                    Color(red: 0.40, green: 0.23, blue: 0.58),
+                    Color(red: 0.94, green: 0.48, blue: 0.32),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            Canvas { context, size in
+                let columns = 26
+                let rows = 5
+                for row in 0..<rows {
+                    for column in 0..<columns {
+                        let diameter: CGFloat = (row + column).isMultiple(of: 4) ? 4 : 2
+                        let point = CGRect(
+                            x: CGFloat(column) * size.width / CGFloat(columns - 1) - diameter / 2,
+                            y: CGFloat(row) * size.height / CGFloat(rows - 1) - diameter / 2,
+                            width: diameter,
+                            height: diameter
+                        )
+                        context.fill(
+                            Path(ellipseIn: point),
+                            with: .color(.white.opacity((row + column).isMultiple(of: 4) ? 0.85 : 0.4))
+                        )
+                    }
+                }
+
+                for column in 0..<9 {
+                    let x = CGFloat(column) * size.width / 8
+                    let height = CGFloat(12 + (column * 17) % 40)
+                    let bar = CGRect(x: x, y: size.height - height, width: 3, height: height)
+                    context.fill(Path(roundedRect: bar, cornerRadius: 1.5), with: .color(.white.opacity(0.75)))
+                }
+            }
         }
     }
 }
