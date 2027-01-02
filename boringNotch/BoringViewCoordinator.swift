@@ -46,7 +46,35 @@ final class BoringViewCoordinator: ObservableObject {
     static let shared = BoringViewCoordinator()
 
     @Published var currentView: NotchViews = .home
+    /// +1 when moving to a tab further right, -1 further left; drives the slide direction.
+    @Published private(set) var tabDirection: CGFloat = 1
     @Published var helloAnimationRunning: Bool = false
+
+    private var tabOrder: [NotchViews] { tabs.map(\.view) }
+
+    /// Animated, direction-aware tab change (tab bar clicks and swipes).
+    func selectTab(_ view: NotchViews) {
+        guard view != currentView,
+              let from = tabOrder.firstIndex(of: currentView),
+              let to = tabOrder.firstIndex(of: view) else { return }
+        // Set the direction first and switch on the next run loop, so the outgoing
+        // view has already picked up the new direction for its removal transition.
+        tabDirection = to > from ? 1 : -1
+        DispatchQueue.main.async {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                self.currentView = view
+            }
+        }
+    }
+
+    /// Moves one tab left (-1) or right (+1); does nothing at either end.
+    func selectAdjacentTab(_ step: Int) {
+        guard let index = tabOrder.firstIndex(of: currentView) else { return }
+        let target = index + step
+        guard tabOrder.indices.contains(target) else { return }
+        selectTab(tabOrder[target])
+    }
+
     private var osdEnableTask: Task<Void, Never>?
 
     @AppStorage("firstLaunch") var firstLaunch: Bool = true

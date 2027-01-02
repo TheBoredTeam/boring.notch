@@ -13,6 +13,7 @@ struct ShortcutsSettingsView: View {
         Form {
             Section {
                 KeyboardShortcuts.Recorder("Toggle Notch Open:", name: .toggleNotchOpen)
+                KeyboardShortcuts.Recorder("Open Clipboard History:", name: .clipboardHistoryPanel)
             } header: {
                 Text("Notch")
             }

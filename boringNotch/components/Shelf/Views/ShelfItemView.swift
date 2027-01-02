@@ -14,6 +14,7 @@ struct ShelfItemView: View {
     @StateObject private var viewModel: ShelfItemViewModel
     @State private var selectionState: ShelfItemSelectionState
     @State private var debouncedDropTarget = false
+    @State private var isHovering = false
 
     private var isSelected: Bool { selectionState.isSelected }
 
@@ -100,6 +101,14 @@ struct ShelfItemView: View {
                 onContextClick: viewModel.handleRightClick
             )
         }
+        // Sits above the interaction view so it gets the click instead of the item.
+        .overlay(alignment: .topTrailing) {
+            RemoveButton(rowHovered: isHovering, help: "Remove from shelf") {
+                withAnimation(.smooth) { ShelfActionService.remove(item) }
+            }
+            .padding(4)
+        }
+        .onHover { isHovering = $0 }
     }
 
     private var iconView: some View {

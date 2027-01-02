@@ -388,7 +388,7 @@ struct ContentView: View {
 
             if isTargeted {
                 if Defaults[.boringShelf] && vm.notchState == .closed {
-                    if doOpen() {
+                    if doOpen(preferMusic: false) {
                         coordinator.currentView = .shelf
                     }
                 }
@@ -544,19 +544,36 @@ struct ContentView: View {
                             isHoveringMusicArea = false
                         }
                     } else {
-                        switch coordinator.currentView {
-                        case .home:
-                            NotchHomeView(
-                                albumArtNamespace: albumArtNamespace,
-                                horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
-                                isHoveringMusicArea: $isHoveringMusicArea
-                            )
-                        case .shelf:
-                            ShelfView(
-                                dropInteraction: vm.dropInteraction,
-                                animation: vm.animation
-                            )
+                        ZStack {
+                            switch coordinator.currentView {
+                            case .home:
+                                NotchHomeView(
+                                    albumArtNamespace: albumArtNamespace,
+                                    horizontalMediaGestureFeedback: horizontalMediaGestureFeedback,
+                                    isHoveringMusicArea: $isHoveringMusicArea
+                                )
+                                .transition(tabSlide)
+                            case .shelf:
+                                ShelfView(
+                                    dropInteraction: vm.dropInteraction,
+                                    animation: vm.animation
+                                )
+                                .transition(tabSlide)
+                            case .clipboard:
+                                ClipboardView()
+                                    .transition(tabSlide)
+                            case .camera:
+                                CameraTabView()
+                                    .transition(tabSlide)
+                            }
                         }
+                        .background(
+                            TabSwipeMonitor(
+                                yieldsToMediaGestures: Defaults[.enableHorizontalMediaGestures]
+                                    && Defaults[.enableGestures]
+                                    && isHorizontalMediaGestureContext
+                            )
+                        )
                     }
                 }
                 .transition(
@@ -657,6 +674,25 @@ struct ContentView: View {
     /// Space reserved for the title (left of the cutout) and artist (right).
     private let inlineMusicPeekLabelWidth: CGFloat = 110
 
+    /// Thin playback-progress outline around the closed-notch album art.
+    private func closedProgressRing(cornerRadius: CGFloat) -> some View {
+        TimelineView(.animation(minimumInterval: 1, paused: !musicManager.isPlaying)) { context in
+            let duration = musicManager.songDuration
+            let progress = duration > 0 ? musicManager.estimatedPlaybackPosition(at: context.date) / duration : 0
+            let shape = RoundedRectangle(cornerRadius: cornerRadius + 2)
+            let tint = Defaults[.coloredSpectrogram] ? Color(nsColor: musicManager.avgColor) : Color.white
+            ZStack {
+                shape.stroke(tint.opacity(0.2), lineWidth: 1.5)
+                shape.trim(from: 0, to: min(max(progress, 0), 1))
+                    .stroke(tint, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    .animation(.linear(duration: 1), value: progress)
+                    .id("\(musicManager.songTitle)|\(musicManager.artistName)")
+            }
+            .padding(-2.5)
+        }
+        .allowsHitTesting(false)
+    }
+
     @ViewBuilder
     func MusicLiveActivity() -> some View {
         HStack(spacing: 0) {
@@ -691,6 +727,7 @@ struct ContentView: View {
                     width: scaledArtSize,
                     height: scaledArtSize
                 )
+                .overlay { closedProgressRing(cornerRadius: closedCornerRadius) }
                 .offset(x: artVerticalInset - liveActivityEdgeMargin)
 
             Rectangle()
@@ -788,7 +825,11 @@ struct ContentView: View {
 
 extension ContentView {
     @discardableResult
-    private func doOpen() -> Bool {
+    private func doOpen(preferMusic: Bool = true) -> Bool {
+        // Playing music takes priority over a shelf left open from last time.
+        if preferMusic && vm.notchState == .closed && musicManager.isPlaying && coordinator.currentView == .shelf {
+            coordinator.currentView = .home
+        }
         var didOpen = false
         withAnimation(animationSpring) {
             didOpen = vm.open()
@@ -994,6 +1035,15 @@ extension ContentView {
                 }
             }
         }
+    }
+
+    /// Tabs slide in from the side you're moving towards (like pages), with a fade.
+    private var tabSlide: AnyTransition {
+        let d = coordinator.tabDirection
+        return .asymmetric(
+            insertion: .offset(x: 60 * d).combined(with: .opacity),
+            removal: .offset(x: -60 * d).combined(with: .opacity)
+        )
     }
 
     private var isHorizontalMediaGestureContext: Bool {

@@ -802,9 +802,16 @@ final class MusicManager: ObservableObject {
             return
         }
 
+        // Since macOS 14 an app can only bring another app forward if it is active itself,
+        // and the notch never activates. On this user click, activate briefly and hand
+        // activation over to the music app, otherwise the request is silently ignored.
+        NSApp.activate()
+        NSApp.yieldActivation(toApplicationWithBundleIdentifier: bundleID)
+
         let workspace = NSWorkspace.shared
         if let appURL = workspace.urlForApplication(withBundleIdentifier: bundleID) {
             let configuration = NSWorkspace.OpenConfiguration()
+            configuration.activates = true
             workspace.openApplication(at: appURL, configuration: configuration) { (_, error) in
                 if let error = error {
                     Log.music.error("Failed to launch app with bundle ID: \(bundleID), error: \(error)")

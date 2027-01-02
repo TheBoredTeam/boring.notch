@@ -8,6 +8,10 @@
 	<string>Boring Notch</string>
 	<key>SUEnableAutomaticChecks</key>
 	<false/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>This app uses the calendar to display your calendar events</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>This app uses Reminders to display your scheduled reminders in the calendar</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>boring.notch analyzes audio from your music app to draw a real-time waveform in the notch. Audio is processed locally and never leaves your Mac.</string>
 	<key>BNUpdateChannel</key>
