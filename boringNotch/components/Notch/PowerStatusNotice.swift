@@ -10,6 +10,8 @@ import SwiftUI
 
 struct PowerStatusNotice: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulse = false
     let notchWidth: CGFloat
     let height: CGFloat
 
@@ -31,9 +33,18 @@ struct PowerStatusNotice: View {
             ZStack(alignment: .trailing) {
                 label.hidden()
                 battery
+                    .keyframeAnimator(initialValue: CGFloat(1), trigger: pulse) { view, scale in
+                        view.scaleEffect(reduceMotion || !batteryModel.isCharging ? 1 : scale)
+                    } keyframes: { _ in
+                        CubicKeyframe(0.88, duration: 0.12)
+                        SpringKeyframe(1, duration: 0.36, spring: .snappy)
+                    }
             }
         }
         .frame(height: height, alignment: .center)
+        .onChange(of: batteryModel.isCharging, initial: true) { _, charging in
+            if charging && !reduceMotion { pulse.toggle() }
+        }
     }
 
     private var label: some View {
@@ -41,6 +52,8 @@ struct PowerStatusNotice: View {
             .font(.subheadline)
             .foregroundStyle(.white)
             .lineLimit(1)
+            .contentTransition(reduceMotion ? .identity : .opacity)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: batteryModel.statusText)
     }
 
     private var battery: some View {
